@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
+import '../model/color_input.dart';
+import '../model/pantone.dart';
 import 'press_scale.dart';
 
 /// 快捷色板。中性色 + 常用色相，不放装饰性配色。
@@ -33,7 +35,7 @@ Future<Color?> showColorSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetContext) => _ColorSheet(initial: initial, onChanged: onChanged),
+    builder: (_) => _ColorSheet(initial: initial, onChanged: onChanged),
   );
 }
 
@@ -49,10 +51,42 @@ class _ColorSheet extends StatefulWidget {
 
 class _ColorSheetState extends State<_ColorSheet> {
   late HSVColor _hsv = HSVColor.fromColor(widget.initial);
+  final TextEditingController _input = TextEditingController();
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _input.text = _hex(widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
 
   void _apply(HSVColor value) {
-    setState(() => _hsv = value);
+    setState(() {
+      _hsv = value;
+      _error = null;
+      _input.text = _hex(value.toColor());
+    });
     widget.onChanged(value.toColor());
+  }
+
+  void _submitInput(String raw) {
+    final parsed = parseColorInput(raw);
+    if (parsed == null) {
+      setState(() => _error = '认不出「${raw.trim()}」，试试 #RRGGBB 或 185C');
+      return;
+    }
+    _apply(HSVColor.fromColor(parsed));
+  }
+
+  String _hex(Color color) {
+    final value = color.toARGB32() & 0xFFFFFF;
+    return '#${value.toRadixString(16).padLeft(6, '0').toUpperCase()}';
   }
 
   @override
@@ -62,22 +96,23 @@ class _ColorSheetState extends State<_ColorSheet> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Text('颜色', style: T.title),
-              const Spacer(),
-              Text(_hex(color), style: T.caption),
-            ],
+          const Text('颜色', style: T.title),
+          const SizedBox(height: M.xs),
+          _InputField(
+            controller: _input,
+            error: _error,
+            onSubmit: _submitInput,
           ),
           const SizedBox(height: M.sm),
           SizedBox(
-            height: 184,
+            height: 150,
             child: _SaturationValueField(hsv: _hsv, onChanged: _apply),
           ),
           const SizedBox(height: M.sm),
           _HueField(hsv: _hsv, onChanged: (hue) => _apply(_hsv.withHue(hue))),
-          const SizedBox(height: M.md),
+          const SizedBox(height: M.sm),
           SizedBox(
             height: 32,
             child: ListView.separated(
@@ -105,6 +140,10 @@ class _ColorSheetState extends State<_ColorSheet> {
               },
             ),
           ),
+          const SizedBox(height: M.sm),
+          Text('潘通（sRGB 近似）', style: T.micro),
+          const SizedBox(height: 4),
+          SizedBox(height: 34, child: _pantoneStrip(color)),
           const SizedBox(height: M.md),
           PressScale(
             onTap: () => Navigator.pop(context, color),
@@ -126,9 +165,95 @@ class _ColorSheetState extends State<_ColorSheet> {
     );
   }
 
-  String _hex(Color color) {
-    final value = color.toARGB32() & 0xFFFFFF;
-    return '#${value.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  Widget _pantoneStrip(Color current) {
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: Pantone.all.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 6),
+      itemBuilder: (context, index) {
+        final entry = Pantone.all[index];
+        final active = entry.value == (current.toARGB32() & 0xFFFFFF);
+        return PressScale(
+          onTap: () => _apply(HSVColor.fromColor(entry.color)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: active ? C.field : Colors.transparent,
+              borderRadius: BorderRadius.circular(M.rMd),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: entry.color,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: C.hairline, width: 1),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  Pantone.displayCode(entry),
+                  style: T.micro.copyWith(color: active ? C.accent : C.muted),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _InputField extends StatelessWidget {
+  const _InputField({
+    required this.controller,
+    required this.error,
+    required this.onSubmit,
+  });
+
+  final TextEditingController controller;
+  final String? error;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 42,
+          child: TextField(
+            controller: controller,
+            onSubmitted: onSubmit,
+            textInputAction: TextInputAction.done,
+            style: T.value,
+            cursorColor: C.accent,
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: C.field,
+              hintText: '#RRGGBB 或潘通色号，如 185C',
+              hintStyle: T.caption,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(M.rMd),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            error!,
+            style: T.micro.copyWith(color: C.danger),
+          ),
+        ],
+      ],
+    );
   }
 }
 
@@ -264,7 +389,8 @@ class _HueField extends StatelessWidget {
                         gradient: LinearGradient(
                           colors: [
                             for (var i = 0; i <= 6; i++)
-                              HSVColor.fromAHSV(1, i * 60.0 % 360, 1, 1).toColor(),
+                              HSVColor.fromAHSV(1, i * 60.0 % 360, 1, 1)
+                                  .toColor(),
                           ],
                         ),
                       ),
@@ -278,7 +404,10 @@ class _HueField extends StatelessWidget {
                       height: 18,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFFFFFF), width: 2),
+                        border: Border.all(
+                          color: const Color(0xFFFFFFFF),
+                          width: 2,
+                        ),
                         boxShadow: const [
                           BoxShadow(color: Color(0x59000000), blurRadius: 6),
                         ],

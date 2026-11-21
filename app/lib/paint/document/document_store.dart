@@ -43,11 +43,19 @@ class DocumentStore {
     return '${dir.path}/$safe-$stamp.co2';
   }
 
-  static Future<void> write(String path, Uint8List bytes) =>
-      File(path).writeAsBytes(bytes, flush: true);
+  /// 先写临时文件再改名：后台化时进程随时可能被杀，
+  /// 直接覆盖原文件会留下半截损坏的文档。
+  static Future<void> write(String path, Uint8List bytes) async {
+    final temp = File('$path.tmp');
+    await temp.writeAsBytes(bytes, flush: true);
+    await temp.rename(path);
+  }
 
-  static Future<void> writeThumb(String path, Uint8List bytes) =>
-      File('$path.thumb.png').writeAsBytes(bytes, flush: true);
+  static Future<void> writeThumb(String path, Uint8List bytes) async {
+    final temp = File('$path.thumb.png.tmp');
+    await temp.writeAsBytes(bytes, flush: true);
+    await temp.rename('$path.thumb.png');
+  }
 
   static Future<Uint8List> read(String path) => File(path).readAsBytes();
 
@@ -63,6 +71,7 @@ class DocumentStore {
     final files = <SavedFile>[];
     await for (final entity in dir.list()) {
       if (entity is! File || !entity.path.endsWith('.co2')) continue;
+      if (entity.path.contains('.co2.tmp')) continue;
       final stat = await entity.stat();
       Uint8List? thumb;
       final thumbFile = File('${entity.path}.thumb.png');

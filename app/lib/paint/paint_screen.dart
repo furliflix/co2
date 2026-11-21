@@ -42,14 +42,17 @@ class PaintScreen extends StatefulWidget {
   State<PaintScreen> createState() => _PaintScreenState();
 }
 
-class _PaintScreenState extends State<PaintScreen> {
+class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   late final PaintController _controller = widget.initial == null
       ? PaintController(canvasSize: widget.canvasSize)
       : PaintController.fromDecoded(widget.initial!);
 
   String? _documentPath;
-  bool _saving = false;
   bool _canPop = false;
+  bool _closing = false;
+
+  /// 保存串行化：后一次保存等前一次写完，返回时不会和自动保存抢同一个文件。
+  Future<bool> _saveChain = Future.value(true);
 
   String get _documentName => widget.initial?.name ?? widget.title;
   late final CanvasViewport _viewport = CanvasViewport();
@@ -76,15 +79,37 @@ class _PaintScreenState extends State<PaintScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _documentPath = widget.documentPath;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        // 后台化时落盘：系统随时可能杀掉进程，这是最后一道保险。
+        _save(silent: true);
+      case AppLifecycleState.resumed:
+        // 回前台强制重绘一帧，避免复用的渲染表面停留在旧内容。
+        _viewport.notify();
+      case AppLifecycleState.inactive:
+        break;
+    }
   }
 
   /// 保存成 .co2。第一次保存时生成文件名，之后覆盖同一个文件。
   ///
+  /// 保存排队执行，避免自动保存和手动保存同时写同一个文件。
   /// 失败必须让用户看见——静默失败等于作品凭空消失。
-  Future<bool> _save({bool silent = false}) async {
-    if (_saving) return false;
-    _saving = true;
+  Future<bool> _save({bool silent = false}) {
+    final next = _saveChain.then((_) => _writeDocument(silent: silent));
+    _saveChain = next;
+    return next;
+  }
+
+  Future<bool> _writeDocument({required bool silent}) async {
     try {
       final bytes = await DocumentCodec.encode(_controller, name: _documentName);
       final path = _documentPath ??= await DocumentStore.newPath(_documentName);
@@ -97,8 +122,6 @@ class _PaintScreenState extends State<PaintScreen> {
       debugPrint('CO2 保存失败：$error');
       _toast('保存失败：$error');
       return false;
-    } finally {
-      _saving = false;
     }
   }
 
@@ -107,7 +130,8 @@ class _PaintScreenState extends State<PaintScreen> {
   /// 不能直接 maybePop：PopScope 的 canPop 是 false 时会把这次 pop 再次拦下来，
   /// 又回到这里，形成死循环。所以保存完先放开 canPop，再 pop。
   Future<void> _close() async {
-    if (_saving) return;
+    if (_closing) return;
+    _closing = true;
     await _save(silent: true);
     if (!mounted) return;
     setState(() => _canPop = true);
@@ -116,6 +140,7 @@ class _PaintScreenState extends State<PaintScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _viewport.dispose();
     super.dispose();

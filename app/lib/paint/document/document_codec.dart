@@ -48,8 +48,11 @@ class DocumentCodec {
       final data = await image.toByteData(format: ImageByteFormat.png);
       final assetName = 'img-${assetIndex++}.png';
       if (data != null) {
+        // PNG 已经是压缩格式，再 deflate 一遍纯属浪费 CPU。
+        // 大画布上这一步能把保存从「卡几秒」降到几十毫秒。
         archive.addFile(
-          ArchiveFile.bytes(assetName, data.buffer.asUint8List()),
+          ArchiveFile.bytes(assetName, data.buffer.asUint8List())
+            ..compression = CompressionType.none,
         );
       }
       return assetName;
