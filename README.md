@@ -181,3 +181,7 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 `flutter build web` 后在 390×844 视口里逐项跑过：四种笔尖的笔迹差异、油漆桶填充、吸管取色（色块变红）、橡皮擦出白条、图层增删、撤销，都符合预期。截图脚本不在仓库里，因为依赖会话内的浏览器工具。
 
 .abr 解析器有单元测试（自造 v6.1 与 v1 样本），但**没有用 Photoshop 实际导出的文件验证过**——手上没有样本文件。如果你有 .abr，导入后立刻能看出是否解析正确。
+
+## License
+
+Apache License 2.0 —— 见 [LICENSE](LICENSE)。
