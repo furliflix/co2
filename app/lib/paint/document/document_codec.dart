@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 
 import '../engine/paint_controller.dart';
 import '../model/brush.dart';
+import '../model/document_effects.dart';
 import '../model/layer.dart';
 import '../model/layer_op.dart';
 import '../model/stroke.dart';
@@ -19,6 +20,7 @@ class DecodedDocument {
     required this.activeLayerId,
     required this.name,
     required this.tips,
+    this.effects = DocumentEffects.none,
   });
 
   final Size canvasSize;
@@ -26,6 +28,7 @@ class DecodedDocument {
   final String activeLayerId;
   final String name;
   final List<BrushTip> tips;
+  final DocumentEffects effects;
 }
 
 /// .co2 文档格式：一个 zip，里面是 document.json + 若干 PNG 资源。
@@ -100,9 +103,23 @@ class DocumentCodec {
       });
     }
 
+    final effects = controller.effects;
     final document = {
       'version': version,
       'name': name,
+      'effects': {
+        'brightness': effects.brightness,
+        'contrast': effects.contrast,
+        'saturation': effects.saturation,
+        'hue': effects.hue,
+        'blur': effects.blur,
+        'lightOn': effects.lightOn,
+        'lightShape': effects.lightShape.name,
+        'lightAngle': effects.lightAngle,
+        'lightIntensity': effects.lightIntensity,
+        'temperature': effects.temperature,
+        'lightBlend': effects.lightBlend.name,
+      },
       'width': controller.canvasSize.width,
       'height': controller.canvasSize.height,
       'activeLayer': controller.activeLayer?.id,
@@ -185,6 +202,29 @@ class DocumentCodec {
 
     if (layers.isEmpty) throw const FormatException('文档里没有图层');
 
+    final effectsRaw = map['effects'] as Map<String, dynamic>?;
+    final effects = effectsRaw == null
+        ? DocumentEffects.none
+        : DocumentEffects(
+            brightness: (effectsRaw['brightness'] as num?)?.toDouble() ?? 0,
+            contrast: (effectsRaw['contrast'] as num?)?.toDouble() ?? 0,
+            saturation: (effectsRaw['saturation'] as num?)?.toDouble() ?? 0,
+            hue: (effectsRaw['hue'] as num?)?.toDouble() ?? 0,
+            blur: (effectsRaw['blur'] as num?)?.toDouble() ?? 0,
+            lightOn: effectsRaw['lightOn'] as bool? ?? false,
+            lightShape: LightShape.values.byName(
+              effectsRaw['lightShape'] as String? ?? LightShape.linear.name,
+            ),
+            lightAngle: (effectsRaw['lightAngle'] as num?)?.toDouble() ?? 135,
+            lightIntensity:
+                (effectsRaw['lightIntensity'] as num?)?.toDouble() ?? 0.4,
+            temperature:
+                (effectsRaw['temperature'] as num?)?.toDouble() ?? 0,
+            lightBlend: LightBlend.values.byName(
+              effectsRaw['lightBlend'] as String? ?? LightBlend.softLight.name,
+            ),
+          );
+
     return DecodedDocument(
       canvasSize: Size(
         (map['width'] as num).toDouble(),
@@ -194,6 +234,7 @@ class DocumentCodec {
       activeLayerId: (map['activeLayer'] as String?) ?? layers.last.id,
       name: (map['name'] as String?) ?? '未命名作品',
       tips: tips,
+      effects: effects,
     );
   }
 

@@ -1,0 +1,288 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/co2_colors.dart';
+import '../../design/co2_metrics.dart';
+import '../../design/co2_type.dart';
+import '../engine/paint_controller.dart';
+import '../model/document_effects.dart';
+import 'co2_chip.dart';
+import 'co2_slider.dart';
+import 'press_scale.dart';
+
+Future<void> showEffectsSheet(BuildContext context, PaintController controller) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => SizedBox(
+      height: MediaQuery.sizeOf(sheetContext).height * 0.58,
+      child: _EffectsSheet(controller: controller),
+    ),
+  );
+}
+
+class _EffectsSheet extends StatelessWidget {
+  const _EffectsSheet({required this.controller});
+
+  final PaintController controller;
+
+  static const List<({String name, DocumentEffects effects})> _presets = [
+    (name: '原图', effects: DocumentEffects.none),
+    (name: '黑白', effects: DocumentEffects(saturation: -1)),
+    (
+      name: '暖调',
+      effects: DocumentEffects(
+        hue: -10,
+        saturation: 0.12,
+        brightness: 0.04,
+        temperature: 0.6,
+        lightOn: true,
+        lightIntensity: 0.3,
+      ),
+    ),
+    (
+      name: '冷调',
+      effects: DocumentEffects(
+        hue: 12,
+        saturation: 0.1,
+        lightOn: true,
+        lightIntensity: 0.3,
+        temperature: -0.6,
+      ),
+    ),
+    (
+      name: '高反差',
+      effects: DocumentEffects(contrast: 0.35, saturation: 0.1),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final e = controller.effects;
+        void update(DocumentEffects next) => controller.setEffects(next);
+
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Text('滤镜与光影', style: T.title),
+                  const Spacer(),
+                  PressScale(
+                    onTap: () => update(DocumentEffects.none),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: C.field,
+                        borderRadius: BorderRadius.circular(M.rMd),
+                      ),
+                      child: Text('重置', style: T.caption.copyWith(color: C.ink)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  const _SectionTitle('滤镜'),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final preset in _presets)
+                        Co2Chip(
+                          label: preset.name,
+                          active: _matches(e, preset.effects),
+                          onTap: () => update(preset.effects),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: M.xs),
+                  _ValueRow(
+                    label: '亮度',
+                    value: _percent(e.brightness),
+                    child: Co2Slider(
+                      value: e.brightness,
+                      min: -1,
+                      max: 1,
+                      onChanged: (v) => update(e.copyWith(brightness: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: '对比度',
+                    value: _percent(e.contrast),
+                    child: Co2Slider(
+                      value: e.contrast,
+                      min: -1,
+                      max: 1,
+                      onChanged: (v) => update(e.copyWith(contrast: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: '饱和度',
+                    value: _percent(e.saturation),
+                    child: Co2Slider(
+                      value: e.saturation,
+                      min: -1,
+                      max: 1,
+                      onChanged: (v) => update(e.copyWith(saturation: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: '色相',
+                    value: '${e.hue.round()}°',
+                    child: Co2Slider(
+                      value: e.hue,
+                      min: -180,
+                      max: 180,
+                      onChanged: (v) => update(e.copyWith(hue: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: '模糊',
+                    value: '${e.blur.round()} px',
+                    child: Co2Slider(
+                      value: e.blur,
+                      min: 0,
+                      max: 24,
+                      onChanged: (v) => update(e.copyWith(blur: v)),
+                    ),
+                  ),
+                  const SizedBox(height: M.md),
+                  Row(
+                    children: [
+                      const _SectionTitle('光影'),
+                      const Spacer(),
+                      Co2Chip(
+                        label: e.lightOn ? '已开启' : '关闭',
+                        active: e.lightOn,
+                        onTap: () => update(e.copyWith(lightOn: !e.lightOn)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: M.xxs),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final shape in LightShape.values)
+                        Co2Chip(
+                          label: shape == LightShape.linear ? '线性' : '径向',
+                          active: e.lightShape == shape,
+                          onTap: () => update(e.copyWith(lightShape: shape)),
+                        ),
+                      const SizedBox(width: 10),
+                      for (final blend in LightBlend.values)
+                        Co2Chip(
+                          label: blend.label,
+                          active: e.lightBlend == blend,
+                          onTap: () => update(e.copyWith(lightBlend: blend)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: M.xs),
+                  _ValueRow(
+                    label: '角度',
+                    value: '${e.lightAngle.round()}°',
+                    child: Co2Slider(
+                      value: e.lightAngle,
+                      min: 0,
+                      max: 360,
+                      onChanged: (v) => update(e.copyWith(lightAngle: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: '强度',
+                    value: _percent(e.lightIntensity),
+                    child: Co2Slider(
+                      value: e.lightIntensity,
+                      min: 0,
+                      max: 1,
+                      onChanged: (v) => update(e.copyWith(lightIntensity: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: '色温',
+                    value: _percent(e.temperature),
+                    child: Co2Slider(
+                      value: e.temperature,
+                      min: -1,
+                      max: 1,
+                      onChanged: (v) => update(e.copyWith(temperature: v)),
+                    ),
+                  ),
+                  const SizedBox(height: M.sm),
+                  Text(
+                    '滤镜和光影都是非破坏性的：只影响最终合成，不改像素，随文档保存。',
+                    style: T.caption,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  bool _matches(DocumentEffects a, DocumentEffects b) =>
+      a.brightness == b.brightness &&
+      a.contrast == b.contrast &&
+      a.saturation == b.saturation &&
+      a.hue == b.hue &&
+      a.blur == b.blur &&
+      a.lightOn == b.lightOn &&
+      a.temperature == b.temperature;
+
+  static String _percent(double value) =>
+      '${value >= 0 ? '+' : ''}${(value * 100).round()}%';
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Text(text, style: T.label),
+    );
+  }
+}
+
+class _ValueRow extends StatelessWidget {
+  const _ValueRow({
+    required this.label,
+    required this.value,
+    required this.child,
+  });
+
+  final String label;
+  final String value;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(width: 52, child: Text(label, style: T.caption)),
+        Expanded(child: child),
+        SizedBox(
+          width: 52,
+          child: Text(value, style: T.value, textAlign: TextAlign.right),
+        ),
+      ],
+    );
+  }
+}

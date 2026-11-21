@@ -17,6 +17,7 @@ import 'ui/brush_dock.dart';
 import 'ui/brush_drawer.dart';
 import 'ui/canvas_view.dart';
 import 'ui/color_sheet.dart';
+import 'ui/effects_sheet.dart';
 import 'ui/export_sheet.dart';
 import 'ui/layers_sheet.dart';
 import 'ui/more_sheet.dart';
@@ -179,8 +180,12 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   Future<void> _openAssist() => showAssistSheet(context, _controller);
 
-  Future<void> _openMore() =>
-      showMoreSheet(context, _controller, onSave: () => _save());
+  Future<void> _openMore() => showMoreSheet(
+        context,
+        _controller,
+        onSave: () => _save(),
+        onEffects: () => showEffectsSheet(context, _controller),
+      );
 
   Future<void> _openColor() async {
     final picked = await showColorSheet(

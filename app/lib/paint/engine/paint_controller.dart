@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import '../../design/co2_colors.dart';
 import '../model/brush.dart';
+import '../model/document_effects.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
 import '../model/layer_op.dart';
@@ -44,6 +45,7 @@ class PaintController extends ChangeNotifier {
     _layers.addAll(document.layers);
     _tips.addAll(document.tips);
     _activeId = document.activeLayerId;
+    _effects = document.effects;
     for (final layer in _layers) {
       if (layer.mask != null) _maskImages.add(layer.mask!);
     }
@@ -75,6 +77,7 @@ class PaintController extends ChangeNotifier {
   PerspectiveGuide _perspective = const PerspectiveGuide();
   String _activeId = '';
   String? _maskLayerId;
+  DocumentEffects _effects = DocumentEffects.none;
   double _fillTolerance = 0.16;
   int _counter = 0;
   int _revision = 0;
@@ -87,6 +90,7 @@ class PaintController extends ChangeNotifier {
   Symmetry get symmetry => _symmetry;
   PerspectiveGuide get perspective => _perspective;
   double get fillTolerance => _fillTolerance;
+  DocumentEffects get effects => _effects;
   bool get filling => _filling;
   int get revision => _revision;
   bool get canUndo => _undo.isNotEmpty;
@@ -143,6 +147,12 @@ class PaintController extends ChangeNotifier {
 
   void setPerspective(PerspectiveGuide guide) {
     _perspective = guide;
+    _bump();
+  }
+
+  /// 滤镜和光影是非破坏性的：只改合成，不动像素，所以不进撤销栈。
+  void setEffects(DocumentEffects effects) {
+    _effects = effects;
     _bump();
   }
 
@@ -473,7 +483,18 @@ class PaintController extends ChangeNotifier {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.scale(scale);
+    // 纸张本身不参与滤镜：它是「表面」，不是作品内容。
     canvas.drawRect(rect, Paint()..color = C.paper);
+
+    final effects = _effects;
+    if (!effects.isNeutral) {
+      canvas.saveLayer(
+        rect,
+        Paint()
+          ..colorFilter = effects.colorFilter
+          ..imageFilter = effects.imageFilter,
+      );
+    }
 
     for (final layer in _layers) {
       if (!layer.visible || layer.isBackground || layer.isEmpty) continue;
@@ -489,6 +510,11 @@ class PaintController extends ChangeNotifier {
           Paint()..blendMode = BlendMode.dstIn,
         );
       }
+      canvas.restore();
+    }
+
+    if (!effects.isNeutral) {
+      effects.paintLight(canvas, rect);
       canvas.restore();
     }
 

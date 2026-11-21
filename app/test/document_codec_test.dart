@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/brush.dart';
+import 'package:co2/paint/model/document_effects.dart';
 import 'package:co2/paint/model/layer_op.dart';
 import 'package:co2/paint/model/stroke.dart';
 import 'package:co2/paint/model/symmetry.dart';
@@ -39,6 +40,15 @@ void main() {
     controller.setSymmetry(const Symmetry(mode: SymmetryMode.vertical));
     controller.applyStroke(_line(const Offset(20, 20), const Offset(40, 20)));
 
+    controller.setEffects(const DocumentEffects(
+      brightness: 0.2,
+      saturation: -0.4,
+      lightOn: true,
+      lightAngle: 90,
+      temperature: 0.5,
+      lightBlend: LightBlend.screen,
+    ));
+
     final bytes = (await tester.runAsync(
       () => DocumentCodec.encode(controller, name: '测试作品'),
     ))!;
@@ -57,6 +67,12 @@ void main() {
 
     final symmetrical = decoded.layers[2].ops.whereType<StrokeOp>().single;
     expect(symmetrical.symmetry.mode, SymmetryMode.vertical);
+
+    expect(decoded.effects.brightness, 0.2);
+    expect(decoded.effects.saturation, -0.4);
+    expect(decoded.effects.lightOn, isTrue);
+    expect(decoded.effects.lightAngle, 90);
+    expect(decoded.effects.lightBlend, LightBlend.screen);
 
     // 用解出的文档重建，采样颜色要和原文档一致
     final restored = PaintController.fromDecoded(decoded);

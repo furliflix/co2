@@ -426,6 +426,16 @@ class _DocumentPainter extends CustomPainter {
     final symmetry = controller.symmetry;
     final maskEditing = controller.maskEditing;
     final documentRect = Offset.zero & document;
+    final effects = controller.effects;
+
+    if (!effects.isNeutral) {
+      canvas.saveLayer(
+        documentRect,
+        Paint()
+          ..colorFilter = effects.colorFilter
+          ..imageFilter = effects.imageFilter,
+      );
+    }
 
     for (final layer in controller.layers) {
       if (!layer.visible || layer.isBackground) continue;
@@ -467,6 +477,11 @@ class _DocumentPainter extends CustomPainter {
     // 目标图层已被删除时也不能让笔迹凭空消失。
     if (live != null && controller.layerById(viewport.liveLayerId) == null) {
       live.paint(canvas, symmetry: symmetry, documentSize: document);
+    }
+
+    if (!effects.isNeutral) {
+      effects.paintLight(canvas, documentRect);
+      canvas.restore();
     }
 
     // 蒙版编辑中：笔迹不落在画面上，用半透明强调色标出作用范围。

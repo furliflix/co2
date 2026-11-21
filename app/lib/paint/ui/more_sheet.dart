@@ -10,20 +10,30 @@ Future<void> showMoreSheet(
   BuildContext context,
   PaintController controller, {
   VoidCallback? onSave,
+  VoidCallback? onEffects,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _MoreSheet(controller: controller, onSave: onSave),
+    builder: (_) => _MoreSheet(
+      controller: controller,
+      onSave: onSave,
+      onEffects: onEffects,
+    ),
   );
 }
 
 class _MoreSheet extends StatelessWidget {
-  const _MoreSheet({required this.controller, this.onSave});
+  const _MoreSheet({
+    required this.controller,
+    this.onSave,
+    this.onEffects,
+  });
 
   final PaintController controller;
   final VoidCallback? onSave;
+  final VoidCallback? onEffects;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +55,16 @@ class _MoreSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onSave!();
+              },
+            ),
+          if (onEffects != null)
+            _ActionRow(
+              icon: Icons.tune,
+              title: '滤镜与光影',
+              subtitle: '调色、模糊、方向光，非破坏性',
+              onTap: () {
+                Navigator.pop(context);
+                onEffects!();
               },
             ),
           _ActionRow(
