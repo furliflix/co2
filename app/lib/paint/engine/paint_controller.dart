@@ -9,30 +9,35 @@ import '../../design/co2_colors.dart';
 import '../model/brush.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
+import '../model/layer_op.dart';
 import '../model/perspective.dart';
 import '../model/stroke.dart';
 import '../model/symmetry.dart';
 
-/// 撤销快照指向的槽位：图层内容或图层蒙版。
-enum _Slot { content, mask }
-
-/// 一步撤销需要的全部信息：哪一层、哪个槽位、这一步之前是什么样子。
-class _Snapshot {
-  const _Snapshot(this.layerId, this.slot, this.image);
+/// 一条历史记录。
+///
+/// 笔迹类操作只记「加了哪一笔 / 去掉哪一笔」，不存图像；
+/// 蒙版和填充这类像素操作才会带图像，[dispose] 负责在记录被淘汰时释放它们。
+class _HistoryEntry {
+  const _HistoryEntry({
+    required this.layerId,
+    required this.undo,
+    required this.redo,
+    this.dispose,
+  });
 
   final String layerId;
-  final _Slot slot;
-
-  /// null 表示该槽位当时还是空的。
-  final Image? image;
+  final void Function() undo;
+  final void Function() redo;
+  final void Function()? dispose;
 }
 
-/// 文档状态：图层栈、当前图层的栅格内容、撤销/重做、填充与取样。
+/// 文档状态。
 ///
-/// 每落一笔就把目标图层重新栅格化一次。用 `toImageSync` 而不是异步的
-/// `toImage`，是因为笔迹提交必须是同步的——否则连笔时后续笔画会落在旧底图上。
+/// 图层内容是操作序列：笔迹保留为矢量，填充/导入保留为位图。
+/// 撤销只摘掉操作，不需要每步存一张 6MB 的整层快照。
 class PaintController extends ChangeNotifier {
-  PaintController({required this.canvasSize, this.undoLimit = 10})
+  PaintController({required this.canvasSize, this.undoLimit = 30})
       : _brush = const Brush() {
     _layers.addAll([
       PaintLayer(id: 'background', name: '背景', isBackground: true),
@@ -45,9 +50,13 @@ class PaintController extends ChangeNotifier {
   final int undoLimit;
 
   final List<PaintLayer> _layers = [];
-  final List<_Snapshot> _undo = [];
-  final List<_Snapshot> _redo = [];
+  final List<_HistoryEntry> _undo = [];
+  final List<_HistoryEntry> _redo = [];
   final List<BrushTip> _tips = [];
+
+  /// 所有创建过的蒙版图。蒙版快照会在多个历史记录之间共享，
+  /// 逐个记录去释放必然重复释放，所以统一登记、退出时按存活判断释放一次。
+  final Set<Image> _maskImages = {};
 
   Brush _brush;
   Symmetry _symmetry = const Symmetry();
@@ -71,12 +80,12 @@ class PaintController extends ChangeNotifier {
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
   PaintLayer? get activeLayer => layerById(_activeId);
+  int get paintLayerCount => _layers.where((l) => l.canDraw).length;
 
   /// 正在编辑蒙版的图层 id；null 表示正常绘制。
   String? get maskLayerId => _maskLayerId;
   bool get maskEditing => _maskLayerId != null;
   PaintLayer? get maskLayer => layerById(_maskLayerId);
-  int get paintLayerCount => _layers.where((l) => l.canDraw).length;
 
   PaintLayer? layerById(String? id) {
     if (id == null) return null;
@@ -96,7 +105,6 @@ class PaintController extends ChangeNotifier {
   }
 
   void setType(BrushType type) {
-    // 切到导入笔尖时如果还没有笔尖，落回钢笔，避免画出空笔迹。
     if (type == BrushType.custom && _brush.tip == null) return;
     _brush = _brush.copyWith(type: type);
     _bump();
@@ -144,60 +152,56 @@ class PaintController extends ChangeNotifier {
     final target = layerById(layerId) ?? activeLayer;
     if (target == null || !target.canDraw || stroke.isEmpty) return;
 
-    final editingMask = _maskLayerId == target.id && target.mask != null;
-    final slot = editingMask ? _Slot.mask : _Slot.content;
-    final before = editingMask ? target.mask : target.content;
+    if (_maskLayerId == target.id && target.mask != null) {
+      _applyMaskStroke(stroke, target);
+      _bump();
+      return;
+    }
 
     _clearRedo();
+    final op = StrokeOp(stroke: stroke, symmetry: _symmetry);
+    target.addOp(op);
+    _push(_HistoryEntry(
+      layerId: target.id,
+      undo: () => target.detachOp(op),
+      redo: () => target.addOp(op),
+    ));
+    _bump();
+  }
+
+  /// 蒙版里画笔「遮住」（擦 alpha）、橡皮「恢复」（画回白色）。
+  void _applyMaskStroke(Stroke stroke, PaintLayer layer) {
+    final before = layer.mask;
+    if (before == null) return;
+
+    final override = stroke.brush.erase
+        ? stroke.brush.copyWith(color: const Color(0xFFFFFFFF), erase: false)
+        : stroke.brush.copyWith(color: const Color(0xFFFFFFFF), erase: true);
 
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
-    if (before != null) {
-      canvas.drawImage(before, Offset.zero, Paint());
-    }
-
-    // 蒙版里语义相反：画笔「遮住」（擦掉 alpha），橡皮「恢复」（画回白色）。
-    final override = !editingMask
-        ? null
-        : stroke.brush.erase
-            ? stroke.brush.copyWith(color: const Color(0xFFFFFFFF), erase: false)
-            : stroke.brush.copyWith(color: const Color(0xFFFFFFFF), erase: true);
-
+    canvas.drawImage(before, Offset.zero, Paint());
     stroke.paint(
       canvas,
       brushOverride: override,
       symmetry: _symmetry,
       documentSize: canvasSize,
     );
-
-    final rastered = _snapshot(recorder, before, target.id, slot);
-    if (slot == _Slot.mask) {
-      target.mask = rastered;
-    } else {
-      target.content = rastered;
-    }
-    _bump();
-  }
-
-  /// 用模板把当前图层重新栅格化，并把上一张图交给撤销栈。
-  Image _snapshot(
-    PictureRecorder recorder,
-    Image? before,
-    String layerId,
-    _Slot slot,
-  ) {
     final picture = recorder.endRecording();
-    final image = picture.toImageSync(
+    final after = picture.toImageSync(
       canvasSize.width.round(),
       canvasSize.height.round(),
     );
     picture.dispose();
 
-    _undo.add(_Snapshot(layerId, slot, before));
-    while (_undo.length > undoLimit) {
-      _undo.removeAt(0).image?.dispose();
-    }
-    return image;
+    _maskImages.add(after);
+    _clearRedo();
+    layer.mask = after;
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.mask = before,
+      redo: () => layer.mask = after,
+    ));
   }
 
   // ------------------------------------------------------------ 油漆桶
@@ -236,15 +240,17 @@ class PaintController extends ChangeNotifier {
       );
       if (mask == null) return;
 
-      final before = layer.content;
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
-      if (before != null) {
-        canvas.drawImage(before, Offset.zero, Paint());
-      }
-      canvas.drawImage(mask, Offset.zero, Paint());
-      mask.dispose();
-      layer.content = _snapshot(recorder, before, layer.id, _Slot.content);
+      _clearRedo();
+      final op = ImageOp(mask);
+      layer.addOp(op);
+      _push(_HistoryEntry(
+        layerId: layer.id,
+        undo: () => layer.detachOp(op),
+        redo: () => layer.addOp(op),
+        dispose: () {
+          if (!layer.ops.contains(op)) op.image.dispose();
+        },
+      ));
       _bump();
     } finally {
       _filling = false;
@@ -379,7 +385,8 @@ class PaintController extends ChangeNotifier {
     );
   }
 
-  /// 导出的 PNG 字节。合成结果含白纸底。
+  // ---------------------------------------------------------------- 导出
+
   Future<Uint8List?> exportPng() async {
     final flat = await _flatten();
     final data = await flat.toByteData(format: ImageByteFormat.png);
@@ -387,10 +394,11 @@ class PaintController extends ChangeNotifier {
     return data?.buffer.asUint8List();
   }
 
-  /// 导出指定格式。SVG 是位图内嵌（本 App 是栅格产品，不做矢量化）。
+  /// 导出指定格式。SVG 由矢量笔迹生成真正的路径。
   Future<Uint8List?> exportBytes(
     ExportFormat format, {
     int quality = 92,
+    double scale = 1,
   }) async {
     if (format == ExportFormat.svg) {
       final png = await exportPng();
@@ -404,17 +412,26 @@ class PaintController extends ChangeNotifier {
       return Uint8List.fromList(utf8.encode(svg));
     }
 
-    if (format == ExportFormat.png) return exportPng();
+    if (format == ExportFormat.png && scale == 1) return exportPng();
 
-    final flat = await _flatten();
+    final flat = await _flatten(scale: scale);
+    final width = (canvasSize.width * scale).round();
+    final height = (canvasSize.height * scale).round();
+
+    if (format == ExportFormat.png) {
+      final data = await flat.toByteData(format: ImageByteFormat.png);
+      flat.dispose();
+      return data?.buffer.asUint8List();
+    }
+
     final raw = await flat.toByteData(format: ImageByteFormat.rawRgba);
     flat.dispose();
     if (raw == null) return null;
 
     // 合成结果始终带白纸底，alpha 全不透明，预乘与非预乘一致。
     final source = img.Image.fromBytes(
-      width: canvasSize.width.round(),
-      height: canvasSize.height.round(),
+      width: width,
+      height: height,
       bytes: raw.buffer,
       numChannels: 4,
       order: img.ChannelOrder.rgba,
@@ -427,36 +444,31 @@ class PaintController extends ChangeNotifier {
     };
   }
 
-  Future<Image> _flatten() async {
-    final width = canvasSize.width.round();
-    final height = canvasSize.height.round();
+  Future<Image> _flatten({double scale = 1}) async {
+    final width = (canvasSize.width * scale).round();
+    final height = (canvasSize.height * scale).round();
     final rect = Offset.zero & canvasSize;
 
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
+    canvas.scale(scale);
     canvas.drawRect(rect, Paint()..color = C.paper);
 
     for (final layer in _layers) {
-      if (!layer.visible || layer.isBackground) continue;
-      final image = layer.content;
-      if (image == null) continue;
-      if (layer.opacity >= 0.999 && layer.mask == null) {
-        canvas.drawImage(image, Offset.zero, Paint());
-      } else {
-        canvas.saveLayer(
-          rect,
-          Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
+      if (!layer.visible || layer.isBackground || layer.isEmpty) continue;
+      canvas.saveLayer(
+        rect,
+        Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
+      );
+      canvas.drawPicture(layer.picture(canvasSize));
+      if (layer.mask != null) {
+        canvas.drawImage(
+          layer.mask!,
+          Offset.zero,
+          Paint()..blendMode = BlendMode.dstIn,
         );
-        canvas.drawImage(image, Offset.zero, Paint());
-        if (layer.mask != null) {
-          canvas.drawImage(
-            layer.mask!,
-            Offset.zero,
-            Paint()..blendMode = BlendMode.dstIn,
-          );
-        }
-        canvas.restore();
       }
+      canvas.restore();
     }
 
     final picture = recorder.endRecording();
@@ -479,26 +491,33 @@ class PaintController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 历史
 
+  void _push(_HistoryEntry entry) {
+    _undo.add(entry);
+    while (_undo.length > undoLimit) {
+      _undo.removeAt(0).dispose?.call();
+    }
+  }
+
+  void _clearRedo() {
+    for (final entry in _redo) {
+      entry.dispose?.call();
+    }
+    _redo.clear();
+  }
+
   void undo() {
     while (_undo.isNotEmpty) {
-      final snapshot = _undo.removeLast();
-      final layer = layerById(snapshot.layerId);
-      if (layer == null) {
-        snapshot.image?.dispose();
+      final entry = _undo.removeLast();
+      if (layerById(entry.layerId) == null) {
+        entry.dispose?.call();
         continue;
       }
-      final current =
-          snapshot.slot == _Slot.mask ? layer.mask : layer.content;
-      _redo.add(_Snapshot(layer.id, snapshot.slot, current));
-      if (snapshot.slot == _Slot.mask) {
-        layer.mask = snapshot.image;
-      } else {
-        layer.content = snapshot.image;
-      }
-      if (layer.mask == null && _maskLayerId == layer.id) {
+      entry.undo();
+      _redo.add(entry);
+      if (entry.layerId == _maskLayerId &&
+          layerById(entry.layerId)?.mask == null) {
         _maskLayerId = null;
       }
-      _activeId = layer.id;
       _bump();
       return;
     }
@@ -506,70 +525,16 @@ class PaintController extends ChangeNotifier {
 
   void redo() {
     while (_redo.isNotEmpty) {
-      final snapshot = _redo.removeLast();
-      final layer = layerById(snapshot.layerId);
-      if (layer == null) {
-        snapshot.image?.dispose();
+      final entry = _redo.removeLast();
+      if (layerById(entry.layerId) == null) {
+        entry.dispose?.call();
         continue;
       }
-      final current =
-          snapshot.slot == _Slot.mask ? layer.mask : layer.content;
-      _undo.add(_Snapshot(layer.id, snapshot.slot, current));
-      if (snapshot.slot == _Slot.mask) {
-        layer.mask = snapshot.image;
-      } else {
-        layer.content = snapshot.image;
-      }
-      if (layer.mask == null && _maskLayerId == layer.id) {
-        _maskLayerId = null;
-      }
-      _activeId = layer.id;
+      entry.redo();
+      _undo.add(entry);
       _bump();
       return;
     }
-  }
-
-  /// 清空当前图层的内容（可撤销）。
-  void clearLayer() {
-    final layer = activeLayer;
-    if (layer == null || !layer.canDraw || layer.content == null) return;
-    _clearRedo();
-    final before = layer.content;
-    layer.content = null;
-    _undo.add(_Snapshot(layer.id, _Slot.content, before));
-    while (_undo.length > undoLimit) {
-      _undo.removeAt(0).image?.dispose();
-    }
-    _bump();
-  }
-
-  /// 清空所有图层的内容和蒙版（不可撤销，调用方必须先确认）。
-  void clearCanvas() {
-    for (final layer in _layers) {
-      if (!layer.canDraw) continue;
-      layer.content?.dispose();
-      layer.content = null;
-      layer.mask?.dispose();
-      layer.mask = null;
-    }
-    for (final snapshot in _undo) {
-      snapshot.image?.dispose();
-    }
-    for (final snapshot in _redo) {
-      snapshot.image?.dispose();
-    }
-    _undo.clear();
-    _redo.clear();
-    _maskLayerId = null;
-    _activeId = _layers.lastWhere((l) => l.canDraw).id;
-    _bump();
-  }
-
-  void _clearRedo() {
-    for (final snapshot in _redo) {
-      snapshot.image?.dispose();
-    }
-    _redo.clear();
   }
 
   // ---------------------------------------------------------------- 图层
@@ -579,6 +544,21 @@ class PaintController extends ChangeNotifier {
     final layer = layerById(id);
     if (layer == null || !layer.canDraw) return;
     _activeId = id;
+    if (_maskLayerId != id) _maskLayerId = null;
+    _bump();
+  }
+
+  void toggleVisibility(String id) {
+    final layer = layerById(id);
+    if (layer == null) return;
+    layer.visible = !layer.visible;
+    _bump();
+  }
+
+  void setLayerOpacity(String id, double opacity) {
+    final layer = layerById(id);
+    if (layer == null) return;
+    layer.opacity = opacity.clamp(0.0, 1.0);
     _bump();
   }
 
@@ -588,13 +568,17 @@ class PaintController extends ChangeNotifier {
     if (layer == null || !layer.canDraw) return;
 
     if (layer.mask == null) {
+      final mask = _whiteMask();
+      layer.mask = mask;
       _clearRedo();
-      layer.mask = _whiteMask();
-      // 新建蒙版本身是一步可撤销的操作（before 为 null）。
-      _undo.add(_Snapshot(layer.id, _Slot.mask, null));
-      while (_undo.length > undoLimit) {
-        _undo.removeAt(0).image?.dispose();
-      }
+      _push(_HistoryEntry(
+        layerId: layer.id,
+        undo: () {
+          layer.mask = null;
+          if (_maskLayerId == layer.id) _maskLayerId = null;
+        },
+        redo: () => layer.mask = mask,
+      ));
       _activeId = layer.id;
       _maskLayerId = layer.id;
       _bump();
@@ -625,21 +609,8 @@ class PaintController extends ChangeNotifier {
       canvasSize.height.round(),
     );
     picture.dispose();
+    _maskImages.add(image);
     return image;
-  }
-
-  void toggleVisibility(String id) {
-    final layer = layerById(id);
-    if (layer == null) return;
-    layer.visible = !layer.visible;
-    _bump();
-  }
-
-  void setLayerOpacity(String id, double opacity) {
-    final layer = layerById(id);
-    if (layer == null) return;
-    layer.opacity = opacity.clamp(0.0, 1.0);
-    _bump();
   }
 
   PaintLayer? addLayer() {
@@ -649,6 +620,7 @@ class PaintController extends ChangeNotifier {
     );
     _layers.add(layer);
     _activeId = layer.id;
+    _maskLayerId = null;
     _clearRedo();
     _bump();
     return layer;
@@ -660,23 +632,71 @@ class PaintController extends ChangeNotifier {
     final layer = _layers[index];
     if (!layer.canDraw || paintLayerCount <= 1) return;
 
+    // 先清掉这一层的历史（此时图层还在，能判断哪些图像仍被引用），再释放图层。
+    _purgeLayerHistory(id);
     _layers.removeAt(index);
-    layer.content?.dispose();
-    layer.mask?.dispose();
+    _maskImages.remove(layer.mask);
+    layer.dispose();
     if (_maskLayerId == id) _maskLayerId = null;
-
-    for (final snapshot in _undo.where((s) => s.layerId == id)) {
-      snapshot.image?.dispose();
-    }
-    _undo.removeWhere((s) => s.layerId == id);
-    for (final snapshot in _redo.where((s) => s.layerId == id)) {
-      snapshot.image?.dispose();
-    }
-    _redo.removeWhere((s) => s.layerId == id);
-
     if (_activeId == id) {
       _activeId = _layers.lastWhere((l) => l.canDraw).id;
     }
+    _bump();
+  }
+
+  void _purgeLayerHistory(String id) {
+    for (final entry in _undo.where((e) => e.layerId == id)) {
+      entry.dispose?.call();
+    }
+    for (final entry in _redo.where((e) => e.layerId == id)) {
+      entry.dispose?.call();
+    }
+    _undo.removeWhere((e) => e.layerId == id);
+    _redo.removeWhere((e) => e.layerId == id);
+  }
+
+  /// 清空当前图层的内容（可撤销）。
+  void clearLayer() {
+    final layer = activeLayer;
+    if (layer == null || !layer.canDraw || layer.isEmpty) return;
+    _clearRedo();
+
+    final removed = List<LayerOp>.of(layer.ops);
+    layer.clearOps();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () {
+        for (final op in removed) {
+          layer.addOp(op);
+        }
+      },
+      redo: () => layer.clearOps(),
+      dispose: () {
+        for (final op in removed) {
+          if (!layer.ops.contains(op) && op is ImageOp) op.image.dispose();
+        }
+      },
+    ));
+    _bump();
+  }
+
+  /// 清空所有图层的内容和蒙版（不可撤销，调用方必须先确认）。
+  void clearCanvas() {
+    for (final layer in _layers) {
+      _purgeLayerHistory(layer.id);
+      for (final op in layer.ops) {
+        if (op is ImageOp) op.image.dispose();
+      }
+      layer.clearOps();
+      _maskImages.remove(layer.mask);
+      layer.mask?.dispose();
+      layer.mask = null;
+      layer.invalidate();
+    }
+    _undo.clear();
+    _redo.clear();
+    _maskLayerId = null;
+    _activeId = _layers.lastWhere((l) => l.canDraw).id;
     _bump();
   }
 
@@ -688,16 +708,19 @@ class PaintController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    final liveMasks = <Image>{
+      for (final layer in _layers)
+        if (layer.mask != null) layer.mask!,
+    };
     for (final layer in _layers) {
-      layer.content?.dispose();
-      layer.mask?.dispose();
+      _purgeLayerHistory(layer.id);
+      _maskImages.remove(layer.mask);
+      layer.dispose();
     }
-    for (final snapshot in _undo) {
-      snapshot.image?.dispose();
+    for (final image in _maskImages) {
+      if (!liveMasks.contains(image)) image.dispose();
     }
-    for (final snapshot in _redo) {
-      snapshot.image?.dispose();
-    }
+    _maskImages.clear();
     for (final tip in _tips) {
       tip.image.dispose();
     }

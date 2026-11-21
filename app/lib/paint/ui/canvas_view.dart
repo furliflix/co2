@@ -169,10 +169,13 @@ class _CanvasViewState extends State<CanvasView> {
     }
     if (_drawPointer != event.pointer) return;
 
-    // 单个事件跳 140 逻辑像素以上不可能是真实运笔（手掌边缘、合成事件）。
-    // 不拦的话会从上一处直接拉一条直线，大笔宽下糊成一块。
+    // 只拦「物理上不可能」的单事件跳变（超过 1.5 倍屏宽）。
+    // 阈值不能定小：采样稀疏的输入设备一次移动就可能上百像素，
+    // 拦得太紧会把正常的一笔截成几个点。
     final last = _lastScreenPoint;
-    if (last != null && (event.localPosition - last).distance > 140) {
+    if (last != null &&
+        (event.localPosition - last).distance >
+            MediaQuery.sizeOf(context).width * 1.5) {
       return;
     }
     _lastScreenPoint = event.localPosition;
@@ -361,7 +364,7 @@ class _DocumentPainter extends CustomPainter {
     for (final layer in controller.layers) {
       if (!layer.visible || layer.isBackground) continue;
 
-      final image = layer.content;
+      if (layer.isEmpty) continue;
       final mask = layer.mask;
       // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
       final liveHere =
@@ -371,7 +374,7 @@ class _DocumentPainter extends CustomPainter {
           liveHere;
 
       if (!needsGroup) {
-        if (image != null) canvas.drawImage(image, Offset.zero, Paint());
+        canvas.drawPicture(layer.picture(document));
         continue;
       }
 
@@ -381,7 +384,7 @@ class _DocumentPainter extends CustomPainter {
         documentRect,
         Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
       );
-      if (image != null) canvas.drawImage(image, Offset.zero, Paint());
+      canvas.drawPicture(layer.picture(document));
       if (mask != null) {
         canvas.drawImage(
           mask,

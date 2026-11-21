@@ -130,14 +130,14 @@ void main() {
   testWidgets('清空当前图层可以撤销', (tester) async {
     final controller = PaintController(canvasSize: const Size(64, 64));
     controller.applyStroke(_line(const Offset(8, 32), const Offset(56, 32)));
-    expect(controller.activeLayer!.content, isNotNull);
+    expect(controller.activeLayer!.ops, isNotEmpty);
 
     controller.clearLayer();
-    expect(controller.activeLayer!.content, isNull);
+    expect(controller.activeLayer!.ops, isEmpty);
     expect(controller.canUndo, isTrue);
 
     controller.undo();
-    expect(controller.activeLayer!.content, isNotNull);
+    expect(controller.activeLayer!.ops, isNotEmpty);
     final sampled = await tester.runAsync(
       () => controller.sampleAt(const Offset(32, 32)),
     );
@@ -156,7 +156,7 @@ void main() {
     controller.clearCanvas();
 
     for (final layer in controller.layers) {
-      expect(layer.content, isNull);
+      expect(layer.ops, isEmpty);
       expect(layer.mask, isNull);
     }
     expect(controller.canUndo, isFalse);

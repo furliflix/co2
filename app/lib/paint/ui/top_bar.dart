@@ -19,6 +19,7 @@ class TopBar extends StatelessWidget {
     required this.onLayers,
     required this.onExport,
     required this.onMore,
+    this.onBack,
   });
 
   final String title;
@@ -29,6 +30,7 @@ class TopBar extends StatelessWidget {
   final VoidCallback onLayers;
   final VoidCallback onExport;
   final VoidCallback onMore;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -40,16 +42,12 @@ class TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 14),
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: 'CO', style: T.label),
-              TextSpan(text: '2', style: T.label.copyWith(color: C.accent)),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          Container(width: 1, height: 16, color: C.hairline),
-          const SizedBox(width: 10),
+          const SizedBox(width: 4),
+          if (onBack != null)
+            _BarAction(icon: Icons.arrow_back, label: '返回', onTap: onBack)
+          else
+            const SizedBox(width: M.minTouch),
+          const SizedBox(width: 2),
           Expanded(
             child: Text(
               title,

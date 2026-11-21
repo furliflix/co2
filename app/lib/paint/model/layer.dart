@@ -1,6 +1,12 @@
 import 'dart:ui' as ui;
 
-/// 一个图层。背景层是虚拟的白色底，不参与绘制、不可擦除。
+import 'layer_op.dart';
+
+/// 一个图层。
+///
+/// 内容是操作序列而不是一张位图：笔迹是矢量，填充/导入是位图操作。
+/// 每层缓存一张 Picture，绘制时一次 drawPicture 重放，缩放时按当前变换
+/// 重新光栅化，所以放大不会像素化。
 class PaintLayer {
   PaintLayer({
     required this.id,
@@ -16,11 +22,79 @@ class PaintLayer {
   double opacity;
   final bool isBackground;
 
-  /// 已提交内容的栅格结果。null 表示空图层。
-  ui.Image? content;
+  final List<LayerOp> ops = [];
 
   /// 图层蒙版：alpha 通道即可见度（1 显示 / 0 隐藏）。null 表示没有蒙版。
   ui.Image? mask;
 
+  ui.Picture? _picture;
+  bool _dirty = true;
+  bool _hasEraser = false;
+
   bool get canDraw => !isBackground;
+  bool get isEmpty => ops.isEmpty;
+  bool get hasEraser => _hasEraser;
+
+  void addOp(LayerOp op) {
+    ops.add(op);
+    if (op is StrokeOp && op.stroke.brush.erase) _hasEraser = true;
+    _dirty = true;
+  }
+
+  /// 从列表里摘掉一个操作，但不释放它——撤销/重做还要用。
+  void detachOp(LayerOp op) {
+    ops.remove(op);
+    _recomputeEraser();
+    _dirty = true;
+  }
+
+  void clearOps() {
+    ops.clear();
+    _hasEraser = false;
+    _dirty = true;
+  }
+
+  void invalidate() {
+    _dirty = true;
+  }
+
+  void _recomputeEraser() {
+    _hasEraser = ops.any((op) => op is StrokeOp && op.stroke.brush.erase);
+  }
+
+  /// 图层内容重放用的 Picture（文档坐标）。
+  ///
+  /// 只有带擦除笔迹时才在内部开一个组——擦除是 dstOut，不隔离的话
+  /// 会穿透到下面的图层。
+  ui.Picture picture(ui.Size documentSize) {
+    final cached = _picture;
+    if (cached != null && !_dirty) return cached;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    if (_hasEraser) {
+      canvas.saveLayer(ui.Offset.zero & documentSize, ui.Paint());
+    }
+    for (final op in ops) {
+      op.paint(canvas, documentSize);
+    }
+    if (_hasEraser) canvas.restore();
+
+    final picture = recorder.endRecording();
+    cached?.dispose();
+    _picture = picture;
+    _dirty = false;
+    return picture;
+  }
+
+  void dispose() {
+    _picture?.dispose();
+    _picture = null;
+    mask?.dispose();
+    mask = null;
+    for (final op in ops) {
+      if (op is ImageOp) op.image.dispose();
+    }
+    ops.clear();
+  }
 }

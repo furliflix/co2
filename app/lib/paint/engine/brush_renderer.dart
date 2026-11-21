@@ -88,67 +88,29 @@ class BrushRenderer {
     Color color,
     double alpha,
   ) {
-    paint.color = color.withValues(alpha: alpha);
-    // 不要用 Path.combine 把轮廓和圆头并起来：布尔运算是每帧最贵的一步，
-    // 长笔迹会直接卡死。这里轮廓和多边形之外单独补两个圆头，
-    // 因为整笔已经在 alpha=1 的图层里合成，叠加不会变深。
-    double radiusOf(double pressure) =>
-        brush.size * (0.55 + 0.45 * pressure) / 2;
-    canvas.drawPath(_ribbonPath(points, radiusOf), paint);
-    canvas.drawOval(
-      Rect.fromCircle(
-        center: points.first.position,
-        radius: radiusOf(points.first.pressure),
-      ),
-      paint,
-    );
-    canvas.drawOval(
-      Rect.fromCircle(
-        center: points.last.position,
-        radius: radiusOf(points.last.pressure),
-      ),
-      paint,
-    );
-  }
+    // 钢笔是等宽笔：直接描一条圆头圆角折线。
+    //
+    // 之前用「带状多边形 + 圆头」再 union，是为了让压感能让宽度连续变化；
+    // 但急转折处多边形会自相交，非零填充会挖出菱形空洞，而 union 是每帧最贵的
+    // 一步。等宽描边既没有空洞，也只有一次绘制调用。压感变宽留给刷子和铅笔。
+    paint
+      ..color = color.withValues(alpha: alpha)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = brush.size
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-  static Path _ribbonPath(
-    List<StrokePoint> points,
-    double Function(double pressure) radiusOf,
-  ) {
     if (points.length == 1) {
-      final only = points.first;
-      return Path()
-        ..addOval(Rect.fromCircle(
-          center: only.position,
-          radius: radiusOf(only.pressure),
-        ));
+      canvas.drawCircle(points.first.position, brush.size / 2, paint);
+      return;
     }
 
-    final count = points.length;
-    final left = List<Offset>.filled(count, Offset.zero);
-    final right = List<Offset>.filled(count, Offset.zero);
-
-    for (var i = 0; i < count; i++) {
-      final prev = points[i == 0 ? 0 : i - 1].position;
-      final next = points[i == count - 1 ? count - 1 : i + 1].position;
-      var tangent = next - prev;
-      if (tangent.distance < 1e-6) tangent = const Offset(1, 0);
-      final unit = tangent / tangent.distance;
-      final normal = Offset(-unit.dy, unit.dx);
-      final r = radiusOf(points[i].pressure);
-      left[i] = points[i].position + normal * r;
-      right[i] = points[i].position - normal * r;
+    final path = Path()
+      ..moveTo(points.first.position.dx, points.first.position.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].position.dx, points[i].position.dy);
     }
-
-    final ribbon = Path()..moveTo(left.first.dx, left.first.dy);
-    for (var i = 1; i < count; i++) {
-      ribbon.lineTo(left[i].dx, left[i].dy);
-    }
-    for (var i = count - 1; i >= 0; i--) {
-      ribbon.lineTo(right[i].dx, right[i].dy);
-    }
-    ribbon.close();
-    return ribbon;
+    canvas.drawPath(path, paint);
   }
 
   // ---------------------------------------------------------------- 铅笔

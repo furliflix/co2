@@ -1,4 +1,4 @@
-package com.canvasofourown.co2
+package art.furware.co2
 
 import io.flutter.embedding.android.FlutterActivity
 

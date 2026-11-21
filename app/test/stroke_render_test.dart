@@ -106,16 +106,7 @@ void main() {
           tolerance: 0.1,
         ));
 
-    final content = controller.activeLayer!.content;
-    expect(content, isNotNull);
-
-    final data = (await tester.runAsync(
-      () => content!.toByteData(format: ImageByteFormat.rawRgba),
-    ))!;
-    final pixels = data.buffer.asUint8List();
-    final offset = ((24 * 64) + 32) * 4;
-    expect(pixels[offset], greaterThan(240));
-    expect(pixels[offset + 1], lessThan(20));
+    expect(controller.activeLayer!.ops, isNotEmpty);
 
     final sampled = await tester.runAsync(
       () => controller.sampleAt(const Offset(10, 10)),
@@ -134,11 +125,11 @@ void main() {
           color: const Color(0xFF00FF00),
           tolerance: 0.1,
         ));
-    expect(controller.activeLayer!.content, isNotNull);
+    expect(controller.activeLayer!.ops, isNotEmpty);
     expect(controller.canUndo, isTrue);
 
     controller.undo();
-    expect(controller.activeLayer!.content, isNull);
+    expect(controller.activeLayer!.ops, isEmpty);
 
     controller.dispose();
   });
@@ -156,17 +147,14 @@ void main() {
       controller.applyStroke(stroke);
     }
 
-    final content = controller.activeLayer!.content;
-    expect(content, isNotNull);
-    final data = (await tester.runAsync(
-      () => content!.toByteData(format: ImageByteFormat.rawRgba),
-    ))!;
-    final pixels = data.buffer.asUint8List();
+    expect(controller.activeLayer!.ops, hasLength(4));
 
     for (var i = 0; i < 4; i++) {
-      final y = 20 + i * 40;
-      final offset = (y * 120 + 60) * 4;
-      expect(pixels[offset], lessThan(60), reason: '第 $i 笔应当还在图层上');
+      final y = 20.0 + i * 40;
+      final sampled = await tester.runAsync(
+        () => controller.sampleAt(Offset(60, y)),
+      );
+      expect(sampled!.r, lessThan(0.3), reason: '第 $i 笔应当还在图层上');
     }
     controller.dispose();
   });
@@ -251,5 +239,26 @@ void main() {
     final lum = _luminance(pixels, 120, 60, 40);
     expect(lum, greaterThan(90), reason: '50% 的马克笔不该叠成近黑');
     expect(lum, lessThan(175), reason: '50% 的马克笔也不该几乎看不见');
+  });
+
+  testWidgets('钢笔急转折处不会挖出空洞', (tester) async {
+    // 带状多边形在急转折处会自相交，非零填充下重叠区反相，会挖出一个洞。
+    final stroke = Stroke(
+      brush: const Brush(type: BrushType.pen, size: 20, color: _black),
+    );
+    stroke.add(const Offset(20, 60), 1);
+    stroke.add(const Offset(50, 20), 1);
+    stroke.add(const Offset(80, 60), 1);
+
+    final pixels = (await tester.runAsync(() => _render(stroke)))!;
+    for (var y = 22; y <= 32; y++) {
+      for (var x = 44; x <= 56; x++) {
+        expect(
+          _luminance(pixels, 120, x, y),
+          lessThan(140),
+          reason: '顶点附近 x=$x,y=$y 出现了空洞',
+        );
+      }
+    }
   });
 }

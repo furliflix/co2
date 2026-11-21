@@ -23,17 +23,22 @@ import 'ui/tool_bar.dart';
 import 'ui/top_bar.dart';
 
 class PaintScreen extends StatefulWidget {
-  const PaintScreen({super.key});
+  const PaintScreen({
+    super.key,
+    this.canvasSize = const Size(1080, 1440),
+    this.title = '未命名作品',
+  });
+
+  final Size canvasSize;
+  final String title;
 
   @override
   State<PaintScreen> createState() => _PaintScreenState();
 }
 
 class _PaintScreenState extends State<PaintScreen> {
-  static const Size _documentSize = Size(1080, 1440);
-
   late final PaintController _controller =
-      PaintController(canvasSize: _documentSize);
+      PaintController(canvasSize: widget.canvasSize);
   late final CanvasViewport _viewport = CanvasViewport();
 
   PaintTool _tool = PaintTool.brush;
@@ -154,7 +159,9 @@ class _PaintScreenState extends State<PaintScreen> {
               AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) => TopBar(
-                  title: '未命名作品 · 1080 × 1440',
+                  title: '${widget.title} · '
+                      '${widget.canvasSize.width.round()} × '
+                      '${widget.canvasSize.height.round()}',
                   canUndo: _controller.canUndo,
                   canRedo: _controller.canRedo,
                   onUndo: _controller.undo,
@@ -162,6 +169,7 @@ class _PaintScreenState extends State<PaintScreen> {
                   onLayers: _openLayers,
                   onExport: _export,
                   onMore: _openMore,
+                  onBack: () => Navigator.of(context).maybePop(),
                 ),
               ),
               Expanded(

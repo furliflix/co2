@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -101,6 +100,7 @@ class _LayersSheet extends StatelessWidget {
                   final layer = layers[index];
                   return _LayerRow(
                     layer: layer,
+                    documentSize: controller.canvasSize,
                     maskEditing: controller.maskLayerId == layer.id,
                     selected: layer.id == active?.id,
                     onTap: layer.canDraw
@@ -191,6 +191,7 @@ class _HeaderAction extends StatelessWidget {
 class _LayerRow extends StatelessWidget {
   const _LayerRow({
     required this.layer,
+    required this.documentSize,
     required this.maskEditing,
     required this.selected,
     required this.onTap,
@@ -198,6 +199,7 @@ class _LayerRow extends StatelessWidget {
   });
 
   final PaintLayer layer;
+  final Size documentSize;
   final bool maskEditing;
   final bool selected;
   final VoidCallback? onTap;
@@ -227,7 +229,7 @@ class _LayerRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 9),
-              _LayerThumbnail(layer: layer),
+              _LayerThumbnail(layer: layer, documentSize: documentSize),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -280,9 +282,10 @@ class _LayerRow extends StatelessWidget {
 }
 
 class _LayerThumbnail extends StatelessWidget {
-  const _LayerThumbnail({required this.layer});
+  const _LayerThumbnail({required this.layer, required this.documentSize});
 
   final PaintLayer layer;
+  final Size documentSize;
 
   @override
   Widget build(BuildContext context) {
@@ -295,62 +298,49 @@ class _LayerThumbnail extends StatelessWidget {
         borderRadius: BorderRadius.circular(M.rSm),
         border: Border.all(color: C.hairlineSoft, width: 1),
       ),
-      child: CustomPaint(painter: _ThumbnailPainter(layer)),
+      child: CustomPaint(
+        painter: _ThumbnailPainter(layer, documentSize),
+      ),
     );
   }
 }
 
 class _ThumbnailPainter extends CustomPainter {
-  const _ThumbnailPainter(this.layer);
+  const _ThumbnailPainter(this.layer, this.documentSize);
 
   final PaintLayer layer;
+  final Size documentSize;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final content = layer.content;
-    if (content == null) return;
-    final rect = Offset.zero & size;
+    if (layer.isEmpty) return;
+    final rect = Offset.zero & documentSize;
+
+    // cover：等比填满方形缩略图
+    final scale = math.max(
+      size.width / documentSize.width,
+      size.height / documentSize.height,
+    );
+    final width = documentSize.width * scale;
+    final height = documentSize.height * scale;
 
     canvas.save();
-    canvas.clipRect(rect);
+    canvas.clipRect(Offset.zero & size);
+    canvas.translate((size.width - width) / 2, (size.height - height) / 2);
+    canvas.scale(scale);
     canvas.saveLayer(rect, Paint());
-    _cover(canvas, content, size);
+    canvas.drawPicture(layer.picture(documentSize));
     if (layer.mask != null) {
-      _cover(canvas, layer.mask!, size, blend: BlendMode.dstIn);
+      canvas.drawImage(
+        layer.mask!,
+        Offset.zero,
+        Paint()..blendMode = BlendMode.dstIn,
+      );
     }
     canvas.restore();
     canvas.restore();
   }
 
-  /// 缩略图用 cover 裁切：画布比例和方形缩略图不同，等比填满即可。
-  void _cover(
-    Canvas canvas,
-    ui.Image image,
-    Size size, {
-    BlendMode blend = BlendMode.srcOver,
-  }) {
-    final width = image.width.toDouble();
-    final height = image.height.toDouble();
-    final scale = math.max(size.width / width, size.height / height);
-    final dstWidth = width * scale;
-    final dstHeight = height * scale;
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, width, height),
-      Rect.fromLTWH(
-        (size.width - dstWidth) / 2,
-        (size.height - dstHeight) / 2,
-        dstWidth,
-        dstHeight,
-      ),
-      Paint()
-        ..blendMode = blend
-        ..filterQuality = FilterQuality.medium,
-    );
-  }
-
   @override
-  bool shouldRepaint(covariant _ThumbnailPainter oldDelegate) =>
-      oldDelegate.layer.content != layer.content ||
-      oldDelegate.layer.mask != layer.mask;
+  bool shouldRepaint(covariant _ThumbnailPainter oldDelegate) => true;
 }

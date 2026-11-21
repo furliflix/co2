@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'design/co2_colors.dart';
 import 'design/co2_theme.dart';
-import 'paint/paint_screen.dart';
+import 'home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +27,7 @@ class Co2App extends StatelessWidget {
       title: 'Canvas of Our Own',
       debugShowCheckedModeBanner: false,
       theme: buildCo2Theme(),
-      home: const PaintScreen(),
+      home: const HomeScreen(),
     );
   }
 }
