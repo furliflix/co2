@@ -1,0 +1,297 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../design/co2_colors.dart';
+import '../design/co2_metrics.dart';
+import '../design/co2_type.dart';
+import 'abr/abr_loader.dart';
+import 'abr/abr_parser.dart';
+import 'engine/canvas_viewport.dart';
+import 'engine/paint_controller.dart';
+import 'model/brush.dart';
+import 'model/paint_tool.dart';
+import 'ui/assist_sheet.dart';
+import 'ui/brush_dock.dart';
+import 'ui/brush_drawer.dart';
+import 'ui/canvas_view.dart';
+import 'ui/color_sheet.dart';
+import 'ui/export_sheet.dart';
+import 'ui/layers_sheet.dart';
+import 'ui/more_sheet.dart';
+import 'ui/press_scale.dart';
+import 'ui/tool_bar.dart';
+import 'ui/top_bar.dart';
+
+class PaintScreen extends StatefulWidget {
+  const PaintScreen({super.key});
+
+  @override
+  State<PaintScreen> createState() => _PaintScreenState();
+}
+
+class _PaintScreenState extends State<PaintScreen> {
+  static const Size _documentSize = Size(1080, 1440);
+
+  late final PaintController _controller =
+      PaintController(canvasSize: _documentSize);
+  late final CanvasViewport _viewport = CanvasViewport();
+
+  PaintTool _tool = PaintTool.brush;
+  BrushType _brushType = BrushType.pen;
+  bool _importing = false;
+  bool _libraryOpen = false;
+
+  double get _dockInset {
+    switch (_tool) {
+      case PaintTool.brush:
+        return 140;
+      case PaintTool.eraser:
+        return 100;
+      case PaintTool.fill:
+        return 68;
+      case PaintTool.eyedropper:
+        return 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _viewport.dispose();
+    super.dispose();
+  }
+
+  void _selectTool(PaintTool tool) {
+    setState(() {
+      _tool = tool;
+      _libraryOpen = false;
+    });
+    final erasing = tool == PaintTool.eraser;
+    _controller.setBrush(_controller.brush.copyWith(
+      erase: erasing,
+      // 橡皮固定用软圆笔尖，界面上的笔尖选择留给画笔。
+      type: erasing ? BrushType.brush : _brushType,
+    ));
+  }
+
+  void _selectBrushType(BrushType type) {
+    setState(() {
+      _brushType = type;
+      _libraryOpen = false;
+    });
+    _controller.setType(type);
+  }
+
+  void _selectTip(BrushTip tip) {
+    setState(() {
+      _brushType = BrushType.custom;
+      _libraryOpen = false;
+    });
+    _controller.setTip(tip);
+  }
+
+  Future<void> _openLayers() => showLayersSheet(context, _controller);
+
+  Future<void> _openAssist() => showAssistSheet(context, _controller);
+
+  Future<void> _openMore() => showMoreSheet(context, _controller);
+
+  Future<void> _openColor() async {
+    final picked = await showColorSheet(
+      context,
+      initial: _controller.brush.color,
+      onChanged: _controller.setColor,
+    );
+    if (picked != null) _controller.setColor(picked);
+  }
+
+  Future<void> _importAbr() async {
+    if (_importing) return;
+    setState(() => _importing = true);
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['abr'],
+      );
+      if (files.isEmpty) return;
+      final bytes = await files.first.readAsBytes();
+
+      final tips = await importAbr(bytes);
+      _controller.addTips(tips);
+      _selectTip(tips.first);
+      _toast('导入了 ${tips.length} 支笔尖');
+    } on AbrException catch (error) {
+      _toast(error.message);
+    } catch (error) {
+      _toast('导入失败：$error');
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _export() => showExportSheet(context, _controller);
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message, style: T.body)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showBrushDock =
+        _tool == PaintTool.brush || _tool == PaintTool.eraser;
+
+    return Scaffold(
+      backgroundColor: C.ground,
+      body: ColoredBox(
+        // 状态栏与导航栏区域延续面板色，和上下栏连成一体。
+        color: C.panel,
+        child: SafeArea(
+          child: Column(
+            children: [
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) => TopBar(
+                  title: '未命名作品 · 1080 × 1440',
+                  canUndo: _controller.canUndo,
+                  canRedo: _controller.canRedo,
+                  onUndo: _controller.undo,
+                  onRedo: _controller.redo,
+                  onLayers: _openLayers,
+                  onExport: _export,
+                  onMore: _openMore,
+                ),
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CanvasView(
+                        controller: _controller,
+                        viewport: _viewport,
+                        tool: _tool,
+                        fitBottomInset: _dockInset,
+                      ),
+                    ),
+                    if (showBrushDock)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: BrushDock(
+                          controller: _controller,
+                          onOpenLibrary: () =>
+                              setState(() => _libraryOpen = true),
+                          showBrushButton: _tool == PaintTool.brush,
+                        ),
+                      ),
+                    if (_tool == PaintTool.fill)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: FillDock(controller: _controller),
+                      ),
+                    Positioned(
+                      top: 10,
+                      left: 12,
+                      right: 12,
+                      child: AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, _) {
+                          if (!_controller.maskEditing) {
+                            return const SizedBox.shrink();
+                          }
+                          return _MaskBanner(
+                            layerName: _controller.maskLayer?.name ?? '',
+                            onExit: _controller.exitMaskEditing,
+                          );
+                        },
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: BrushDrawer(
+                        controller: _controller,
+                        open: _libraryOpen,
+                        onClose: () => setState(() => _libraryOpen = false),
+                        onImport: _importAbr,
+                        importing: _importing,
+                        onTypeSelected: _selectBrushType,
+                        onTipSelected: _selectTip,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) => ToolBar(
+                  tool: _tool,
+                  color: _controller.brush.color,
+                  onTool: _selectTool,
+                  onColor: _openColor,
+                  onAssist: _openAssist,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 蒙版编辑中浮在画布顶部的提示条。
+///
+/// 蒙版里画笔和橡皮的语义是反的（画笔遮住、橡皮恢复），
+/// 这条提示必须一直可见，否则用户会以为画笔坏了。
+class _MaskBanner extends StatelessWidget {
+  const _MaskBanner({required this.layerName, required this.onExit});
+
+  final String layerName;
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: C.raised,
+        borderRadius: BorderRadius.circular(M.rMd),
+        boxShadow: M.floatShadow,
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.contrast, size: 18, color: C.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '编辑蒙版 · $layerName',
+                  style: T.caption.copyWith(color: C.ink),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text('画笔遮住，橡皮恢复', style: T.micro),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: PressScale(
+              onTap: onExit,
+              child: const Center(
+                child: Icon(Icons.close, size: 16, color: C.muted),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

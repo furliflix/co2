@@ -1,0 +1,131 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/co2_colors.dart';
+import '../../design/co2_metrics.dart';
+import '../../design/co2_type.dart';
+import '../engine/paint_controller.dart';
+import 'press_scale.dart';
+
+Future<void> showMoreSheet(BuildContext context, PaintController controller) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _MoreSheet(controller: controller),
+  );
+}
+
+class _MoreSheet extends StatelessWidget {
+  const _MoreSheet({required this.controller});
+
+  final PaintController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Text('更多', style: T.title),
+          ),
+          _ActionRow(
+            icon: Icons.layers_clear,
+            title: '清空当前图层',
+            subtitle: '只清这一层，可以撤销',
+            onTap: () {
+              controller.clearLayer();
+              Navigator.pop(context);
+            },
+          ),
+          _ActionRow(
+            icon: Icons.delete_sweep,
+            title: '清空画布',
+            subtitle: '所有图层和蒙版，不可撤销',
+            danger: true,
+            onTap: () => _confirmClear(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('清空画布？', style: T.title),
+        content: Text(
+          '所有图层的笔迹和蒙版都会被移除，且不能撤销。',
+          style: T.body,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('取消', style: T.label.copyWith(color: C.ink)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text('清空', style: T.label.copyWith(color: C.danger)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    controller.clearCanvas();
+    if (context.mounted) Navigator.pop(context);
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = danger ? C.danger : C.ink;
+    return PressScale(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(M.rMd),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: tint),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: T.label.copyWith(color: tint)),
+                    Text(subtitle, style: T.micro),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

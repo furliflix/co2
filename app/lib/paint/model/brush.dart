@@ -1,0 +1,103 @@
+import 'dart:ui';
+
+import '../../design/co2_colors.dart';
+
+/// 笔尖种类。custom 表示从 .abr 导入的位图笔尖。
+enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, custom }
+
+extension BrushTypeLabel on BrushType {
+  String get label => switch (this) {
+        BrushType.pen => '钢笔',
+        BrushType.pencil => '铅笔',
+        BrushType.calligraphy => '书法笔',
+        BrushType.brush => '刷子',
+        BrushType.marker => '马克笔',
+        BrushType.watercolor => '水彩',
+        BrushType.custom => '导入笔尖',
+      };
+
+  /// 一句话说明这支笔的视觉特征，放在笔刷库里当副标题。
+  String get hint => switch (this) {
+        BrushType.pen => '硬边、等宽',
+        BrushType.pencil => '颗粒、偏浅',
+        BrushType.calligraphy => '45° 平头',
+        BrushType.brush => '软边、压感宽',
+        BrushType.marker => '重叠加深',
+        BrushType.watercolor => '半透明积色',
+        BrushType.custom => '位图笔尖',
+      };
+}
+
+/// .abr 导入的位图笔尖。
+///
+/// [image] 是白色 + alpha 蒙版，绘制时用 srcIn 染成当前笔色。
+class BrushTip {
+  const BrushTip({
+    required this.id,
+    required this.name,
+    required this.image,
+    required this.sourceSize,
+    this.spacing = 0.12,
+  });
+
+  final String id;
+  final String name;
+  final Image image;
+
+  /// 原图直径（像素）。笔刷大小换算成缩放比时用。
+  final double sourceSize;
+
+  /// 印章间距，相对直径。
+  final double spacing;
+}
+
+class Brush {
+  const Brush({
+    this.type = BrushType.pen,
+    this.color = C.inkDefault,
+    this.size = 24,
+    this.opacity = 1.0,
+    this.erase = false,
+    this.tip,
+  });
+
+  final BrushType type;
+  final Color color;
+
+  /// 笔宽，文档像素。
+  final double size;
+  final double opacity;
+
+  /// 橡皮不是另一种笔尖，而是同一个渲染器换合成方式。
+  final bool erase;
+
+  /// 仅 [BrushType.custom] 使用。
+  final BrushTip? tip;
+
+  /// 显示名：导入笔尖用笔尖名，其余用类型名。
+  String get displayName =>
+      type == BrushType.custom ? (tip?.name ?? '导入笔尖') : type.label;
+
+  /// 同一笔里相邻印章会叠加变深——马克笔和水彩要的就是这个，
+  /// 其余笔尖反过来要被整笔透明度保护住。
+  bool get buildsUp =>
+      type == BrushType.marker || type == BrushType.watercolor;
+
+  Brush copyWith({
+    BrushType? type,
+    Color? color,
+    double? size,
+    double? opacity,
+    bool? erase,
+    BrushTip? tip,
+  }) {
+    return Brush(
+      type: type ?? this.type,
+      color: color ?? this.color,
+      size: size ?? this.size,
+      opacity: opacity ?? this.opacity,
+      erase: erase ?? this.erase,
+      tip: tip ?? this.tip,
+    );
+  }
+}

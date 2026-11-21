@@ -1,0 +1,459 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../design/co2_colors.dart';
+import '../engine/paint_controller.dart';
+import '../engine/canvas_viewport.dart';
+import '../model/brush.dart';
+import '../model/paint_tool.dart';
+import '../model/stroke.dart';
+
+/// 画布与手势层。
+///
+/// 单指画、双指缩放平移、笔优先于手指（落笔时忽略手掌）。
+/// 油漆桶等一次点击就执行的动作放在抬指时触发，这样双指缩放不会误填充。
+class CanvasView extends StatefulWidget {
+  const CanvasView({
+    super.key,
+    required this.controller,
+    required this.viewport,
+    required this.tool,
+    this.fitBottomInset = 0,
+  });
+
+  final PaintController controller;
+  final CanvasViewport viewport;
+  final PaintTool tool;
+
+  /// 浮动参数条占掉的高度，居中时要从视口里扣掉。
+  final double fitBottomInset;
+
+  @override
+  State<CanvasView> createState() => _CanvasViewState();
+}
+
+class _PointerSample {
+  _PointerSample(this.position, this.pressure, this.stylus);
+
+  Offset position;
+  double pressure;
+  final bool stylus;
+}
+
+class _CanvasViewState extends State<CanvasView> {
+  final Map<int, _PointerSample> _pointers = {};
+  List<int> _transformIds = const [];
+  Offset _lastA = Offset.zero;
+  Offset _lastB = Offset.zero;
+  int? _drawPointer;
+  Size? _lastViewportSize;
+
+  int? _fillPointer;
+  Offset? _pendingFill;
+  Offset? _strokeStart;
+  Offset? _snapDir;
+  Offset? _lastScreenPoint;
+  int? _pickPointer;
+  Offset _lastPick = Offset.zero;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (size != _lastViewportSize) {
+          // 首次布局，以及旋转/分屏导致的尺寸变化，都重新把画布放进视口。
+          _lastViewportSize = size;
+          widget.viewport.fit(
+            size,
+            widget.controller.canvasSize,
+            padding: EdgeInsets.only(bottom: widget.fitBottomInset),
+            notify: false,
+          );
+        }
+        return Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _onPointerDown,
+          onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerUp,
+          onPointerCancel: _onPointerUp,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              isComplex: true,
+              willChange: true,
+              size: Size.infinite,
+              painter: _DocumentPainter(
+                controller: widget.controller,
+                viewport: widget.viewport,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ------------------------------------------------------------ 手势
+
+  void _onPointerDown(PointerDownEvent event) {
+    final stylus = event.kind == PointerDeviceKind.stylus ||
+        event.kind == PointerDeviceKind.invertedStylus;
+
+    if (stylus) {
+      // 笔落下：把先落下的手指（多半是手掌）全部移出。
+      // 否则手掌会抢在笔前面成为双指手势的输入，笔一动画布就缩放，
+      // 这一笔还会被当成手势丢掉。
+      if (_pointers.isNotEmpty) {
+        _discardStroke();
+        _pointers.clear();
+        _transformIds = const [];
+        _pendingFill = null;
+        _fillPointer = null;
+        _pickPointer = null;
+      }
+    } else if (_pointers.values.any((p) => p.stylus)) {
+      // 笔在画的时候，手指落下当作手掌，直接忽略。
+      return;
+    }
+
+    _pointers[event.pointer] = _PointerSample(
+      event.localPosition,
+      _pressure(event, stylus),
+      stylus,
+    );
+
+    if (_pointers.length == 1) {
+      switch (widget.tool) {
+        case PaintTool.brush:
+        case PaintTool.eraser:
+          _beginStroke(
+            event.pointer,
+            event.localPosition,
+            _pointers[event.pointer]!.pressure,
+          );
+        case PaintTool.fill:
+          _fillPointer = event.pointer;
+          _pendingFill = event.localPosition;
+        case PaintTool.eyedropper:
+          _pickPointer = event.pointer;
+          _lastPick = event.localPosition;
+          _pick(event.localPosition);
+      }
+    } else if (_pointers.length == 2) {
+      // 第二根手指落下 = 用户想缩放，这一笔和这次填充都作废。
+      _discardStroke();
+      _pendingFill = null;
+      _fillPointer = null;
+      _transformIds = _pointers.keys.toList();
+      _lastA = _pointers[_transformIds[0]]!.position;
+      _lastB = _pointers[_transformIds[1]]!.position;
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final sample = _pointers[event.pointer];
+    if (sample == null) return;
+    sample.position = event.localPosition;
+    sample.pressure = _pressure(event, sample.stylus);
+
+    if (_transformIds.length == 2) {
+      _applyTransform();
+      return;
+    }
+    if (_pickPointer == event.pointer) {
+      if ((event.localPosition - _lastPick).distance > 10) {
+        _lastPick = event.localPosition;
+        _pick(event.localPosition);
+      }
+      return;
+    }
+    if (_drawPointer != event.pointer) return;
+
+    // 单个事件跳 140 逻辑像素以上不可能是真实运笔（手掌边缘、合成事件）。
+    // 不拦的话会从上一处直接拉一条直线，大笔宽下糊成一块。
+    final last = _lastScreenPoint;
+    if (last != null && (event.localPosition - last).distance > 140) {
+      return;
+    }
+    _lastScreenPoint = event.localPosition;
+
+    _addPoint(widget.viewport.toDocument(event.localPosition), sample.pressure);
+  }
+
+  void _onPointerUp(PointerEvent event) {
+    _pointers.remove(event.pointer);
+
+    if (_drawPointer == event.pointer) {
+      _endStroke();
+    }
+    if (_fillPointer == event.pointer) {
+      final target = _pendingFill;
+      _pendingFill = null;
+      _fillPointer = null;
+      if (target != null) _fill(target);
+    }
+    if (_pickPointer == event.pointer) {
+      _pickPointer = null;
+    }
+    if (_pointers.length < 2) _transformIds = const [];
+  }
+
+  // ------------------------------------------------------------ 笔迹
+
+  void _beginStroke(int pointer, Offset position, double pressure) {
+    final controller = widget.controller;
+    final layer = controller.activeLayer;
+    if (layer == null || !layer.canDraw || !layer.visible) return;
+
+    final documentPoint = widget.viewport.toDocument(position);
+    final stroke = Stroke(brush: controller.brush);
+    stroke.add(documentPoint, pressure);
+
+    _strokeStart = documentPoint;
+    _snapDir = null;
+    _lastScreenPoint = position;
+
+    final viewport = widget.viewport;
+    viewport.live = stroke;
+    viewport.liveLayerId = layer.id;
+    viewport.notify();
+    _drawPointer = pointer;
+  }
+
+  /// 采样一个点。开了透视尺规时，每个点都投影到「起点→消失点」这条轴上，
+  /// 一笔就被约束成一条精确的透视线。
+  void _addPoint(Offset documentPoint, double pressure) {
+    final live = widget.viewport.live;
+    final start = _strokeStart;
+    if (live == null || start == null) return;
+
+    var point = documentPoint;
+    final guide = widget.controller.perspective;
+    if (guide.active) {
+      if (_snapDir == null && (documentPoint - start).distance > 4) {
+        _snapDir = guide.directionFor(
+          start,
+          documentPoint,
+          widget.controller.canvasSize,
+        );
+      }
+      final direction = _snapDir;
+      if (direction != null) {
+        point = guide.project(start, direction, documentPoint);
+      }
+    }
+
+    live.add(point, pressure);
+    widget.viewport.notify();
+  }
+
+  void _endStroke() {
+    final viewport = widget.viewport;
+    final live = viewport.live;
+    final layerId = viewport.liveLayerId;
+    viewport.live = null;
+    viewport.liveLayerId = null;
+    _drawPointer = null;
+    _strokeStart = null;
+    _snapDir = null;
+    _lastScreenPoint = null;
+    if (live != null && layerId != null) {
+      widget.controller.applyStroke(live, layerId: layerId);
+    }
+    viewport.notify();
+  }
+
+  void _discardStroke() {
+    final viewport = widget.viewport;
+    if (viewport.live == null) return;
+    viewport.live = null;
+    viewport.liveLayerId = null;
+    _drawPointer = null;
+    _strokeStart = null;
+    _snapDir = null;
+    _lastScreenPoint = null;
+    viewport.notify();
+  }
+
+  // ------------------------------------------------------------ 填充与取样
+
+  void _fill(Offset screen) {
+    widget.controller.fillAt(
+      widget.viewport.toDocument(screen),
+      color: widget.controller.brush.color,
+      tolerance: widget.controller.fillTolerance,
+    );
+  }
+
+  Future<void> _pick(Offset screen) async {
+    final color =
+        await widget.controller.sampleAt(widget.viewport.toDocument(screen));
+    if (color != null) widget.controller.setColor(color);
+  }
+
+  // ------------------------------------------------------------ 变换
+
+  void _applyTransform() {
+    if (_transformIds.length != 2) return;
+    final a = _pointers[_transformIds[0]]?.position;
+    final b = _pointers[_transformIds[1]]?.position;
+    if (a == null || b == null) return;
+
+    final previousMid = (_lastA + _lastB) / 2;
+    final currentMid = (a + b) / 2;
+    final previousDistance = (_lastA - _lastB).distance;
+    final currentDistance = (a - b).distance;
+
+    final factor = previousDistance > 1 ? currentDistance / previousDistance : 1.0;
+    widget.viewport.transform(
+      previousMid,
+      factor,
+      currentMid - previousMid,
+    );
+
+    _lastA = a;
+    _lastB = b;
+  }
+
+  double _pressure(PointerEvent event, bool stylus) {
+    // 手指没有真实压感，用满压；笔用设备上报的归一化值。
+    if (!stylus) return 1.0;
+    final span = event.pressureMax - event.pressureMin;
+    if (!span.isFinite || span <= 0) return 1.0;
+    return ((event.pressure - event.pressureMin) / span).clamp(0.06, 1.0);
+  }
+}
+
+class _DocumentPainter extends CustomPainter {
+  _DocumentPainter({required this.controller, required this.viewport})
+      : super(repaint: Listenable.merge([controller, viewport]));
+
+  final PaintController controller;
+  final CanvasViewport viewport;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = C.ground);
+
+    final document = controller.canvasSize;
+    final rect = Rect.fromLTWH(
+      viewport.offset.dx,
+      viewport.offset.dy,
+      document.width * viewport.scale,
+      document.height * viewport.scale,
+    );
+
+    // 作品阴影是系统里唯一给内容的阴影：让白纸从暗背景里浮起来。
+    canvas.drawShadow(Path()..addRect(rect), const Color(0xFF000000), 20, false);
+
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.translate(viewport.offset.dx, viewport.offset.dy);
+    canvas.scale(viewport.scale);
+
+    canvas.drawRect(Offset.zero & document, Paint()..color = C.paper);
+
+    final live = viewport.live;
+    final symmetry = controller.symmetry;
+    final maskEditing = controller.maskEditing;
+    final documentRect = Offset.zero & document;
+
+    for (final layer in controller.layers) {
+      if (!layer.visible || layer.isBackground) continue;
+
+      final image = layer.content;
+      final mask = layer.mask;
+      // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
+      final liveHere =
+          live != null && viewport.liveLayerId == layer.id && !maskEditing;
+      final needsGroup = mask != null ||
+          layer.opacity < 0.999 ||
+          liveHere;
+
+      if (!needsGroup) {
+        if (image != null) canvas.drawImage(image, Offset.zero, Paint());
+        continue;
+      }
+
+      // 一个组里完成：内容 → 蒙版裁切 → 实时笔迹（擦除也是 dstOut，
+      // 但只作用于这个组，不会穿透到下面的图层和白纸）。
+      canvas.saveLayer(
+        documentRect,
+        Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
+      );
+      if (image != null) canvas.drawImage(image, Offset.zero, Paint());
+      if (mask != null) {
+        canvas.drawImage(
+          mask,
+          Offset.zero,
+          Paint()..blendMode = BlendMode.dstIn,
+        );
+      }
+      if (liveHere) {
+        live.paint(canvas, symmetry: symmetry, documentSize: document);
+      }
+      canvas.restore();
+    }
+
+    // 目标图层已被删除时也不能让笔迹凭空消失。
+    if (live != null && controller.layerById(viewport.liveLayerId) == null) {
+      live.paint(canvas, symmetry: symmetry, documentSize: document);
+    }
+
+    // 蒙版编辑中：笔迹不落在画面上，用半透明强调色标出作用范围。
+    if (live != null && maskEditing) {
+      live.paint(
+        canvas,
+        brushOverride: live.brush.copyWith(
+          type: BrushType.pen,
+          color: C.accent,
+          opacity: 0.4,
+          erase: false,
+        ),
+        symmetry: symmetry,
+        documentSize: document,
+      );
+    }
+
+    _paintGuides(canvas, document);
+    canvas.restore();
+  }
+
+  /// 辅助线只作提示，压得很淡；它们不属于作品，导出时不会被画进去。
+  void _paintGuides(Canvas canvas, Size document) {
+    final guide = controller.perspective;
+    if (!guide.active) return;
+
+    final strokeWidth = 1 / viewport.scale;
+    final line = Paint()
+      ..color = C.accent.withValues(alpha: 0.28)
+      ..strokeWidth = strokeWidth
+      ..isAntiAlias = false;
+
+    final targets = [
+      Offset.zero,
+      Offset(document.width, 0),
+      Offset(0, document.height),
+      Offset(document.width, document.height),
+      Offset(document.width / 2, 0),
+      Offset(document.width / 2, document.height),
+      Offset(0, document.height / 2),
+      Offset(document.width, document.height / 2),
+    ];
+
+    for (final vp in guide.vanishingPoints(document)) {
+      for (final target in targets) {
+        canvas.drawLine(vp, target, line);
+      }
+      canvas.drawCircle(
+        vp,
+        3 / viewport.scale,
+        Paint()..color = C.accent.withValues(alpha: 0.7),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DocumentPainter oldDelegate) =>
+      oldDelegate.controller != controller || oldDelegate.viewport != viewport;
+}

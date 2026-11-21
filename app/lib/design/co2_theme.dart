@@ -1,0 +1,90 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'co2_colors.dart';
+import 'co2_metrics.dart';
+import 'co2_type.dart';
+
+ThemeData buildCo2Theme() {
+  const scheme = ColorScheme.dark(
+    primary: C.accent,
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: C.accentPressed,
+    onPrimaryContainer: Color(0xFFFFFFFF),
+    secondary: C.accent,
+    onSecondary: Color(0xFFFFFFFF),
+    surface: C.panel,
+    onSurface: C.ink,
+    surfaceContainerHighest: C.raised,
+    onSurfaceVariant: C.muted,
+    outline: C.hairline,
+    outlineVariant: C.hairlineSoft,
+    error: C.danger,
+    onError: Color(0xFFFFFFFF),
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: C.ground,
+    canvasColor: C.ground,
+    // 原文档的系统级反馈是 scale(0.95)，不用水波纹。
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    hoverColor: Colors.transparent,
+    textTheme: const TextTheme(
+      displayLarge: T.display,
+      headlineSmall: T.title,
+      titleMedium: T.label,
+      bodyLarge: T.body,
+      bodyMedium: T.body,
+      bodySmall: T.caption,
+      labelLarge: T.label,
+      labelMedium: T.label,
+      labelSmall: T.micro,
+    ),
+    iconTheme: const IconThemeData(color: C.muted, size: 22),
+    dividerTheme: const DividerThemeData(
+      color: C.hairline,
+      thickness: 1,
+      space: 1,
+    ),
+    sliderTheme: const SliderThemeData(
+      trackHeight: 4,
+      activeTrackColor: C.accent,
+      inactiveTrackColor: C.field,
+      thumbColor: C.ink,
+      overlayColor: Colors.transparent,
+      overlayShape: RoundSliderOverlayShape(overlayRadius: 0),
+      thumbShape: RoundSliderThumbShape(enabledThumbRadius: 9),
+      trackShape: RoundedRectSliderTrackShape(),
+      showValueIndicator: ShowValueIndicator.never,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: C.raised,
+      surfaceTintColor: Colors.transparent,
+      modalBackgroundColor: C.raised,
+      elevation: 0,
+      modalElevation: 0,
+      dragHandleColor: C.disabled,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(M.rLg)),
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: C.raised,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(M.rLg)),
+      ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: C.raised,
+      contentTextStyle: T.body,
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+    ),
+  );
+}
