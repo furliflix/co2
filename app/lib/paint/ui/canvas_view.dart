@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../design/co2_colors.dart';
@@ -77,6 +80,27 @@ class _CanvasViewState extends State<CanvasView> {
           onPointerMove: _onPointerMove,
           onPointerUp: _onPointerUp,
           onPointerCancel: _onPointerUp,
+          onPointerSignal: (event) {
+            // 桌面惯例：滚轮平移，Ctrl/Cmd + 滚轮以指针为中心缩放。
+            if (event is! PointerScrollEvent ||
+                widget.viewport.live != null) {
+              return;
+            }
+            final keyboard = HardwareKeyboard.instance;
+            if (keyboard.isControlPressed || keyboard.isMetaPressed) {
+              widget.viewport.transform(
+                event.localPosition,
+                math.exp(-event.scrollDelta.dy / 500),
+                Offset.zero,
+              );
+            } else {
+              widget.viewport.transform(
+                Offset.zero,
+                1.0,
+                -event.scrollDelta,
+              );
+            }
+          },
           child: RepaintBoundary(
             child: CustomPaint(
               isComplex: true,
@@ -99,17 +123,22 @@ class _CanvasViewState extends State<CanvasView> {
     final stylus = event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
 
+    // 鼠标中键拖动 = 平移画布。
+    if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons == kMiddleMouseButton) {
+      _pointers[event.pointer] = _PointerSample(event.localPosition, 1, false);
+      _beginTransform();
+      return;
+    }
+
     if (stylus) {
       // 笔落下：把先落下的手指（多半是手掌）全部移出。
       // 否则手掌会抢在笔前面成为双指手势的输入，笔一动画布就缩放，
       // 这一笔还会被当成手势丢掉。
       if (_pointers.isNotEmpty) {
-        _discardStroke();
-        _pointers.clear();
+        _cancelToolAction();
         _transformIds = const [];
-        _pendingFill = null;
-        _fillPointer = null;
-        _pickPointer = null;
+        _pointers.clear();
       }
     } else if (_pointers.values.any((p) => p.stylus)) {
       // 笔在画的时候，手指落下当作手掌，直接忽略。
@@ -121,6 +150,13 @@ class _CanvasViewState extends State<CanvasView> {
       _pressure(event, stylus),
       stylus,
     );
+
+    if (_pointers.length >= 2) {
+      // 第二根手指落下 = 缩放平移，当前这一笔作废。
+      // 只取最先按下的两根，多余的手指（手掌）不参与，否则手势会卡死。
+      _beginTransform();
+      return;
+    }
 
     if (_pointers.length == 1) {
       switch (widget.tool) {
@@ -139,15 +175,23 @@ class _CanvasViewState extends State<CanvasView> {
           _lastPick = event.localPosition;
           _pick(event.localPosition);
       }
-    } else if (_pointers.length == 2) {
-      // 第二根手指落下 = 用户想缩放，这一笔和这次填充都作废。
-      _discardStroke();
-      _pendingFill = null;
-      _fillPointer = null;
-      _transformIds = _pointers.keys.toList();
-      _lastA = _pointers[_transformIds[0]]!.position;
-      _lastB = _pointers[_transformIds[1]]!.position;
     }
+  }
+
+  /// 开始双指手势：固定最早按下的两根手指，其余忽略。
+  void _beginTransform() {
+    if (_pointers.length < 2) return;
+    _cancelToolAction();
+    _transformIds = _pointers.keys.take(2).toList();
+    _lastA = _pointers[_transformIds[0]]!.position;
+    _lastB = _pointers[_transformIds[1]]!.position;
+  }
+
+  void _cancelToolAction() {
+    _discardStroke();
+    _pendingFill = null;
+    _fillPointer = null;
+    _pickPointer = null;
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -156,7 +200,7 @@ class _CanvasViewState extends State<CanvasView> {
     sample.position = event.localPosition;
     sample.pressure = _pressure(event, sample.stylus);
 
-    if (_transformIds.length == 2) {
+    if (_transformIds.isNotEmpty) {
       _applyTransform();
       return;
     }
@@ -184,7 +228,14 @@ class _CanvasViewState extends State<CanvasView> {
   }
 
   void _onPointerUp(PointerEvent event) {
+    final transforming = _transformIds.isNotEmpty;
     _pointers.remove(event.pointer);
+
+    if (transforming) {
+      // 手势里抬起任何手指，手势结束；剩下的手指不要接着画。
+      if (_transformIds.contains(event.pointer)) _transformIds = const [];
+      return;
+    }
 
     if (_drawPointer == event.pointer) {
       _endStroke();
@@ -297,7 +348,7 @@ class _CanvasViewState extends State<CanvasView> {
   // ------------------------------------------------------------ 变换
 
   void _applyTransform() {
-    if (_transformIds.length != 2) return;
+    if (_transformIds.length < 2) return;
     final a = _pointers[_transformIds[0]]?.position;
     final b = _pointers[_transformIds[1]]?.position;
     if (a == null || b == null) return;
@@ -393,25 +444,14 @@ class _DocumentPainter extends CustomPainter {
         );
       }
       if (liveHere) {
-        // 实时预览不收笔：锥形只在抬指提交后出现（与 Procreate 一致）。
-        live.paint(
-          canvas,
-          symmetry: symmetry,
-          documentSize: document,
-          taper: false,
-        );
+        live.paint(canvas, symmetry: symmetry, documentSize: document);
       }
       canvas.restore();
     }
 
     // 目标图层已被删除时也不能让笔迹凭空消失。
     if (live != null && controller.layerById(viewport.liveLayerId) == null) {
-      live.paint(
-        canvas,
-        symmetry: symmetry,
-        documentSize: document,
-        taper: false,
-      );
+      live.paint(canvas, symmetry: symmetry, documentSize: document);
     }
 
     // 蒙版编辑中：笔迹不落在画面上，用半透明强调色标出作用范围。
@@ -426,7 +466,6 @@ class _DocumentPainter extends CustomPainter {
         ),
         symmetry: symmetry,
         documentSize: document,
-        taper: false,
       );
     }
 
