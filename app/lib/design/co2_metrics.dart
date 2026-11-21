@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'co2_colors.dart';
+
 /// CO2 度量：圆角、间距、控件尺寸、阴影。
 abstract final class M {
   // 间距
@@ -25,11 +27,20 @@ abstract final class M {
   static const double panelGap = 8;
 
   /// 浮层阴影：只给真正浮在画布之上的元素。
-  static const List<BoxShadow> floatShadow = [
-    BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8)),
-  ];
+  /// 浅色底上的阴影要淡得多，否则白卡片会显脏。
+  static List<BoxShadow> get floatShadow => C.variant == Co2Variant.dark
+      ? const [
+          BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8)),
+        ]
+      : const [
+          BoxShadow(color: Color(0x1F000000), blurRadius: 20, offset: Offset(0, 6)),
+        ];
 
-  static const List<BoxShadow> sheetShadow = [
-    BoxShadow(color: Color(0x40000000), blurRadius: 32, offset: Offset(0, -4)),
-  ];
+  static List<BoxShadow> get sheetShadow => C.variant == Co2Variant.dark
+      ? const [
+          BoxShadow(color: Color(0x40000000), blurRadius: 32, offset: Offset(0, -4)),
+        ]
+      : const [
+          BoxShadow(color: Color(0x14000000), blurRadius: 28, offset: Offset(0, -4)),
+        ];
 }

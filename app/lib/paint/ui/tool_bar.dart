@@ -31,7 +31,7 @@ class ToolBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: M.toolBar,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: C.panel,
         border: Border(top: BorderSide(color: C.hairline, width: 1)),
       ),
@@ -167,7 +167,7 @@ class _ColorDot extends StatelessWidget {
     return Container(
       width: 26,
       height: 26,
-      decoration: const BoxDecoration(color: C.field, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: C.field, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Container(
         width: 16,

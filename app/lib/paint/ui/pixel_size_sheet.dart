@@ -68,7 +68,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('像素画分辨率', style: T.title),
+          Text('像素画分辨率', style: T.title),
           const SizedBox(height: M.sm),
           Wrap(
             spacing: 6,

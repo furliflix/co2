@@ -41,7 +41,7 @@ class _LayersSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
               child: Row(
                 children: [
-                  const Text('图层', style: T.title),
+                  Text('图层', style: T.title),
                   const Spacer(),
                   _HeaderAction(
                     icon: Icons.delete_outline,
@@ -88,7 +88,7 @@ class _LayersSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.contrast, size: 18, color: C.muted),
+                    Icon(Icons.contrast, size: 18, color: C.muted),
                     const SizedBox(width: 8),
                     Text('蒙版', style: T.caption),
                     const SizedBox(width: 10),
@@ -149,7 +149,7 @@ class _LayersSheet extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('删除图层？', style: T.title),
+        title: Text('删除图层？', style: T.title),
         content: Text(
           '「${layer.name}」上的笔迹会被移除，此操作不可撤销。',
           style: T.body,
@@ -281,7 +281,7 @@ class _LayerRow extends StatelessWidget {
                 width: M.minTouch,
                 height: M.minTouch,
                 child: onToggleVisibility == null
-                    ? const Icon(Icons.lock_outline, size: 18, color: C.disabled)
+                    ? Icon(Icons.lock_outline, size: 18, color: C.disabled)
                     : PressScale(
                         onTap: onToggleVisibility,
                         child: Icon(

@@ -36,7 +36,7 @@ class TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: M.topBar,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: C.panel,
         border: Border(bottom: BorderSide(color: C.hairline, width: 1)),
       ),

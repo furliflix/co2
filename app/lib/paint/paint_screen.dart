@@ -370,7 +370,7 @@ class _MaskBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.contrast, size: 18, color: C.accent),
+          Icon(Icons.contrast, size: 18, color: C.accent),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -391,7 +391,7 @@ class _MaskBanner extends StatelessWidget {
             height: 36,
             child: PressScale(
               onTap: onExit,
-              child: const Center(
+              child: Center(
                 child: Icon(Icons.close, size: 16, color: C.muted),
               ),
             ),

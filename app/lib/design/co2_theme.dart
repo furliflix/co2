@@ -5,7 +5,9 @@ import 'co2_metrics.dart';
 import 'co2_type.dart';
 
 ThemeData buildCo2Theme() {
-  const scheme = ColorScheme.dark(
+  final dark = C.variant == Co2Variant.dark;
+  final scheme = ColorScheme(
+    brightness: dark ? Brightness.dark : Brightness.light,
     primary: C.accent,
     onPrimary: Color(0xFFFFFFFF),
     primaryContainer: C.accentPressed,
@@ -24,7 +26,7 @@ ThemeData buildCo2Theme() {
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: dark ? Brightness.dark : Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: C.ground,
     canvasColor: C.ground,
@@ -32,7 +34,7 @@ ThemeData buildCo2Theme() {
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       displayLarge: T.display,
       headlineSmall: T.title,
       titleMedium: T.label,
@@ -43,13 +45,13 @@ ThemeData buildCo2Theme() {
       labelMedium: T.label,
       labelSmall: T.micro,
     ),
-    iconTheme: const IconThemeData(color: C.muted, size: 22),
-    dividerTheme: const DividerThemeData(
+    iconTheme: IconThemeData(color: C.muted, size: 22),
+    dividerTheme: DividerThemeData(
       color: C.hairline,
       thickness: 1,
       space: 1,
     ),
-    sliderTheme: const SliderThemeData(
+    sliderTheme: SliderThemeData(
       trackHeight: 4,
       activeTrackColor: C.accent,
       inactiveTrackColor: C.field,
@@ -60,7 +62,7 @@ ThemeData buildCo2Theme() {
       trackShape: RoundedRectSliderTrackShape(),
       showValueIndicator: ShowValueIndicator.never,
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: C.raised,
       surfaceTintColor: Colors.transparent,
       modalBackgroundColor: C.raised,
@@ -72,7 +74,7 @@ ThemeData buildCo2Theme() {
         borderRadius: BorderRadius.vertical(top: Radius.circular(M.rLg)),
       ),
     ),
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: C.raised,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -80,7 +82,7 @@ ThemeData buildCo2Theme() {
         borderRadius: BorderRadius.all(Radius.circular(M.rLg)),
       ),
     ),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: C.raised,
       contentTextStyle: T.body,
       behavior: SnackBarBehavior.floating,

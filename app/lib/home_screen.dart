@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'design/co2_colors.dart';
@@ -6,6 +7,7 @@ import 'design/co2_type.dart';
 import 'paint/document/document_codec.dart';
 import 'paint/document/document_store.dart';
 import 'paint/paint_screen.dart';
+import 'paint/ui/appearance_sheet.dart';
 import 'paint/ui/co2_chip.dart';
 import 'paint/ui/pixel_size_sheet.dart';
 import 'paint/ui/press_scale.dart';
@@ -39,9 +41,10 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (error) {
       debugPrint('CO2 读取本地作品失败：$error');
       if (!mounted) return;
+      // 浏览器预览没有本地文件系统，这是预期内的，不弹红字。
       setState(() {
         _recent = const [];
-        _recentError = '$error';
+        _recentError = kIsWeb ? null : '$error';
       });
     }
   }
@@ -72,24 +75,39 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
           children: [
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: 'CO', style: T.display),
-                TextSpan(
-                  text: '2',
-                  style: T.display.copyWith(color: C.accent),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: 'CO', style: T.display),
+                          TextSpan(
+                            text: '2',
+                            style: T.display.copyWith(color: C.accent),
+                          ),
+                        ]),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Canvas of Our Own',
+                        style: T.caption.copyWith(letterSpacing: 0.4),
+                      ),
+                    ],
+                  ),
                 ),
-              ]),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Canvas of Our Own',
-              style: T.caption.copyWith(letterSpacing: 0.4),
+                _AppearanceButton(
+                  onTap: () => showAppearanceSheet(context),
+                ),
+              ],
             ),
             const SizedBox(height: M.xl),
             Row(
               children: [
-                const Text('新建画布', style: T.title),
+                Text('新建画布', style: T.title),
                 const Spacer(),
                 _OrientationToggle(
                   landscape: _landscape,
@@ -213,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('删除这个作品？', style: T.title),
+        title: Text('删除这个作品？', style: T.title),
         content: Text('「${file.name}」会从设备上移除，不能恢复。', style: T.body),
         actions: [
           TextButton(
@@ -312,6 +330,8 @@ class _PaperPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: C.paper,
         borderRadius: BorderRadius.circular(M.rXs),
+        // 浅色模式下白纸和白卡片同色，需要一圈发丝线才分得开。
+        border: Border.all(color: C.hairlineSoft, width: 1),
       ),
     );
   }
@@ -429,19 +449,19 @@ class _PixelCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.grid_on, size: 20, color: C.accent),
+            Icon(Icons.grid_on, size: 20, color: C.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('像素画', style: T.label),
+                  Text('像素画', style: T.label),
                   Text('自选分辨率 · 8–2048', style: T.micro),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 20, color: C.muted),
+            Icon(Icons.chevron_right, size: 20, color: C.muted),
           ],
         ),
       ),
@@ -510,7 +530,7 @@ class _RecentRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: C.muted),
+            Icon(Icons.chevron_right, size: 18, color: C.muted),
           ],
         ),
       ),
@@ -527,4 +547,32 @@ String _formatSize(int bytes) {
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+class _AppearanceButton extends StatelessWidget {
+  const _AppearanceButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = C.variant == Co2Variant.dark;
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: C.panel,
+          shape: BoxShape.circle,
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Icon(
+          dark ? Icons.brightness_6_outlined : Icons.brightness_medium,
+          size: 20,
+          color: C.muted,
+        ),
+      ),
+    );
+  }
 }

@@ -56,6 +56,10 @@ class BrushDock extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: C.paper,
                             borderRadius: BorderRadius.circular(M.rXs),
+                            border: Border.all(
+                              color: C.hairlineSoft,
+                              width: 1,
+                            ),
                           ),
                           child: Center(
                             child: BrushPreview(
@@ -75,7 +79,7 @@ class BrushDock extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const Icon(Icons.grid_view, size: 16, color: C.muted),
+                        Icon(Icons.grid_view, size: 16, color: C.muted),
                         const SizedBox(width: 2),
                       ],
                     ),

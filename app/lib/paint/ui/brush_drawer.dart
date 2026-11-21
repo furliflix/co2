@@ -51,7 +51,7 @@ class BrushDrawer extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onClose,
-                  child: const ColoredBox(color: C.scrim),
+                  child: ColoredBox(color: C.scrim),
                 ),
               ),
             ),
@@ -63,7 +63,7 @@ class BrushDrawer extends StatelessWidget {
               bottom: 0,
               width: width,
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: C.raised,
                   border: Border(right: BorderSide(color: C.hairline, width: 1)),
                 ),
@@ -90,14 +90,14 @@ class BrushDrawer extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
           child: Row(
             children: [
-              const Text('笔刷库', style: T.title),
+              Text('笔刷库', style: T.title),
               const Spacer(),
               SizedBox(
                 width: M.minTouch,
                 height: M.minTouch,
                 child: PressScale(
                   onTap: onClose,
-                  child: const Center(
+                  child: Center(
                     child: Icon(Icons.close, size: 20, color: C.muted),
                   ),
                 ),
@@ -166,7 +166,7 @@ class BrushDrawer extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.file_upload_outlined, size: 18, color: C.ink),
+                  Icon(Icons.file_upload_outlined, size: 18, color: C.ink),
                   const SizedBox(width: 8),
                   Text(
                     importing ? '导入中…' : '导入 .abr',

@@ -33,7 +33,7 @@ class _MoreSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Text('更多', style: T.title),
           ),
@@ -72,7 +72,7 @@ class _MoreSheet extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('清空画布？', style: T.title),
+        title: Text('清空画布？', style: T.title),
         content: Text(
           '所有图层的笔迹和蒙版都会被移除，且不能撤销。',
           style: T.body,

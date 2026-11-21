@@ -50,9 +50,9 @@ class _AssistSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('辅助', style: T.title),
+              Text('辅助', style: T.title),
               const SizedBox(height: M.sm),
-              const Text('对称', style: T.label),
+              Text('对称', style: T.label),
               const SizedBox(height: M.xs),
               Wrap(
                 spacing: 6,
@@ -97,7 +97,7 @@ class _AssistSheet extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: M.md),
-              const Text('透视', style: T.label),
+              Text('透视', style: T.label),
               const SizedBox(height: M.xs),
               Wrap(
                 spacing: 6,

@@ -98,7 +98,7 @@ class _ColorSheetState extends State<_ColorSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('颜色', style: T.title),
+          Text('颜色', style: T.title),
           const SizedBox(height: M.xs),
           _InputField(
             controller: _input,

@@ -85,7 +85,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         children: [
           Row(
             children: [
-              const Text('导出', style: T.title),
+              Text('导出', style: T.title),
               const Spacer(),
               Text(
                 '${size.width.round()} × ${size.height.round()}',

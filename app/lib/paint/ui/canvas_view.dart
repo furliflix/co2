@@ -406,7 +406,14 @@ class _DocumentPainter extends CustomPainter {
     );
 
     // 作品阴影是系统里唯一给内容的阴影：让白纸从暗背景里浮起来。
-    canvas.drawShadow(Path()..addRect(rect), const Color(0xFF000000), 20, false);
+    canvas.drawShadow(
+      Path()..addRect(rect),
+      C.variant == Co2Variant.dark
+          ? const Color(0xFF000000)
+          : const Color(0x40000000),
+      20,
+      false,
+    );
 
     canvas.save();
     canvas.clipRect(rect);
