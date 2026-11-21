@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../design/co2_colors.dart';
@@ -81,25 +80,19 @@ class _CanvasViewState extends State<CanvasView> {
           onPointerUp: _onPointerUp,
           onPointerCancel: _onPointerUp,
           onPointerSignal: (event) {
-            // 桌面惯例：滚轮平移，Ctrl/Cmd + 滚轮以指针为中心缩放。
+            // 滚轮直接以指针为中心缩放。
+            //
+            // 之前做成「滚轮平移、Ctrl+滚轮缩放」，但 web 上画布没有键盘焦点时
+            // HardwareKeyboard 收不到 Ctrl，等于把缩放藏起来了一个不可达的组合键后面。
             if (event is! PointerScrollEvent ||
                 widget.viewport.live != null) {
               return;
             }
-            final keyboard = HardwareKeyboard.instance;
-            if (keyboard.isControlPressed || keyboard.isMetaPressed) {
-              widget.viewport.transform(
-                event.localPosition,
-                math.exp(-event.scrollDelta.dy / 500),
-                Offset.zero,
-              );
-            } else {
-              widget.viewport.transform(
-                Offset.zero,
-                1.0,
-                -event.scrollDelta,
-              );
-            }
+            widget.viewport.transform(
+              event.localPosition,
+              math.exp(-event.scrollDelta.dy / 500),
+              Offset.zero,
+            );
           },
           child: RepaintBoundary(
             child: CustomPaint(
