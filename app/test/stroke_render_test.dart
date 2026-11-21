@@ -261,4 +261,24 @@ void main() {
       }
     }
   });
+
+  testWidgets('钢笔随压感变宽', (tester) async {
+    final stroke = Stroke(
+      brush: const Brush(type: BrushType.pen, size: 40, color: _black),
+    );
+    stroke.add(const Offset(20, 40), 0.2);
+    stroke.add(const Offset(100, 40), 1.0);
+
+    final pixels = (await tester.runAsync(() => _render(stroke)))!;
+
+    int inkHeight(int x) {
+      var count = 0;
+      for (var y = 0; y < 80; y++) {
+        if (_luminance(pixels, 120, x, y) < 128) count++;
+      }
+      return count;
+    }
+
+    expect(inkHeight(28), lessThan(inkHeight(88) - 6), reason: '重压处应更宽');
+  });
 }

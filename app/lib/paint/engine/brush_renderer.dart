@@ -88,29 +88,64 @@ class BrushRenderer {
     Color color,
     double alpha,
   ) {
-    // 钢笔是等宽笔：直接描一条圆头圆角折线。
-    //
-    // 之前用「带状多边形 + 圆头」再 union，是为了让压感能让宽度连续变化；
-    // 但急转折处多边形会自相交，非零填充会挖出菱形空洞，而 union 是每帧最贵的
-    // 一步。等宽描边既没有空洞，也只有一次绘制调用。压感变宽留给刷子和铅笔。
-    paint
-      ..color = color.withValues(alpha: alpha)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = brush.size
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    paint.color = color.withValues(alpha: alpha);
+    double radiusOf(double pressure) =>
+        brush.size * (0.35 + 0.65 * pressure) / 2;
 
     if (points.length == 1) {
-      canvas.drawCircle(points.first.position, brush.size / 2, paint);
+      canvas.drawCircle(points.first.position, radiusOf(points.first.pressure), paint);
       return;
     }
 
-    final path = Path()
-      ..moveTo(points.first.position.dx, points.first.position.dy);
+    // 压感变宽不能再用「一条带状多边形」：急转折处它会自相交，
+    // 非零填充把重叠区反相，挖出菱形空洞；用 Path.combine 修又太慢。
+    //
+    // 这里改成「每段一个四边形 + 每个采样点一个关节圆」：
+    // 四边形之间方向一致，重叠只会相加不会相消；关节圆单独一次绘制，
+    // 用来填住转折外侧的缺口。全程两次 drawPath，没有布尔运算。
+    final segments = Path();
+    final joints = Path();
+
     for (var i = 1; i < points.length; i++) {
-      path.lineTo(points[i].position.dx, points[i].position.dy);
+      final a = points[i - 1];
+      final b = points[i];
+      final delta = b.position - a.position;
+      final length = delta.distance;
+      if (length < 1e-6) continue;
+
+      final unit = delta / length;
+      final normal = Offset(-unit.dy, unit.dx);
+      final ra = radiusOf(a.pressure);
+      final rb = radiusOf(b.pressure);
+
+      segments
+        ..moveTo(
+          a.position.dx + normal.dx * ra,
+          a.position.dy + normal.dy * ra,
+        )
+        ..lineTo(
+          b.position.dx + normal.dx * rb,
+          b.position.dy + normal.dy * rb,
+        )
+        ..lineTo(
+          b.position.dx - normal.dx * rb,
+          b.position.dy - normal.dy * rb,
+        )
+        ..lineTo(
+          a.position.dx - normal.dx * ra,
+          a.position.dy - normal.dy * ra,
+        )
+        ..close();
     }
-    canvas.drawPath(path, paint);
+
+    for (final point in points) {
+      final radius = radiusOf(point.pressure);
+      if (radius <= 0) continue;
+      joints.addOval(Rect.fromCircle(center: point.position, radius: radius));
+    }
+
+    canvas.drawPath(segments, paint);
+    canvas.drawPath(joints, paint);
   }
 
   // ---------------------------------------------------------------- 铅笔
