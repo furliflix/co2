@@ -20,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _landscape = false;
   List<SavedFile> _recent = const [];
+  String? _recentError;
 
   @override
   void initState() {
@@ -30,10 +31,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadRecent() async {
     try {
       final files = await DocumentStore.list();
-      if (mounted) setState(() => _recent = files);
-    } catch (_) {
-      // 桌面/浏览器没有本地目录时安静跳过。
-      if (mounted) setState(() => _recent = const []);
+      if (!mounted) return;
+      setState(() {
+        _recent = files;
+        _recentError = null;
+      });
+    } catch (error) {
+      debugPrint('CO2 读取本地作品失败：$error');
+      if (!mounted) return;
+      setState(() {
+        _recent = const [];
+        _recentError = '$error';
+      });
     }
   }
 
@@ -141,6 +150,14 @@ class _HomeScreenState extends State<HomeScreen> {
               '纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。',
               style: T.micro.copyWith(color: C.disabled),
             ),
+            if (_recentError != null) ...[
+              const SizedBox(height: M.lg),
+              const _SectionLabel('最近'),
+              Text(
+                '读不到本地作品：$_recentError',
+                style: T.caption.copyWith(color: C.danger),
+              ),
+            ],
             if (_recent.isNotEmpty) ...[
               const SizedBox(height: M.lg),
               const _SectionLabel('最近'),

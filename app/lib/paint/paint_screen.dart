@@ -49,6 +49,7 @@ class _PaintScreenState extends State<PaintScreen> {
 
   String? _documentPath;
   bool _saving = false;
+  bool _canPop = false;
 
   String get _documentName => widget.initial?.name ?? widget.title;
   late final CanvasViewport _viewport = CanvasViewport();
@@ -79,8 +80,10 @@ class _PaintScreenState extends State<PaintScreen> {
   }
 
   /// 保存成 .co2。第一次保存时生成文件名，之后覆盖同一个文件。
-  Future<void> _save({bool silent = false}) async {
-    if (_saving) return;
+  ///
+  /// 失败必须让用户看见——静默失败等于作品凭空消失。
+  Future<bool> _save({bool silent = false}) async {
+    if (_saving) return false;
     _saving = true;
     try {
       final bytes = await DocumentCodec.encode(_controller, name: _documentName);
@@ -89,16 +92,26 @@ class _PaintScreenState extends State<PaintScreen> {
       final thumb = await _controller.thumbnailPng();
       if (thumb != null) await DocumentStore.writeThumb(path, thumb);
       if (!silent) _toast('已保存');
+      return true;
     } catch (error) {
-      if (!silent) _toast('保存失败：$error');
+      debugPrint('CO2 保存失败：$error');
+      _toast('保存失败：$error');
+      return false;
     } finally {
       _saving = false;
     }
   }
 
+  /// 先保存再退出。
+  ///
+  /// 不能直接 maybePop：PopScope 的 canPop 是 false 时会把这次 pop 再次拦下来，
+  /// 又回到这里，形成死循环。所以保存完先放开 canPop，再 pop。
   Future<void> _close() async {
+    if (_saving) return;
     await _save(silent: true);
-    if (mounted) Navigator.of(context).maybePop();
+    if (!mounted) return;
+    setState(() => _canPop = true);
+    Navigator.of(context).pop();
   }
 
   @override
@@ -192,7 +205,7 @@ class _PaintScreenState extends State<PaintScreen> {
         _tool == PaintTool.brush || _tool == PaintTool.eraser;
 
     return PopScope(
-      canPop: false,
+      canPop: _canPop,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         _close();
