@@ -1,5 +1,7 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../design/co2_colors.dart';
 import 'document/document_codec.dart';
@@ -113,6 +115,28 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   Future<bool> _writeDocument({required bool silent}) async {
     try {
       final bytes = await DocumentCodec.encode(_controller, name: _documentName);
+
+      if (kIsWeb) {
+        // 浏览器没有可写目录：走系统分享，用户存到「文件」即可。
+        final now = DateTime.now();
+        String two(int value) => value.toString().padLeft(2, '0');
+        final name = 'co2-${now.year}${two(now.month)}${two(now.day)}'
+            '-${two(now.hour)}${two(now.minute)}.co2';
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                bytes,
+                mimeType: 'application/octet-stream',
+                name: name,
+              ),
+            ],
+            text: 'Canvas of Our Own',
+          ),
+        );
+        return true;
+      }
+
       final path = _documentPath ??= await DocumentStore.newPath(_documentName);
       await DocumentStore.write(path, bytes);
       final thumb = await _controller.thumbnailPng();
@@ -180,10 +204,35 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   Future<void> _openAssist() => showAssistSheet(context, _controller);
 
+  /// 打开一个 .co2。手机上用于导入分享来的文档，web 上用于从「文件」重开。
+  Future<void> _openDocument() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['co2'],
+      );
+      if (files.isEmpty) return;
+      final bytes = await files.first.readAsBytes();
+      final document = await DocumentCodec.decode(bytes);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PaintScreen(
+            initial: document,
+            title: document.name,
+          ),
+        ),
+      );
+    } catch (error) {
+      _toast('打开失败：$error');
+    }
+  }
+
   Future<void> _openMore() => showMoreSheet(
         context,
         _controller,
         onSave: () => _save(),
+        onOpen: _openDocument,
         onEffects: () => showEffectsSheet(context, _controller),
       );
 

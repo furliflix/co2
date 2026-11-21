@@ -10,6 +10,7 @@ Future<void> showMoreSheet(
   BuildContext context,
   PaintController controller, {
   VoidCallback? onSave,
+  VoidCallback? onOpen,
   VoidCallback? onEffects,
 }) {
   return showModalBottomSheet<void>(
@@ -19,6 +20,7 @@ Future<void> showMoreSheet(
     builder: (_) => _MoreSheet(
       controller: controller,
       onSave: onSave,
+      onOpen: onOpen,
       onEffects: onEffects,
     ),
   );
@@ -28,11 +30,13 @@ class _MoreSheet extends StatelessWidget {
   const _MoreSheet({
     required this.controller,
     this.onSave,
+    this.onOpen,
     this.onEffects,
   });
 
   final PaintController controller;
   final VoidCallback? onSave;
+  final VoidCallback? onOpen;
   final VoidCallback? onEffects;
 
   @override
@@ -55,6 +59,16 @@ class _MoreSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onSave!();
+              },
+            ),
+          if (onOpen != null)
+            _ActionRow(
+              icon: Icons.folder_open,
+              title: '打开 .co2',
+              subtitle: '从「文件」里选一个作品继续画',
+              onTap: () {
+                Navigator.pop(context);
+                onOpen!();
               },
             ),
           if (onEffects != null)

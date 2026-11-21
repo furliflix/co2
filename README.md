@@ -146,6 +146,23 @@ app/lib/
 - 写文件先写临时文件再改名，避免后台被杀留下半截文档。
 - 切到后台会保存一次；回前台强制重绘一帧，避免复用渲染表面停在旧内容。
 
+## Web / iOS（PWA）
+
+网页版能在 iOS Safari 里跑，但**不能做成单个 .html**：Flutter 的 CanvasKit 是 WASM，iOS 在 `file://` 下禁止页面读取本地资源，内联也绕不过去。
+
+可行方案是 PWA：把 `build/web` 部署到任意静态托管（**必须 HTTPS**，Service Worker 才能缓存离线），然后在 Safari 里「分享 → 添加到主屏幕」。之后从桌面图标进全屏运行，第一次加载后离线可用。
+
+```bash
+flutter build web --release
+zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网址
+```
+
+已知限制：
+
+- 浏览器没有可写目录，「最近」列表不可用；保存 `.co2` 走系统分享（存到「文件」），重开用「更多 → 打开 .co2」。
+- 浏览器里没有 `path_provider`，所以本地文档库只在 Android 上生效。
+- 性能取决于浏览器的 WebGL 后端，和 Android 原生包不是一回事。
+
 ## 第二期：鸿蒙
 
 - UI 层不用改：ArkUI 的 vp/fp 与 Flutter 的 dp/sp 是 1:1 的概念映射。
