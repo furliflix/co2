@@ -5,16 +5,30 @@ import '../model/brush.dart';
 import '../model/stroke.dart';
 import '../model/symmetry.dart';
 
+/// 沿路径盖的一个笔尖。
+class _Stamp {
+  const _Stamp(this.position, this.pressure, this.travelled);
+
+  final Offset position;
+  final double pressure;
+
+  /// 从起笔点算起的弧长，用于两端锥形收细。
+  final double travelled;
+}
+
 /// 把一条笔迹画到画布上。
 ///
 /// 两种渲染方式：
-/// - 带状多边形（钢笔）：一条轮廓一次填充，边缘干净；
-/// - 印章（铅笔、书法、刷子、导入笔尖）：沿路径按间距盖笔尖，
-///   能做出软边、斜切、颗粒和任意位图笔尖。
+/// - 分段四边形 + 关节圆（钢笔）：压感连续改变宽度，且不会像带状多边形
+///   那样在急转折处自相交挖洞；
+/// - 印章（铅笔、书法、刷子、马克笔、水彩、导入笔尖）：软边、斜切、颗粒、
+///   任意位图笔尖。
 ///
-/// 不透明度低于 1 时整笔先画进一个离屏图层，再一次性以该不透明度合成，
-/// 否则相邻印章会在重叠处叠加变深。橡皮反过来：用 dstOut 逐章擦除，
-/// 这样软边橡皮才有过渡，而不是一刀切。
+/// 不透明度低于 1 时整笔先画进一个离屏图层再一次性合成，避免相邻印章叠加变深；
+/// 马克笔/水彩反过来就是要叠加。橡皮用 dstOut 逐章擦除，软边才有过渡。
+///
+/// 两端锥形收细对应 Photoshop 的 Fade：鼠标没有压感，这是唯一能做出
+/// 「手写的起收笔」的机制，所以对所有笔尖都生效。
 class BrushRenderer {
   static void paint(
     Canvas canvas,
@@ -23,21 +37,20 @@ class BrushRenderer {
     Rect bounds, {
     Symmetry symmetry = const Symmetry(),
     Size? documentSize,
+    List<double>? cumulative,
   }) {
     if (points.isEmpty) return;
     final document = documentSize ?? bounds.size;
 
     void drawAll() {
-      _body(canvas, brush, points);
+      _body(canvas, brush, points, cumulative);
       symmetry.forEachExtraTransform(
         canvas,
         document,
-        () => _body(canvas, brush, points),
+        () => _body(canvas, brush, points, cumulative),
       );
     }
 
-    // 叠加型笔尖（马克笔/水彩）就是要在同一笔内越叠越深，
-    // 其余笔尖整笔包一层离屏图层，保证一笔之内颜色均匀。
     if (brush.erase || brush.buildsUp || brush.opacity >= 0.999) {
       drawAll();
       return;
@@ -52,7 +65,12 @@ class BrushRenderer {
     canvas.restore();
   }
 
-  static void _body(Canvas canvas, Brush brush, List<StrokePoint> points) {
+  static void _body(
+    Canvas canvas,
+    Brush brush,
+    List<StrokePoint> points,
+    List<double>? cumulative,
+  ) {
     final color = brush.erase ? const Color(0xFFFFFFFF) : brush.color;
     final alpha =
         (brush.erase || brush.buildsUp) ? brush.opacity : 1.0;
@@ -62,20 +80,41 @@ class BrushRenderer {
 
     switch (brush.type) {
       case BrushType.pen:
-        _pen(canvas, points, brush, paint, color, alpha);
+        _pen(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.pencil:
-        _pencil(canvas, points, brush, paint, color, alpha);
+        _pencil(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.calligraphy:
-        _calligraphy(canvas, points, brush, paint, color, alpha);
+        _calligraphy(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.brush:
-        _soft(canvas, points, brush, paint, color, alpha);
+        _soft(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.marker:
-        _marker(canvas, points, brush, paint, color, alpha);
+        _marker(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.watercolor:
-        _watercolor(canvas, points, brush, paint, color, alpha);
+        _watercolor(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.custom:
-        _custom(canvas, points, brush, paint, color, alpha);
+        _custom(canvas, points, brush, paint, color, alpha, cumulative);
     }
+  }
+
+  // -------------------------------------------------------------- 收笔锥形
+
+  /// 两端按弧长收细，收到 45%。对应 Photoshop 的 Fade。
+  ///
+  /// 收得太狠（30% 以下）会让每一笔都像矛头；45% 加平滑曲线更像真实的
+  /// 起笔和收笔，鼠标画出来也不僵硬。
+  static double _taperFactor(
+    double travelled,
+    double total,
+    double size,
+  ) {
+    if (total <= 1) return 1.0;
+    final fade = math.min(total * 0.22, size * 2.2);
+    if (fade <= 0.5) return 1.0;
+    final head = (travelled / fade).clamp(0.0, 1.0);
+    final tail = ((total - travelled) / fade).clamp(0.0, 1.0);
+    final t = math.min(head, tail);
+    final smooth = t * t * (3 - 2 * t);
+    return 0.45 + 0.55 * smooth;
   }
 
   // ---------------------------------------------------------------- 钢笔
@@ -87,22 +126,28 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     paint.color = color.withValues(alpha: alpha);
-    double radiusOf(double pressure) =>
-        brush.size * (0.35 + 0.65 * pressure) / 2;
+
+    final total = cumulative == null || cumulative.isEmpty
+        ? 0.0
+        : cumulative.last;
+
+    double radiusAt(int index) {
+      final base = brush.size * (0.35 + 0.65 * points[index].pressure) / 2;
+      if (cumulative == null) return base;
+      return base * _taperFactor(cumulative[index], total, brush.size);
+    }
 
     if (points.length == 1) {
-      canvas.drawCircle(points.first.position, radiusOf(points.first.pressure), paint);
+      canvas.drawCircle(points.first.position, radiusAt(0), paint);
       return;
     }
 
-    // 压感变宽不能再用「一条带状多边形」：急转折处它会自相交，
-    // 非零填充把重叠区反相，挖出菱形空洞；用 Path.combine 修又太慢。
-    //
-    // 这里改成「每段一个四边形 + 每个采样点一个关节圆」：
-    // 四边形之间方向一致，重叠只会相加不会相消；关节圆单独一次绘制，
-    // 用来填住转折外侧的缺口。全程两次 drawPath，没有布尔运算。
+    // 压感变宽不能用「一条带状多边形」：急转折处会自相交，非零填充把
+    // 重叠区反相，挖出菱形空洞。这里用「每段一个四边形 + 每个点一个关节圆」，
+    // 全程两次 drawPath，没有布尔运算。
     final segments = Path();
     final joints = Path();
 
@@ -115,8 +160,8 @@ class BrushRenderer {
 
       final unit = delta / length;
       final normal = Offset(-unit.dy, unit.dx);
-      final ra = radiusOf(a.pressure);
-      final rb = radiusOf(b.pressure);
+      final ra = radiusAt(i - 1);
+      final rb = radiusAt(i);
 
       segments
         ..moveTo(
@@ -138,10 +183,12 @@ class BrushRenderer {
         ..close();
     }
 
-    for (final point in points) {
-      final radius = radiusOf(point.pressure);
+    for (var i = 0; i < points.length; i++) {
+      final radius = radiusAt(i);
       if (radius <= 0) continue;
-      joints.addOval(Rect.fromCircle(center: point.position, radius: radius));
+      joints.addOval(
+        Rect.fromCircle(center: points[i].position, radius: radius),
+      );
     }
 
     canvas.drawPath(segments, paint);
@@ -157,14 +204,20 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     final stamps = _resample(points, math.max(0.7, brush.size * 0.09));
+    final total = _totalTravelled(stamps);
+
     for (var i = 0; i < stamps.length; i++) {
       final stamp = stamps[i];
       final n1 = _noise(i, 1);
       final n2 = _noise(i, 2);
       final n3 = _noise(i, 3);
-      final radius = brush.size * (0.38 + 0.62 * stamp.pressure) / 2;
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size);
+      final radius = brush.size * (0.38 + 0.62 * stamp.pressure) / 2 * taper;
       final offset = Offset(
         (n1 - 0.5) * brush.size * 0.10,
         (n2 - 0.5) * brush.size * 0.10,
@@ -187,14 +240,19 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     paint.color = color.withValues(alpha: alpha);
     final stamps = _resample(points, math.max(0.8, brush.size * 0.05));
+    final total = _totalTravelled(stamps);
     const nibAngle = -math.pi / 4;
     final thickness = math.max(1.2, brush.size * 0.11);
 
     for (final stamp in stamps) {
-      final length = brush.size * (0.45 + 0.55 * stamp.pressure);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size);
+      final length = brush.size * (0.45 + 0.55 * stamp.pressure) * taper;
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
       canvas.rotate(nibAngle);
@@ -202,7 +260,7 @@ class BrushRenderer {
         RRect.fromRectAndRadius(
           Rect.fromCenter(
             center: Offset.zero,
-            width: length,
+            width: math.max(thickness, length),
             height: thickness,
           ),
           Radius.circular(thickness * 0.2),
@@ -222,8 +280,10 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     final stamps = _resample(points, math.max(0.6, brush.size * 0.06));
+    final total = _totalTravelled(stamps);
     paint.shader = Gradient.radial(
       Offset.zero,
       1.0,
@@ -232,8 +292,13 @@ class BrushRenderer {
     );
 
     for (final stamp in stamps) {
-      final radius =
-          math.max(0.5, brush.size * (0.25 + 0.75 * stamp.pressure) / 2);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size);
+      final radius = math.max(
+        0.5,
+        brush.size * (0.25 + 0.75 * stamp.pressure) / 2 * taper,
+      );
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
       canvas.scale(radius);
@@ -244,7 +309,6 @@ class BrushRenderer {
 
   // -------------------------------------------------------------- 马克笔
 
-  /// 扁平的圆头印章 + 叠加变深。硬边、重叠处明显加深，是马克笔的签名。
   static void _marker(
     Canvas canvas,
     List<StrokePoint> points,
@@ -252,9 +316,11 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     final spacing = math.max(0.8, brush.size * 0.07);
     final stamps = _resample(points, spacing);
+    final total = _totalTravelled(stamps);
     final radius = brush.size / 2;
     // 相邻印章重叠十几次，单章直接给满 alpha 会立刻叠成全黑。
     // 按重叠次数反推：整笔一遍之后的浓度 ≈ 设定的不透明度。
@@ -272,11 +338,16 @@ class BrushRenderer {
     );
 
     for (final stamp in stamps) {
-      final radius =
-          math.max(0.5, brush.size * (0.9 + 0.1 * stamp.pressure) / 2);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size);
+      final r = math.max(
+        0.5,
+        brush.size * (0.9 + 0.1 * stamp.pressure) / 2 * taper,
+      );
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
-      canvas.scale(radius);
+      canvas.scale(r);
       canvas.drawCircle(Offset.zero, 1, paint);
       canvas.restore();
     }
@@ -285,10 +356,7 @@ class BrushRenderer {
   // ---------------------------------------------------------------- 水彩
 
   /// 近似水彩：极软的章、很低的单章透明度、边缘积色。
-  ///
-  /// 单章 alpha 取 ~3%，靠几十次重叠才积出颜色，所以来回涂会自然变深；
-  /// 边缘比中心深一档，模拟颜料在边界沉积。真正的湿画扩散要解流体方程，
-  /// 不在这一版范围内。
+  /// 单章 alpha 取 ~3%，靠几十次重叠才积出颜色，来回涂会自然变深。
   static void _watercolor(
     Canvas canvas,
     List<StrokePoint> points,
@@ -296,8 +364,10 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     final stamps = _resample(points, math.max(0.8, brush.size * 0.06));
+    final total = _totalTravelled(stamps);
     paint.shader = Gradient.radial(
       Offset.zero,
       1.0,
@@ -312,14 +382,22 @@ class BrushRenderer {
 
     for (var i = 0; i < stamps.length; i++) {
       final stamp = stamps[i];
-      final radius =
-          math.max(1.0, brush.size * (0.35 + 0.65 * stamp.pressure) / 2);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size);
+      final radius = math.max(
+        1.0,
+        brush.size * (0.35 + 0.65 * stamp.pressure) / 2 * taper,
+      );
       final jitter = Offset(
         (_noise(i, 11) - 0.5) * brush.size * 0.08,
         (_noise(i, 12) - 0.5) * brush.size * 0.08,
       );
       canvas.save();
-      canvas.translate(stamp.position.dx + jitter.dx, stamp.position.dy + jitter.dy);
+      canvas.translate(
+        stamp.position.dx + jitter.dx,
+        stamp.position.dy + jitter.dy,
+      );
       canvas.scale(radius);
       canvas.drawCircle(Offset.zero, 1, paint);
       canvas.restore();
@@ -335,14 +413,16 @@ class BrushRenderer {
     Paint paint,
     Color color,
     double alpha,
+    List<double>? cumulative,
   ) {
     final tip = brush.tip;
     if (tip == null) {
-      _pen(canvas, points, brush, paint, color, alpha);
+      _pen(canvas, points, brush, paint, color, alpha, cumulative);
       return;
     }
 
     final stamps = _resample(points, math.max(0.5, brush.size * tip.spacing));
+    final total = _totalTravelled(stamps);
     final baseScale = brush.size / tip.sourceSize;
     paint.colorFilter = ColorFilter.mode(
       color.withValues(alpha: alpha),
@@ -352,25 +432,31 @@ class BrushRenderer {
     final halfWidth = tip.image.width / 2;
     final halfHeight = tip.image.height / 2;
     for (final stamp in stamps) {
-      final scale = baseScale * (0.8 + 0.2 * stamp.pressure);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size);
+      final scale = baseScale * (0.8 + 0.2 * stamp.pressure) * taper;
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
       canvas.scale(scale);
-      canvas.drawImage(
-        tip.image,
-        Offset(-halfWidth, -halfHeight),
-        paint,
-      );
+      canvas.drawImage(tip.image, Offset(-halfWidth, -halfHeight), paint);
       canvas.restore();
     }
   }
 
   // ---------------------------------------------------------------- 工具
 
-  /// 按固定间距沿折线重采样，压力线性插值。
-  static List<StrokePoint> _resample(List<StrokePoint> points, double spacing) {
-    if (points.length <= 1) return points;
-    final out = <StrokePoint>[points.first];
+  static double _totalTravelled(List<_Stamp> stamps) =>
+      stamps.isEmpty ? 0.0 : stamps.last.travelled;
+
+  /// 按固定间距沿折线重采样，压力线性插值，同时记录累计弧长。
+  static List<_Stamp> _resample(List<StrokePoint> points, double spacing) {
+    if (points.isEmpty) return const [];
+    if (points.length == 1) {
+      return [_Stamp(points.first.position, points.first.pressure, 0)];
+    }
+
+    final out = <_Stamp>[_Stamp(points.first.position, points.first.pressure, 0)];
     var next = spacing;
     var travelled = 0.0;
 
@@ -381,16 +467,20 @@ class BrushRenderer {
       if (segment < 1e-6) continue;
       while (travelled + segment >= next) {
         final t = (next - travelled) / segment;
-        out.add(StrokePoint(
+        out.add(_Stamp(
           Offset.lerp(a.position, b.position, t)!,
           a.pressure + (b.pressure - a.pressure) * t,
+          next,
         ));
         next += spacing;
       }
       travelled += segment;
     }
 
-    if (out.last.position != points.last.position) out.add(points.last);
+    final last = points.last;
+    if (out.last.position != last.position) {
+      out.add(_Stamp(last.position, last.pressure, travelled));
+    }
     return out;
   }
 

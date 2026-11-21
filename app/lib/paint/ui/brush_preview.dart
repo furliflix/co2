@@ -67,7 +67,7 @@ class _PreviewPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     for (var i = 0; i < strokes; i++) {
-      stroke.paint(canvas, documentSize: size);
+      stroke.paint(canvas, documentSize: size, taper: false);
     }
     canvas.restore();
   }

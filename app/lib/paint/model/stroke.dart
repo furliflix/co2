@@ -26,6 +26,7 @@ class Stroke {
 
   final List<StrokePoint> _points = [];
   Rect? _bounds;
+  List<double>? _cumulative;
 
   List<StrokePoint> get points => List.unmodifiable(_points);
   bool get isEmpty => _points.isEmpty;
@@ -36,6 +37,7 @@ class Stroke {
     if (_points.isEmpty) {
       _points.add(StrokePoint(position, p));
       _bounds = null;
+      _cumulative = null;
       return;
     }
 
@@ -45,6 +47,7 @@ class Stroke {
     if (distance < _spacing) {
       _points.last = StrokePoint(position, p);
       _bounds = null;
+      _cumulative = null;
       return;
     }
 
@@ -58,6 +61,20 @@ class Stroke {
     }
     _points.last = StrokePoint(position, p);
     _bounds = null;
+    _cumulative = null;
+  }
+
+  /// 每个点相对起笔点的累计弧长。锥形收笔按它算。
+  List<double> get cumulativeLengths {
+    final cached = _cumulative;
+    if (cached != null) return cached;
+    final out = List<double>.filled(_points.length, 0);
+    var total = 0.0;
+    for (var i = 1; i < _points.length; i++) {
+      total += (_points[i].position - _points[i - 1].position).distance;
+      out[i] = total;
+    }
+    return _cumulative = out;
   }
 
   /// 笔迹的包围盒，比几何范围多留一个笔宽，供 saveLayer 使用。
@@ -86,6 +103,7 @@ class Stroke {
     Symmetry symmetry = const Symmetry(),
     Size? documentSize,
     Brush? brushOverride,
+    bool taper = true,
   }) {
     if (_points.isEmpty) return;
     BrushRenderer.paint(
@@ -95,6 +113,7 @@ class Stroke {
       bounds,
       symmetry: symmetry,
       documentSize: documentSize,
+      cumulative: taper ? cumulativeLengths : null,
     );
   }
 }

@@ -281,4 +281,27 @@ void main() {
 
     expect(inkHeight(28), lessThan(inkHeight(88) - 6), reason: '重压处应更宽');
   });
+
+  testWidgets('笔迹两端收细，中段最宽', (tester) async {
+    final stroke = Stroke(
+      brush: const Brush(type: BrushType.pen, size: 24, color: _black),
+    );
+    for (var x = 20.0; x <= 100; x += 2) {
+      stroke.add(Offset(x, 40), 1);
+    }
+
+    final pixels = (await tester.runAsync(() => _render(stroke)))!;
+
+    int inkHeight(int x) {
+      var count = 0;
+      for (var y = 0; y < 80; y++) {
+        if (_luminance(pixels, 120, x, y) < 128) count++;
+      }
+      return count;
+    }
+
+    final middle = inkHeight(60);
+    expect(inkHeight(25), lessThan(middle), reason: '起笔应收细');
+    expect(inkHeight(96), lessThan(middle), reason: '收笔应收细');
+  });
 }

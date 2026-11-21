@@ -393,14 +393,25 @@ class _DocumentPainter extends CustomPainter {
         );
       }
       if (liveHere) {
-        live.paint(canvas, symmetry: symmetry, documentSize: document);
+        // 实时预览不收笔：锥形只在抬指提交后出现（与 Procreate 一致）。
+        live.paint(
+          canvas,
+          symmetry: symmetry,
+          documentSize: document,
+          taper: false,
+        );
       }
       canvas.restore();
     }
 
     // 目标图层已被删除时也不能让笔迹凭空消失。
     if (live != null && controller.layerById(viewport.liveLayerId) == null) {
-      live.paint(canvas, symmetry: symmetry, documentSize: document);
+      live.paint(
+        canvas,
+        symmetry: symmetry,
+        documentSize: document,
+        taper: false,
+      );
     }
 
     // 蒙版编辑中：笔迹不落在画面上，用半透明强调色标出作用范围。
@@ -415,6 +426,7 @@ class _DocumentPainter extends CustomPainter {
         ),
         symmetry: symmetry,
         documentSize: document,
+        taper: false,
       );
     }
 
