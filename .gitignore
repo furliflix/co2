@@ -1,5 +1,18 @@
+# Flutter / Dart
 app/build/
 app/.dart_tool/
+app/.packages
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
 app/android/.gradle/
 app/android/local.properties
-app/web/
+app/android/.kotlin/
+app/android/app/.cxx/
+
+# 分发产物（不进仓库）
+*.zip
+
+# 编辑器
+.idea/
+*.iml
+.vscode/
