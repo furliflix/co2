@@ -16,3 +16,6 @@ app/android/app/.cxx/
 .idea/
 *.iml
 .vscode/
+
+# 发布产物（独立仓库）
+dist/
