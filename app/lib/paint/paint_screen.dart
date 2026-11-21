@@ -2,6 +2,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/co2_colors.dart';
+import 'document/document_codec.dart';
+import 'document/document_store.dart';
 import '../design/co2_metrics.dart';
 import '../design/co2_type.dart';
 import 'abr/abr_loader.dart';
@@ -27,18 +29,28 @@ class PaintScreen extends StatefulWidget {
     super.key,
     this.canvasSize = const Size(1080, 1440),
     this.title = '未命名作品',
+    this.initial,
+    this.documentPath,
   });
 
   final Size canvasSize;
   final String title;
+  final DecodedDocument? initial;
+  final String? documentPath;
 
   @override
   State<PaintScreen> createState() => _PaintScreenState();
 }
 
 class _PaintScreenState extends State<PaintScreen> {
-  late final PaintController _controller =
-      PaintController(canvasSize: widget.canvasSize);
+  late final PaintController _controller = widget.initial == null
+      ? PaintController(canvasSize: widget.canvasSize)
+      : PaintController.fromDecoded(widget.initial!);
+
+  String? _documentPath;
+  bool _saving = false;
+
+  String get _documentName => widget.initial?.name ?? widget.title;
   late final CanvasViewport _viewport = CanvasViewport();
 
   PaintTool _tool = PaintTool.brush;
@@ -55,8 +67,38 @@ class _PaintScreenState extends State<PaintScreen> {
       case PaintTool.fill:
         return 68;
       case PaintTool.eyedropper:
+      case PaintTool.pan:
         return 0;
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _documentPath = widget.documentPath;
+  }
+
+  /// 保存成 .co2。第一次保存时生成文件名，之后覆盖同一个文件。
+  Future<void> _save({bool silent = false}) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      final bytes = await DocumentCodec.encode(_controller, name: _documentName);
+      final path = _documentPath ??= await DocumentStore.newPath(_documentName);
+      await DocumentStore.write(path, bytes);
+      final thumb = await _controller.thumbnailPng();
+      if (thumb != null) await DocumentStore.writeThumb(path, thumb);
+      if (!silent) _toast('已保存');
+    } catch (error) {
+      if (!silent) _toast('保存失败：$error');
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _close() async {
+    await _save(silent: true);
+    if (mounted) Navigator.of(context).maybePop();
   }
 
   @override
@@ -99,7 +141,8 @@ class _PaintScreenState extends State<PaintScreen> {
 
   Future<void> _openAssist() => showAssistSheet(context, _controller);
 
-  Future<void> _openMore() => showMoreSheet(context, _controller);
+  Future<void> _openMore() =>
+      showMoreSheet(context, _controller, onSave: () => _save());
 
   Future<void> _openColor() async {
     final picked = await showColorSheet(
@@ -148,7 +191,13 @@ class _PaintScreenState extends State<PaintScreen> {
     final showBrushDock =
         _tool == PaintTool.brush || _tool == PaintTool.eraser;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _close();
+      },
+      child: Scaffold(
       backgroundColor: C.ground,
       body: ColoredBox(
         // 状态栏与导航栏区域延续面板色，和上下栏连成一体。
@@ -169,7 +218,7 @@ class _PaintScreenState extends State<PaintScreen> {
                   onLayers: _openLayers,
                   onExport: _export,
                   onMore: _openMore,
-                  onBack: () => Navigator.of(context).maybePop(),
+                  onBack: _close,
                 ),
               ),
               Expanded(
@@ -188,11 +237,16 @@ class _PaintScreenState extends State<PaintScreen> {
                         left: 12,
                         right: 12,
                         bottom: 12,
-                        child: BrushDock(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: BrushDock(
                           controller: _controller,
                           onOpenLibrary: () =>
                               setState(() => _libraryOpen = true),
                           showBrushButton: _tool == PaintTool.brush,
+                        ),
+                          ),
                         ),
                       ),
                     if (_tool == PaintTool.fill)
@@ -200,7 +254,12 @@ class _PaintScreenState extends State<PaintScreen> {
                         left: 12,
                         right: 12,
                         bottom: 12,
-                        child: FillDock(controller: _controller),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: FillDock(controller: _controller),
+                          ),
+                        ),
                       ),
                     Positioned(
                       top: 10,
@@ -247,6 +306,7 @@ class _PaintScreenState extends State<PaintScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

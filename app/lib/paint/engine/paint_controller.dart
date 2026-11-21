@@ -13,6 +13,7 @@ import '../model/layer_op.dart';
 import '../model/perspective.dart';
 import '../model/stroke.dart';
 import '../model/symmetry.dart';
+import '../document/document_codec.dart';
 
 /// 一条历史记录。
 ///
@@ -37,6 +38,17 @@ class _HistoryEntry {
 /// 图层内容是操作序列：笔迹保留为矢量，填充/导入保留为位图。
 /// 撤销只摘掉操作，不需要每步存一张 6MB 的整层快照。
 class PaintController extends ChangeNotifier {
+  PaintController.fromDecoded(DecodedDocument document, {this.undoLimit = 30})
+      : canvasSize = document.canvasSize,
+        _brush = const Brush() {
+    _layers.addAll(document.layers);
+    _tips.addAll(document.tips);
+    _activeId = document.activeLayerId;
+    for (final layer in _layers) {
+      if (layer.mask != null) _maskImages.add(layer.mask!);
+    }
+  }
+
   PaintController({required this.canvasSize, this.undoLimit = 30})
       : _brush = const Brush() {
     _layers.addAll([
@@ -386,6 +398,15 @@ class PaintController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------- 导出
+
+  /// 文档缩略图（PNG），主界面「最近」列表用。
+  Future<Uint8List?> thumbnailPng({int maxWidth = 240}) async {
+    final scale = (maxWidth / canvasSize.width).clamp(0.02, 1.0);
+    final image = await _flatten(scale: scale);
+    final data = await image.toByteData(format: ImageByteFormat.png);
+    image.dispose();
+    return data?.buffer.asUint8List();
+  }
 
   Future<Uint8List?> exportPng() async {
     final flat = await _flatten();

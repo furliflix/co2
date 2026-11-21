@@ -1,0 +1,245 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui';
+
+import 'package:archive/archive.dart';
+
+import '../engine/paint_controller.dart';
+import '../model/brush.dart';
+import '../model/layer.dart';
+import '../model/layer_op.dart';
+import '../model/stroke.dart';
+import '../model/symmetry.dart';
+
+/// 从 .co2 解出来的文档，用来构造 PaintController。
+class DecodedDocument {
+  const DecodedDocument({
+    required this.canvasSize,
+    required this.layers,
+    required this.activeLayerId,
+    required this.name,
+    required this.tips,
+  });
+
+  final Size canvasSize;
+  final List<PaintLayer> layers;
+  final String activeLayerId;
+  final String name;
+  final List<BrushTip> tips;
+}
+
+/// .co2 文档格式：一个 zip，里面是 document.json + 若干 PNG 资源。
+///
+/// 笔迹是纯数据（点 + 笔刷参数 + 对称设置），序列化成 JSON；
+/// 蒙版、填充结果、导入的笔尖这类本质上是像素的内容存成 PNG。
+class DocumentCodec {
+  const DocumentCodec._();
+
+  static const int version = 1;
+
+  static Future<Uint8List> encode(
+    PaintController controller, {
+    required String name,
+  }) async {
+    final archive = Archive();
+    var assetIndex = 0;
+
+    Future<String> addImage(Image image) async {
+      final data = await image.toByteData(format: ImageByteFormat.png);
+      final assetName = 'img-${assetIndex++}.png';
+      if (data != null) {
+        archive.addFile(
+          ArchiveFile.bytes(assetName, data.buffer.asUint8List()),
+        );
+      }
+      return assetName;
+    }
+
+    final layers = <Map<String, Object?>>[];
+    for (final layer in controller.layers) {
+      final ops = <Map<String, Object?>>[];
+      for (final op in layer.ops) {
+        switch (op) {
+          case StrokeOp():
+            ops.add({
+              'type': 'stroke',
+              'brush': _brushJson(op.stroke.brush),
+              'symmetry': {
+                'mode': op.symmetry.mode.name,
+                'segments': op.symmetry.segments,
+              },
+              'points': _pointsJson(op.stroke.points),
+            });
+          case ImageOp():
+            ops.add({'type': 'image', 'asset': await addImage(op.image)});
+        }
+      }
+
+      layers.add({
+        'id': layer.id,
+        'name': layer.name,
+        'visible': layer.visible,
+        'opacity': layer.opacity,
+        'isBackground': layer.isBackground,
+        'mask': layer.mask == null ? null : await addImage(layer.mask!),
+        'ops': ops,
+      });
+    }
+
+    final tips = <Map<String, Object?>>[];
+    for (final tip in controller.tips) {
+      tips.add({
+        'id': tip.id,
+        'name': tip.name,
+        'asset': await addImage(tip.image),
+        'sourceSize': tip.sourceSize,
+        'spacing': tip.spacing,
+      });
+    }
+
+    final document = {
+      'version': version,
+      'name': name,
+      'width': controller.canvasSize.width,
+      'height': controller.canvasSize.height,
+      'activeLayer': controller.activeLayer?.id,
+      'layers': layers,
+      'tips': tips,
+    };
+
+    archive.addFile(
+      ArchiveFile.bytes('document.json', utf8.encode(jsonEncode(document))),
+    );
+    return Uint8List.fromList(ZipEncoder().encode(archive));
+  }
+
+  static Future<DecodedDocument> decode(Uint8List bytes) async {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final docFile = archive.files.firstWhere(
+      (file) => file.name == 'document.json',
+    );
+    final map = jsonDecode(utf8.decode(docFile.content)) as Map<String, dynamic>;
+
+    final images = <String, Image>{};
+    Future<Image> image(String name) async {
+      final cached = images[name];
+      if (cached != null) return cached;
+      final file = archive.files.firstWhere((f) => f.name == name);
+      final codec = await instantiateImageCodec(file.content);
+      final frame = await codec.getNextFrame();
+      images[name] = frame.image;
+      return frame.image;
+    }
+
+    final tips = <BrushTip>[];
+    for (final raw in (map['tips'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()) {
+      tips.add(BrushTip(
+        id: raw['id'] as String,
+        name: raw['name'] as String,
+        image: await image(raw['asset'] as String),
+        sourceSize: (raw['sourceSize'] as num).toDouble(),
+        spacing: (raw['spacing'] as num).toDouble(),
+      ));
+    }
+    final tipsById = {for (final tip in tips) tip.id: tip};
+
+    final layers = <PaintLayer>[];
+    for (final raw in (map['layers'] as List).cast<Map<String, dynamic>>()) {
+      final layer = PaintLayer(
+        id: raw['id'] as String,
+        name: raw['name'] as String,
+        visible: raw['visible'] as bool,
+        opacity: (raw['opacity'] as num).toDouble(),
+        isBackground: raw['isBackground'] as bool,
+      );
+
+      final maskAsset = raw['mask'] as String?;
+      if (maskAsset != null) layer.mask = await image(maskAsset);
+
+      for (final opRaw in (raw['ops'] as List).cast<Map<String, dynamic>>()) {
+        if (opRaw['type'] == 'image') {
+          layer.addOp(ImageOp(await image(opRaw['asset'] as String)));
+          continue;
+        }
+        final symmetryRaw = opRaw['symmetry'] as Map<String, dynamic>?;
+        layer.addOp(StrokeOp(
+          stroke: Stroke.fromPoints(
+            brush: _decodeBrush(opRaw['brush'] as Map<String, dynamic>, tipsById),
+            points: _decodePoints(opRaw['points'] as List),
+          ),
+          symmetry: symmetryRaw == null
+              ? const Symmetry()
+              : Symmetry(
+                  mode: SymmetryMode.values.byName(symmetryRaw['mode'] as String),
+                  segments: (symmetryRaw['segments'] as num).toInt(),
+                ),
+        ));
+      }
+
+      layers.add(layer);
+    }
+
+    if (layers.isEmpty) throw const FormatException('文档里没有图层');
+
+    return DecodedDocument(
+      canvasSize: Size(
+        (map['width'] as num).toDouble(),
+        (map['height'] as num).toDouble(),
+      ),
+      layers: layers,
+      activeLayerId: (map['activeLayer'] as String?) ?? layers.last.id,
+      name: (map['name'] as String?) ?? '未命名作品',
+      tips: tips,
+    );
+  }
+
+  static Map<String, Object?> _brushJson(Brush brush) => {
+        'type': brush.type.name,
+        'color': brush.color.toARGB32(),
+        'size': brush.size,
+        'opacity': brush.opacity,
+        'erase': brush.erase,
+        if (brush.tip != null) 'tip': brush.tip!.id,
+      };
+
+  static Brush _decodeBrush(
+    Map<String, dynamic> raw,
+    Map<String, BrushTip> tips,
+  ) {
+    final tipId = raw['tip'] as String?;
+    return Brush(
+      type: BrushType.values.byName(raw['type'] as String),
+      color: Color((raw['color'] as num).toInt()),
+      size: (raw['size'] as num).toDouble(),
+      opacity: (raw['opacity'] as num).toDouble(),
+      erase: raw['erase'] as bool? ?? false,
+      tip: tipId == null ? null : tips[tipId],
+    );
+  }
+
+  static List<double> _pointsJson(List<StrokePoint> points) {
+    final out = <double>[];
+    for (final point in points) {
+      out
+        ..add(point.position.dx)
+        ..add(point.position.dy)
+        ..add(point.pressure);
+    }
+    return out;
+  }
+
+  static List<StrokePoint> _decodePoints(List<dynamic> raw) {
+    final points = <StrokePoint>[];
+    for (var i = 0; i + 2 < raw.length; i += 3) {
+      points.add(StrokePoint(
+        Offset(
+          (raw[i] as num).toDouble(),
+          (raw[i + 1] as num).toDouble(),
+        ),
+        (raw[i + 2] as num).toDouble(),
+      ));
+    }
+    return points;
+  }
+}

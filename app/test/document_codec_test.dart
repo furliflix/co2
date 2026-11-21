@@ -1,0 +1,76 @@
+import 'dart:ui';
+
+import 'package:co2/paint/document/document_codec.dart';
+import 'package:co2/paint/engine/paint_controller.dart';
+import 'package:co2/paint/model/brush.dart';
+import 'package:co2/paint/model/layer_op.dart';
+import 'package:co2/paint/model/stroke.dart';
+import 'package:co2/paint/model/symmetry.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _black = Color(0xFF000000);
+
+Stroke _line(Offset from, Offset to, {double size = 16}) {
+  final stroke = Stroke(
+    brush: Brush(type: BrushType.pen, size: size, color: _black),
+  );
+  stroke.add(from, 1);
+  stroke.add(to, 1);
+  return stroke;
+}
+
+void main() {
+  testWidgets('文档编解码往返保真', (tester) async {
+    final controller = PaintController(canvasSize: const Size(120, 90));
+    controller.applyStroke(_line(const Offset(10, 30), const Offset(110, 30)));
+    await tester.runAsync(() => controller.fillAt(
+          const Offset(60, 70),
+          color: const Color(0xFF3366FF),
+          tolerance: 0.1,
+        ));
+
+    // 蒙版 + 蒙版里的一笔
+    final first = controller.activeLayer!;
+    controller.toggleMaskEditing(first.id);
+    controller.applyStroke(_line(const Offset(60, 10), const Offset(60, 80)));
+
+    // 第二个图层：对称笔迹
+    controller.addLayer();
+    controller.setSymmetry(const Symmetry(mode: SymmetryMode.vertical));
+    controller.applyStroke(_line(const Offset(20, 20), const Offset(40, 20)));
+
+    final bytes = (await tester.runAsync(
+      () => DocumentCodec.encode(controller, name: '测试作品'),
+    ))!;
+    final decoded = (await tester.runAsync(
+      () => DocumentCodec.decode(bytes),
+    ))!;
+
+    expect(decoded.name, '测试作品');
+    expect(decoded.canvasSize, const Size(120, 90));
+    expect(decoded.layers, hasLength(3));
+
+    final paintLayer = decoded.layers[1];
+    expect(paintLayer.mask, isNotNull);
+    expect(paintLayer.ops.whereType<ImageOp>(), hasLength(1));
+    expect(paintLayer.ops.whereType<StrokeOp>(), hasLength(1));
+
+    final symmetrical = decoded.layers[2].ops.whereType<StrokeOp>().single;
+    expect(symmetrical.symmetry.mode, SymmetryMode.vertical);
+
+    // 用解出的文档重建，采样颜色要和原文档一致
+    final restored = PaintController.fromDecoded(decoded);
+    final before = (await tester.runAsync(
+      () => controller.sampleAt(const Offset(30, 60)),
+    ))!;
+    final after = (await tester.runAsync(
+      () => restored.sampleAt(const Offset(30, 60)),
+    ))!;
+    expect(after.r, closeTo(before.r, 0.03));
+    expect(after.g, closeTo(before.g, 0.03));
+    expect(after.b, closeTo(before.b, 0.03));
+
+    controller.dispose();
+    restored.dispose();
+  });
+}

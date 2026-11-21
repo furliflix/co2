@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'design/co2_colors.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
+import 'paint/document/document_codec.dart';
+import 'paint/document/document_store.dart';
 import 'paint/paint_screen.dart';
 import 'paint/ui/co2_chip.dart';
 import 'paint/ui/pixel_size_sheet.dart';
@@ -17,6 +19,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _landscape = false;
+  List<SavedFile> _recent = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  Future<void> _loadRecent() async {
+    try {
+      final files = await DocumentStore.list();
+      if (mounted) setState(() => _recent = files);
+    } catch (_) {
+      // 桌面/浏览器没有本地目录时安静跳过。
+      if (mounted) setState(() => _recent = const []);
+    }
+  }
 
   /// 纸张按 300dpi 换算；A3/A2 降低 dpi 把像素量压在手机能承受的范围内。
   static const List<({String name, String mm, int w, int h, int dpi})> _papers = [
@@ -71,8 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: M.md),
             const _SectionLabel('纸张'),
-            GridView.count(
-              crossAxisCount: 2,
+            LayoutBuilder(
+              builder: (context, constraints) => GridView.count(
+              crossAxisCount: constraints.maxWidth > 600 ? 4 : 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               childAspectRatio: 2.05,
@@ -88,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () => _open(_size(paper.w, paper.h), paper.name),
                   ),
               ],
+            ),
             ),
             const SizedBox(height: M.lg),
             const _SectionLabel('数字'),
@@ -120,6 +141,18 @@ class _HomeScreenState extends State<HomeScreen> {
               '纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。',
               style: T.micro.copyWith(color: C.disabled),
             ),
+            if (_recent.isNotEmpty) ...[
+              const SizedBox(height: M.lg),
+              const _SectionLabel('最近'),
+              for (final file in _recent) ...[
+                _RecentRow(
+                  file: file,
+                  onTap: () => _openSaved(file),
+                  onDelete: () => _deleteSaved(file),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ],
           ],
         ),
       ),
@@ -127,11 +160,59 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _open(Size size, String title) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PaintScreen(canvasSize: size, title: title),
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => PaintScreen(canvasSize: size, title: title),
+          ),
+        )
+        .then((_) => _loadRecent());
+  }
+
+  Future<void> _openSaved(SavedFile file) async {
+    try {
+      final bytes = await DocumentStore.read(file.path);
+      final document = await DocumentCodec.decode(bytes);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PaintScreen(
+            initial: document,
+            documentPath: file.path,
+            title: document.name,
+          ),
+        ),
+      );
+      await _loadRecent();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('打开失败：$error', style: T.body)),
+      );
+    }
+  }
+
+  Future<void> _deleteSaved(SavedFile file) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这个作品？', style: T.title),
+        content: Text('「${file.name}」会从设备上移除，不能恢复。', style: T.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('取消', style: T.label.copyWith(color: C.ink)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text('删除', style: T.label.copyWith(color: C.danger)),
+          ),
+        ],
       ),
     );
+    if (confirmed != true) return;
+    await DocumentStore.delete(file.path);
+    await _loadRecent();
   }
 
   Future<void> _openPixel() async {
@@ -349,4 +430,84 @@ class _PixelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({
+    required this.file,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  final SavedFile file;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      onLongPress: onDelete,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: C.panel,
+          borderRadius: BorderRadius.circular(M.rMd),
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: C.paper,
+                borderRadius: BorderRadius.circular(M.rXs),
+              ),
+              child: file.thumb == null
+                  ? null
+                  : Image.memory(
+                      file.thumb!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    file.name,
+                    style: T.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${_formatTime(file.updated)} · ${_formatSize(file.size)}',
+                    style: T.micro,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 18, color: C.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _formatTime(DateTime time) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${time.month}/${time.day} ${two(time.hour)}:${two(time.minute)}';
+}
+
+String _formatSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }

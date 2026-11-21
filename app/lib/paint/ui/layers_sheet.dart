@@ -7,6 +7,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/layer.dart';
+import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
 
@@ -43,15 +44,6 @@ class _LayersSheet extends StatelessWidget {
                   const Text('图层', style: T.title),
                   const Spacer(),
                   _HeaderAction(
-                    icon: Icons.contrast,
-                    label: '蒙版',
-                    enabled: active != null && active.canDraw,
-                    tint: controller.maskEditing ? C.accent : null,
-                    onTap: active == null
-                        ? null
-                        : () => controller.toggleMaskEditing(active.id),
-                  ),
-                  _HeaderAction(
                     icon: Icons.delete_outline,
                     label: '删除当前图层',
                     enabled: active != null && controller.paintLayerCount > 1,
@@ -87,6 +79,37 @@ class _LayersSheet extends StatelessWidget {
                         style: T.value,
                         textAlign: TextAlign.right,
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            if (active != null && active.canDraw)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.contrast, size: 18, color: C.muted),
+                    const SizedBox(width: 8),
+                    Text('蒙版', style: T.caption),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        active.mask == null
+                            ? '未添加'
+                            : (controller.maskEditing ? '编辑中' : '已添加'),
+                        style: T.micro.copyWith(
+                          color: controller.maskEditing
+                              ? C.accent
+                              : C.disabled,
+                        ),
+                      ),
+                    ),
+                    Co2Chip(
+                      label: active.mask == null
+                          ? '添加蒙版'
+                          : (controller.maskEditing ? '结束编辑' : '编辑蒙版'),
+                      active: controller.maskEditing,
+                      onTap: () => controller.toggleMaskEditing(active.id),
                     ),
                   ],
                 ),
@@ -154,14 +177,12 @@ class _HeaderAction extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.enabled = true,
-    this.tint,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool enabled;
-  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +200,7 @@ class _HeaderAction extends StatelessWidget {
             child: Icon(
               icon,
               size: 22,
-              color: enabled ? (tint ?? C.ink) : C.disabled,
+              color: enabled ? C.ink : C.disabled,
             ),
           ),
         ),

@@ -73,6 +73,14 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
+              label: '移动',
+              active: tool == PaintTool.pan,
+              onTap: () => onTool(PaintTool.pan),
+              icon: const Icon(Icons.pan_tool_outlined, size: 22),
+            ),
+          ),
+          Expanded(
+            child: _ToolItem(
               label: '颜色',
               active: false,
               onTap: onColor,

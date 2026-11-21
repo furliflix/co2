@@ -6,19 +6,24 @@ import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import 'press_scale.dart';
 
-Future<void> showMoreSheet(BuildContext context, PaintController controller) {
+Future<void> showMoreSheet(
+  BuildContext context,
+  PaintController controller, {
+  VoidCallback? onSave,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _MoreSheet(controller: controller),
+    builder: (_) => _MoreSheet(controller: controller, onSave: onSave),
   );
 }
 
 class _MoreSheet extends StatelessWidget {
-  const _MoreSheet({required this.controller});
+  const _MoreSheet({required this.controller, this.onSave});
 
   final PaintController controller;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +37,16 @@ class _MoreSheet extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Text('更多', style: T.title),
           ),
+          if (onSave != null)
+            _ActionRow(
+              icon: Icons.save_outlined,
+              title: '保存作品',
+              subtitle: '存成 .co2 文档，回主界面也能打开',
+              onTap: () {
+                Navigator.pop(context);
+                onSave!();
+              },
+            ),
           _ActionRow(
             icon: Icons.layers_clear,
             title: '清空当前图层',

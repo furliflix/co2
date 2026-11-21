@@ -52,6 +52,8 @@ class _CanvasViewState extends State<CanvasView> {
 
   int? _fillPointer;
   Offset? _pendingFill;
+  int? _panPointer;
+  Offset _lastPan = Offset.zero;
   Offset? _strokeStart;
   Offset? _snapDir;
   Offset? _lastScreenPoint;
@@ -167,6 +169,9 @@ class _CanvasViewState extends State<CanvasView> {
           _pickPointer = event.pointer;
           _lastPick = event.localPosition;
           _pick(event.localPosition);
+        case PaintTool.pan:
+          _panPointer = event.pointer;
+          _lastPan = event.localPosition;
       }
     }
   }
@@ -185,6 +190,7 @@ class _CanvasViewState extends State<CanvasView> {
     _pendingFill = null;
     _fillPointer = null;
     _pickPointer = null;
+    _panPointer = null;
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -202,6 +208,12 @@ class _CanvasViewState extends State<CanvasView> {
         _lastPick = event.localPosition;
         _pick(event.localPosition);
       }
+      return;
+    }
+    if (_panPointer == event.pointer) {
+      final delta = event.localPosition - _lastPan;
+      _lastPan = event.localPosition;
+      widget.viewport.transform(Offset.zero, 1.0, delta);
       return;
     }
     if (_drawPointer != event.pointer) return;
@@ -241,6 +253,9 @@ class _CanvasViewState extends State<CanvasView> {
     }
     if (_pickPointer == event.pointer) {
       _pickPointer = null;
+    }
+    if (_panPointer == event.pointer) {
+      _panPointer = null;
     }
     if (_pointers.length < 2) _transformIds = const [];
   }

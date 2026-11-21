@@ -18,6 +18,14 @@ class StrokePoint {
 class Stroke {
   Stroke({required this.brush});
 
+  /// 从已有的采样点直接构造（读档用），不做插值，保持原样。
+  Stroke.fromPoints({
+    required this.brush,
+    required List<StrokePoint> points,
+  }) {
+    _points.addAll(points);
+  }
+
   final Brush brush;
 
   /// 事件过稀时按这个距离插值补齐，保证轮廓连续。
