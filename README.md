@@ -175,6 +175,11 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 
 两个地址内容一致；Cloudflare 那条走边缘缓存，大陆访问更稳。
 
+## 动画（规格已定，待实施）
+
+手书 / 骨骼两种动画模式、图片序列描改、音轨卡点、MP4/WebM 导出。完整规格见
+[docs/ANIMATION.md](docs/ANIMATION.md)。
+
 ## 第二期：鸿蒙
 
 完整方案见 [docs/HARMONYOS.md](docs/HARMONYOS.md)。要点：
