@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:co2/i18n/i18n.dart';
 import 'dart:convert';
 import 'dart:ui';
@@ -17,6 +18,7 @@ import '../model/layer_filters.dart';
 import '../model/layer_op.dart';
 import '../model/liquify.dart';
 import '../model/perspective.dart';
+import '../model/selection.dart';
 import '../model/stroke.dart';
 import '../model/symmetry.dart';
 import '../document/document_codec.dart';
@@ -188,6 +190,64 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  // ---------------------------------------------------------------- 选区
+
+  SelectionRegion? _selection;
+
+  SelectionRegion? get selection => _selection;
+
+  void setSelection(Rect rect) {
+    final normalized = Rect.fromLTRB(
+      math.min(rect.left, rect.right),
+      math.min(rect.top, rect.bottom),
+      math.max(rect.left, rect.right),
+      math.max(rect.top, rect.bottom),
+    );
+    if (normalized.width < 1 || normalized.height < 1) {
+      _selection = null;
+    } else {
+      _selection = SelectionRegion(normalized);
+    }
+    _bump();
+  }
+
+  void invertSelection() {
+    final current = _selection;
+    if (current == null) return;
+    _selection = SelectionRegion(current.rect, inverted: !current.inverted);
+    _bump();
+  }
+
+  void clearSelection() {
+    if (_selection == null) return;
+    _selection = null;
+    _bump();
+  }
+
+  /// 把选区里的内容擦成透明，可撤销。
+  void eraseSelection() {
+    final layer = activeLayer;
+    final region = _selection;
+    if (layer == null || !layer.canDraw || region == null) return;
+    _clearRedo();
+    final op = EraseRegionOp(region);
+    layer.addOp(op);
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.detachOp(op),
+      redo: () => layer.addOp(op),
+    ));
+    _bump();
+  }
+
+  void setLayerMultiply(String id, bool value) {
+    final layer = layerById(id);
+    if (layer == null) return;
+    layer.multiply = value;
+    layer.invalidate();
+    _bump();
+  }
+
   // ---------------------------------------------------------------- 图层滤镜
 
   /// 破坏性但可撤销：把当前图层栅格化，跑一次滤镜，写回成位图操作。
@@ -221,6 +281,17 @@ class PaintController extends ChangeNotifier {
       'block': block,
       'curve': curve.name,
     });
+
+    final region = _selection;
+    if (region != null) {
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          if (!region.contains(Offset(x + 0.5, y + 0.5))) {
+            bytes[(y * width + x) * 4 + 3] = 0;
+          }
+        }
+      }
+    }
 
     final completer = Completer<Image>();
     decodeImageFromPixels(bytes, width, height, PixelFormat.rgba8888, completer.complete);
@@ -490,6 +561,7 @@ class PaintController extends ChangeNotifier {
       symmetry: _symmetry,
       // 橡皮会改 alpha，不受锁定约束；画笔按落笔时的状态记下来。
       locked: target.alphaLock && !stroke.brush.erase,
+      clip: _selection,
     );
     target.addOp(op);
     _push(_HistoryEntry(
@@ -551,6 +623,8 @@ class PaintController extends ChangeNotifier {
     final seedX = point.dx.floor();
     final seedY = point.dy.floor();
     if (seedX < 0 || seedY < 0 || seedX >= width || seedY >= height) return;
+    final region = _selection;
+    if (region != null && !region.contains(point)) return;
 
     _filling = true;
     try {
@@ -571,8 +645,20 @@ class PaintController extends ChangeNotifier {
       );
       if (mask == null) return;
 
+      var result = mask;
+      if (region != null) {
+        final recorder = PictureRecorder();
+        final canvas = Canvas(recorder);
+        canvas.clipPath(region.toPath(canvasSize), doAntiAlias: true);
+        canvas.drawImage(mask, Offset.zero, Paint());
+        final picture = recorder.endRecording();
+        result = picture.toImageSync(width, height);
+        picture.dispose();
+        mask.dispose();
+      }
+
       _clearRedo();
-      final op = ImageOp(mask);
+      final op = ImageOp(result);
       layer.addOp(op);
       _push(_HistoryEntry(
         layerId: layer.id,

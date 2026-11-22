@@ -49,6 +49,10 @@ class BrushSettings {
           const BrushSettings(spacing: 0.7, hardness: 0.05, flow: 0.5, taper: 0.6),
         BrushType.chalk =>
           const BrushSettings(spacing: 1.1, hardness: 0.95, flow: 0.9, taper: 0.35),
+        BrushType.willow =>
+          const BrushSettings(spacing: 0.8, hardness: 1.0, taper: 0.85),
+        BrushType.thick =>
+          const BrushSettings(spacing: 0.5, hardness: 0.8, flow: 0.85, taper: 0.4),
         BrushType.custom => const BrushSettings(hardness: 1.0, taper: 0.5),
       };
 

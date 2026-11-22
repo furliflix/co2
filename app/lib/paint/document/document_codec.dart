@@ -11,6 +11,7 @@ import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/layer.dart';
 import '../model/layer_op.dart';
+import '../model/selection.dart';
 import '../model/stroke.dart';
 import '../model/symmetry.dart';
 
@@ -78,6 +79,12 @@ class DocumentCodec {
               },
               'points': _pointsJson(op.stroke.points),
               if (op.locked) 'locked': true,
+              if (op.clip != null) 'clip': op.clip!.toJson(),
+            });
+          case EraseRegionOp():
+            ops.add({
+              'type': 'eraseRegion',
+              'region': op.region.toJson(),
             });
           case ImageOp():
             ops.add({'type': 'image', 'asset': await addImage(op.image)});
@@ -91,6 +98,7 @@ class DocumentCodec {
         'opacity': layer.opacity,
         'isBackground': layer.isBackground,
         'alphaLock': layer.alphaLock,
+        'multiply': layer.multiply,
         'mask': layer.mask == null ? null : await addImage(layer.mask!),
         'ops': ops,
       });
@@ -179,7 +187,9 @@ class DocumentCodec {
         visible: raw['visible'] as bool,
         opacity: (raw['opacity'] as num).toDouble(),
         isBackground: raw['isBackground'] as bool,
-      )..alphaLock = raw['alphaLock'] as bool? ?? false;
+      )
+        ..alphaLock = raw['alphaLock'] as bool? ?? false
+        ..multiply = raw['multiply'] as bool? ?? false;
 
       final maskAsset = raw['mask'] as String?;
       if (maskAsset != null) layer.mask = await image(maskAsset);
@@ -187,6 +197,14 @@ class DocumentCodec {
       for (final opRaw in (raw['ops'] as List).cast<Map<String, dynamic>>()) {
         if (opRaw['type'] == 'image') {
           layer.addOp(ImageOp(await image(opRaw['asset'] as String)));
+          continue;
+        }
+        if (opRaw['type'] == 'eraseRegion') {
+          layer.addOp(EraseRegionOp(
+            SelectionRegion.fromJson(
+              (opRaw['region'] as Map).cast<String, dynamic>(),
+            )!,
+          ));
           continue;
         }
         final symmetryRaw = opRaw['symmetry'] as Map<String, dynamic>?;
@@ -202,6 +220,9 @@ class DocumentCodec {
                   segments: (symmetryRaw['segments'] as num).toInt(),
                 ),
           locked: opRaw['locked'] as bool? ?? false,
+          clip: SelectionRegion.fromJson(
+            (opRaw['clip'] as Map?)?.cast<String, dynamic>(),
+          ),
         ));
       }
 

@@ -1,6 +1,7 @@
 import 'package:co2/ui_kit.dart';
 import 'package:co2/i18n/i18n.dart';
 
+import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
@@ -8,20 +9,29 @@ import '../model/perspective.dart';
 import '../model/symmetry.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
+import 'press_scale.dart';
 
-Future<void> showAssistSheet(BuildContext context, PaintController controller) {
+Future<void> showAssistSheet(
+  BuildContext context,
+  PaintController controller, {
+  VoidCallback? onSelection,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _AssistSheet(controller: controller),
+    builder: (_) => _AssistSheet(
+      controller: controller,
+      onSelection: onSelection,
+    ),
   );
 }
 
 class _AssistSheet extends StatelessWidget {
-  const _AssistSheet({required this.controller});
+  const _AssistSheet({required this.controller, this.onSelection});
 
   final PaintController controller;
+  final VoidCallback? onSelection;
 
   static final List<(SymmetryMode, String)> _symmetryModes = [
     (SymmetryMode.none, t('关')),
@@ -112,7 +122,36 @@ class _AssistSheet extends StatelessWidget {
                     ),
                 ],
               ),
-
+              if (onSelection != null) ...[
+                const SizedBox(height: M.lg),
+                Text(t('选区'), style: T.micro.copyWith(color: C.disabled)),
+                const SizedBox(height: M.xs),
+                PressScale(
+                  onTap: () {
+                    Navigator.pop(context);
+                    onSelection!();
+                  },
+                  child: Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: C.field,
+                      borderRadius: BorderRadius.circular(M.rMd),
+                      border: Border.all(color: C.hairlineSoft, width: 1),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.crop_free, size: 20, color: C.accent),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(t('矩形选区'), style: T.label),
+                        ),
+                        Icon(Icons.chevron_right, size: 18, color: C.muted),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );

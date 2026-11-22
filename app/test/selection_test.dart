@@ -1,0 +1,81 @@
+import 'dart:ui';
+
+import 'package:co2/paint/document/document_codec.dart';
+import 'package:co2/paint/engine/paint_controller.dart';
+import 'package:co2/paint/model/brush.dart';
+import 'package:co2/paint/model/layer_op.dart';
+import 'package:co2/paint/model/selection.dart';
+import 'package:co2/paint/model/stroke.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Stroke _line(Offset from, Offset to, {double size = 10}) {
+  final stroke = Stroke(
+    brush: Brush(type: BrushType.pen, size: size, color: const Color(0xFF000000)),
+  );
+  stroke.add(from, 1);
+  stroke.add(to, 1);
+  return stroke;
+}
+
+Future<int> _alpha(PaintController controller, int x, int y) async {
+  final size = controller.canvasSize;
+  final picture = controller.activeLayer!.picture(size);
+  final image = await picture.toImage(size.width.round(), size.height.round());
+  final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+  image.dispose();
+  return data!.getUint8((y * size.width.round() + x) * 4 + 3);
+}
+
+void main() {
+  testWidgets('选区会裁切新笔迹', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.setSelection(const Rect.fromLTWH(0, 0, 32, 64));
+    controller.applyStroke(_line(const Offset(4, 32), const Offset(60, 32), size: 12));
+
+    expect(await tester.runAsync(() => _alpha(controller, 16, 32)),
+        greaterThan(200));
+    expect(await tester.runAsync(() => _alpha(controller, 48, 32)), 0);
+  });
+
+  testWidgets('清除选区内容可撤销', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.applyStroke(_line(const Offset(4, 32), const Offset(60, 32), size: 12));
+
+    controller.setSelection(const Rect.fromLTWH(0, 0, 32, 64));
+    controller.eraseSelection();
+    expect(await tester.runAsync(() => _alpha(controller, 16, 32)), 0);
+    expect(await tester.runAsync(() => _alpha(controller, 48, 32)),
+        greaterThan(200));
+
+    controller.undo();
+    expect(await tester.runAsync(() => _alpha(controller, 16, 32)),
+        greaterThan(200));
+  });
+
+  test('反选包含区域取反', () {
+    const region = SelectionRegion(Rect.fromLTWH(0, 0, 10, 10));
+    final inverted =
+        SelectionRegion(region.rect, inverted: true);
+    expect(region.contains(const Offset(5, 5)), isTrue);
+    expect(inverted.contains(const Offset(5, 5)), isFalse);
+    expect(inverted.contains(const Offset(50, 50)), isTrue);
+  });
+
+  testWidgets('选区与正片叠底随文档保存', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.setSelection(const Rect.fromLTWH(8, 8, 20, 20));
+    controller.applyStroke(_line(const Offset(10, 18), const Offset(40, 18)));
+    controller.setLayerMultiply(controller.activeLayer!.id, true);
+    controller.eraseSelection();
+
+    final bytes = await tester.runAsync(
+      () => DocumentCodec.encode(controller, name: 'sel'),
+    );
+    final decoded = await tester.runAsync(() => DocumentCodec.decode(bytes!));
+    final layer = decoded!.layers[1];
+    expect(layer.multiply, isTrue);
+    expect(layer.ops.whereType<EraseRegionOp>(), hasLength(1));
+    final stroke = layer.ops.whereType<StrokeOp>().single;
+    expect(stroke.clip, isNotNull);
+  });
+}

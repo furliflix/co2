@@ -121,6 +121,8 @@ class BrushDrawer extends StatelessWidget {
                 BrushType.watercolor,
                 BrushType.airbrush,
                 BrushType.chalk,
+                BrushType.willow,
+                BrushType.thick,
               ])
                 _BrushRow(
                   brush: brush.copyWith(type: type, tip: brush.tip),

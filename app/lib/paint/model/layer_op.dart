@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'selection.dart';
 import 'stroke.dart';
 import 'symmetry.dart';
 
@@ -18,10 +19,14 @@ class StrokeOp extends LayerOp {
     required this.stroke,
     this.symmetry = const Symmetry(),
     this.locked = false,
+    this.clip,
   });
 
   final Stroke stroke;
   final Symmetry symmetry;
+
+  /// 落笔时的选区。存在操作上，之后取消选区也不会改变已有笔迹。
+  final SelectionRegion? clip;
 
   /// 落笔时图层是否开了 Alpha 锁定。锁定只影响之后的笔迹，所以记在操作上，
   /// 而不是每帧看图层当前状态。
@@ -29,12 +34,36 @@ class StrokeOp extends LayerOp {
 
   @override
   void paint(Canvas canvas, Size documentSize) {
+    final region = clip;
+    if (region != null) {
+      canvas.save();
+      canvas.clipPath(region.toPath(documentSize), doAntiAlias: true);
+    }
     stroke.paint(
       canvas,
       symmetry: symmetry,
       documentSize: documentSize,
       blendMode: locked ? BlendMode.srcATop : null,
     );
+    if (region != null) canvas.restore();
+  }
+}
+
+/// 把选区里的内容擦成透明。进历史，可撤销。
+class EraseRegionOp extends LayerOp {
+  const EraseRegionOp(this.region);
+
+  final SelectionRegion region;
+
+  @override
+  void paint(Canvas canvas, Size documentSize) {
+    canvas.save();
+    canvas.clipPath(region.toPath(documentSize), doAntiAlias: true);
+    canvas.drawRect(
+      Offset.zero & documentSize,
+      Paint()..blendMode = BlendMode.dstOut,
+    );
+    canvas.restore();
   }
 }
 

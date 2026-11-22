@@ -12,6 +12,7 @@ import '../model/paint_tool.dart';
 import 'dart:typed_data';
 
 import '../grain_texture.dart';
+import '../model/selection.dart';
 import '../model/stroke.dart';
 
 /// 画布与手势层。
@@ -58,6 +59,8 @@ class _CanvasViewState extends State<CanvasView> {
   Offset? _pendingFill;
   int? _panPointer;
   int? _liquifyPointer;
+  int? _selectPointer;
+  Offset? _selectStart;
   Offset _lastPan = Offset.zero;
   Offset? _strokeStart;
   Offset? _snapDir;
@@ -185,6 +188,10 @@ class _CanvasViewState extends State<CanvasView> {
         case PaintTool.pan:
           _panPointer = event.pointer;
           _lastPan = event.localPosition;
+        case PaintTool.select:
+          _selectPointer = event.pointer;
+          _selectStart =
+              widget.viewport.toDocument(event.localPosition);
       }
     }
   }
@@ -200,6 +207,8 @@ class _CanvasViewState extends State<CanvasView> {
 
   void _cancelToolAction() {
     _discardStroke();
+    _selectPointer = null;
+    _selectStart = null;
     if (_liquifyPointer != null) {
       _liquifyPointer = null;
       widget.controller.cancelLiquify();
@@ -218,6 +227,14 @@ class _CanvasViewState extends State<CanvasView> {
 
     if (_transformIds.isNotEmpty) {
       _applyTransform();
+      return;
+    }
+    if (_selectPointer == event.pointer) {
+      final start = _selectStart;
+      if (start != null) {
+        final current = widget.viewport.toDocument(event.localPosition);
+        widget.controller.setSelection(Rect.fromPoints(start, current));
+      }
       return;
     }
     if (_liquifyPointer == event.pointer) {
@@ -265,6 +282,16 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
 
+    if (_selectPointer == event.pointer) {
+      _selectPointer = null;
+      final start = _selectStart;
+      _selectStart = null;
+      final region = widget.controller.selection;
+      if (start == null || region == null ||
+          (region.rect.width < 4 && region.rect.height < 4)) {
+        widget.controller.clearSelection();
+      }
+    }
     if (_liquifyPointer == event.pointer) {
       _liquifyPointer = null;
       widget.controller.endLiquify();
@@ -277,6 +304,14 @@ class _CanvasViewState extends State<CanvasView> {
       _pendingFill = null;
       _fillPointer = null;
       if (target != null) _fill(target);
+    }
+    if (_selectPointer == event.pointer) {
+      final start = _selectStart;
+      if (start != null) {
+        final current = widget.viewport.toDocument(event.localPosition);
+        widget.controller.setSelection(Rect.fromPoints(start, current));
+      }
+      return;
     }
     if (_liquifyPointer == event.pointer) {
       widget.controller.liquifyTo(
@@ -503,7 +538,8 @@ class _DocumentPainter extends CustomPainter {
         final needsGroup = mask != null ||
             layer.opacity < 0.999 ||
             liveHere ||
-            preview != null;
+            preview != null ||
+            layer.multiply;
 
         if (!needsGroup) {
           target.drawPicture(layer.picture(document));
@@ -514,7 +550,10 @@ class _DocumentPainter extends CustomPainter {
         // 但只作用于这个组，不会穿透到下面的图层和白纸）。
         target.saveLayer(
           documentRect,
-          Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
+          Paint()
+            ..color = Color.fromRGBO(0, 0, 0, layer.opacity)
+            ..blendMode =
+                layer.multiply ? BlendMode.multiply : BlendMode.srcOver,
         );
         if (preview != null) {
           target.drawImage(preview, Offset.zero, Paint());
@@ -529,6 +568,11 @@ class _DocumentPainter extends CustomPainter {
           );
         }
         if (liveHere) {
+          final region = controller.selection;
+          if (region != null) {
+            target.save();
+            target.clipPath(region.toPath(document), doAntiAlias: true);
+          }
           live.paint(
             target,
             symmetry: symmetry,
@@ -537,6 +581,7 @@ class _DocumentPainter extends CustomPainter {
                 ? BlendMode.srcATop
                 : null,
           );
+          if (region != null) target.restore();
         }
         target.restore();
       }
@@ -610,8 +655,34 @@ class _DocumentPainter extends CustomPainter {
       );
     }
 
+    final selection = controller.selection;
+    if (selection != null) {
+      _paintSelection(canvas, selection, documentRect);
+    }
+
     _paintGuides(canvas, document);
     canvas.restore();
+  }
+
+  /// 选区边框：白底 + 强调色，深浅背景下都能看见。
+  void _paintSelection(Canvas canvas, SelectionRegion region, Rect documentRect) {
+    final width = 1.5 / viewport.scale;
+    final rect = region.rect;
+    final outer = region.inverted ? documentRect : null;
+    final under = Paint()
+      ..color = const Color(0xE6FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width * 2.4;
+    final line = Paint()
+      ..color = C.accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    canvas.drawRect(rect, under);
+    canvas.drawRect(rect, line);
+    if (outer != null) {
+      canvas.drawRect(outer, under);
+      canvas.drawRect(outer, line);
+    }
   }
 
   /// 辅助线只作提示，压得很淡；它们不属于作品，导出时不会被画进去。

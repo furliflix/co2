@@ -1,1 +1,1 @@
-enum PaintTool { brush, eraser, fill, eyedropper, pan }
+enum PaintTool { brush, eraser, fill, eyedropper, pan, select }

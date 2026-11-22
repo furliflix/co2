@@ -132,6 +132,23 @@ class _LayersSheet extends StatelessWidget {
                   ],
                 ),
               ),
+            if (active != null && active.canDraw)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.layers_outlined, size: 18, color: C.muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(t('正片叠底'), style: T.caption),
+                    ),
+                    PillSwitch(
+                      value: active.multiply,
+                      onChanged: (v) => controller.setLayerMultiply(active.id, v),
+                    ),
+                  ],
+                ),
+              ),
             const Divider(),
             Expanded(
               child: ListView.builder(

@@ -25,6 +25,9 @@ class PaintLayer {
   /// 锁定透明度（Alpha）：之后的笔迹只作用于已有像素，不会画出新的 alpha。
   bool alphaLock = false;
 
+  /// 参考图层常用的正片叠底。 opacity 仍是独立的可调项。
+  bool multiply = false;
+
   final List<LayerOp> ops = [];
 
   /// 图层蒙版：alpha 通道即可见度（1 显示 / 0 隐藏）。null 表示没有蒙版。
@@ -93,7 +96,8 @@ class PaintLayer {
     // 擦除和 Alpha 锁定都要把本层隔离成组：dstOut/srcATop 只作用于组内。
     final needsGroup = _hasEraser ||
         alphaLock ||
-        ops.any((op) => op is StrokeOp && op.locked);
+        ops.any((op) =>
+            op is EraseRegionOp || (op is StrokeOp && op.locked));
     if (needsGroup) {
       canvas.saveLayer(ui.Offset.zero & documentSize, ui.Paint());
     }

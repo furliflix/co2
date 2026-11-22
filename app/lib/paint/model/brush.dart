@@ -5,7 +5,7 @@ import '../../design/co2_colors.dart';
 import 'brush_settings.dart';
 
 /// 笔尖种类。custom 表示从 .abr 导入的位图笔尖。
-enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, airbrush, chalk, custom }
+enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, airbrush, chalk, willow, thick, custom }
 
 extension BrushTypeLabel on BrushType {
   String get label => switch (this) {
@@ -17,6 +17,8 @@ extension BrushTypeLabel on BrushType {
         BrushType.watercolor => t('水彩'),
         BrushType.airbrush => t('喷枪'),
         BrushType.chalk => t('粉笔'),
+        BrushType.willow => t('柳叶笔'),
+        BrushType.thick => t('厚涂'),
         BrushType.custom => t('导入笔尖'),
       };
 
@@ -30,6 +32,8 @@ extension BrushTypeLabel on BrushType {
         BrushType.watercolor => t('半透明积色'),
         BrushType.airbrush => t('柔和喷雾、逐渐加深'),
         BrushType.chalk => t('粗糙颗粒、边缘碎'),
+        BrushType.willow => t('叶形笔画、两端尖'),
+        BrushType.thick => t('堆叠颜料、有厚度感'),
         BrushType.custom => t('位图笔尖'),
       };
 }
@@ -93,7 +97,8 @@ class Brush {
   bool get buildsUp =>
       type == BrushType.marker ||
       type == BrushType.watercolor ||
-      type == BrushType.airbrush;
+      type == BrushType.airbrush ||
+      type == BrushType.thick;
 
   Brush copyWith({
     BrushType? type,

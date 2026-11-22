@@ -18,6 +18,7 @@ import 'color_memory.dart';
 import 'engine/paint_controller.dart';
 import 'model/brush.dart';
 import 'model/liquify.dart';
+import 'model/selection.dart';
 import 'model/paint_tool.dart';
 import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
@@ -88,6 +89,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
         return 68;
       case PaintTool.eyedropper:
       case PaintTool.pan:
+      case PaintTool.select:
         return 0;
     }
   }
@@ -252,7 +254,14 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   Future<void> _openLayers() => showLayersSheet(context, _controller);
 
-  Future<void> _openAssist() => showAssistSheet(context, _controller);
+  Future<void> _openAssist() => showAssistSheet(
+        context,
+        _controller,
+        onSelection: () {
+          if (!mounted) return;
+          setState(() => _tool = PaintTool.select);
+        },
+      );
 
   /// 打开一个 .co2。手机上用于导入分享来的文档，web 上用于从「文件」重开。
   Future<void> _openDocument() async {
@@ -507,6 +516,28 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
           child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
+              if (_controller.selection == null || _controller.maskEditing) {
+                return const SizedBox.shrink();
+              }
+              return _SelectionBanner(
+                region: _controller.selection!,
+                onInvert: _controller.invertSelection,
+                onErase: _controller.eraseSelection,
+                onClear: () {
+                  _controller.clearSelection();
+                  setState(() => _tool = PaintTool.brush);
+                },
+              );
+            },
+          ),
+        ),
+        Positioned(
+          top: 10,
+          left: 12,
+          right: 12,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
               if (!_controller.maskEditing) {
                 return const SizedBox.shrink();
               }
@@ -615,6 +646,59 @@ class _LiquifyDock extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 选区提示条：反选、清除选区内容、取消。
+class _SelectionBanner extends StatelessWidget {
+  const _SelectionBanner({
+    required this.region,
+    required this.onInvert,
+    required this.onErase,
+    required this.onClear,
+  });
+
+  final SelectionRegion region;
+  final VoidCallback onInvert;
+  final VoidCallback onErase;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: C.raised,
+        borderRadius: BorderRadius.circular(M.rMd),
+        boxShadow: M.floatShadow,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.crop_free, size: 18, color: C.accent),
+          const SizedBox(width: 8),
+          Text(t('选区'), style: T.caption.copyWith(color: C.ink)),
+          const SizedBox(width: 6),
+          Text(
+            '${region.rect.width.round()} × ${region.rect.height.round()}',
+            style: T.micro,
+          ),
+          const Spacer(),
+          Co2Chip(label: t('反选'), active: region.inverted, onTap: onInvert),
+          const SizedBox(width: 6),
+          Co2Chip(label: t('清除'), active: false, onTap: onErase),
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: PressScale(
+              onTap: onClear,
+              child: Center(
+                child: Icon(Icons.close, size: 16, color: C.muted),
+              ),
+            ),
           ),
         ],
       ),

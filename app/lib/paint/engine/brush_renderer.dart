@@ -106,6 +106,10 @@ class BrushRenderer {
         _airbrush(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.chalk:
         _chalk(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.willow:
+        _willow(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.thick:
+        _thick(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.custom:
         _custom(canvas, points, brush, paint, color, alpha, cumulative);
     }
@@ -482,6 +486,94 @@ class BrushRenderer {
           paint,
         );
       }
+    }
+  }
+
+  // -------------------------------------------------------------- 柳叶笔
+
+  /// 柳叶：沿行笔方向的叶片形，两端收尖，压感改变叶长。
+  static void _willow(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final stamps = _resample(
+      points,
+      math.max(0.8, brush.size * 0.08 * brush.settings.spacing),
+    );
+    final total = _totalTravelled(stamps);
+    paint.color = color.withValues(alpha: alpha);
+
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final prev = stamps[math.max(0, i - 1)].position;
+      final next = stamps[math.min(stamps.length - 1, i + 1)].position;
+      final dir = next - prev;
+      final angle = dir.distance < 0.01 ? 0.0 : math.atan2(dir.dy, dir.dx);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final length =
+          math.max(1.0, brush.size * (0.55 + 0.55 * stamp.pressure) * taper);
+      final width = math.max(0.8, length * 0.26);
+      final leaf = Path()
+        ..moveTo(-length / 2, 0)
+        ..quadraticBezierTo(0, -width, length / 2, 0)
+        ..quadraticBezierTo(0, width, -length / 2, 0)
+        ..close();
+      canvas.save();
+      canvas.translate(stamp.position.dx, stamp.position.dy);
+      canvas.rotate(angle);
+      canvas.drawPath(leaf, paint);
+      canvas.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------- 厚涂
+
+  /// 厚涂：叠加型底座 + 偏移高光，近似颜料堆起来的厚度。
+  static void _thick(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final spacing =
+        math.max(0.7, brush.size * 0.06 * brush.settings.spacing);
+    final stamps = _resample(points, spacing);
+    final total = _totalTravelled(stamps);
+    final radius = brush.size / 2;
+    final overlap = math.max(1.0, 2 * radius / spacing);
+    final perStamp =
+        (1 - math.pow(1 - alpha, 1 / overlap)).toDouble() *
+            brush.settings.flow *
+            0.6;
+
+    for (final stamp in stamps) {
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final r = math.max(
+        0.6,
+        brush.size * (0.85 + 0.15 * stamp.pressure) / 2 * taper,
+      );
+      paint.color = color.withValues(alpha: perStamp);
+      canvas.drawCircle(stamp.position, r, paint);
+      // 高光往左上偏，做出颜料凸起的观感。
+      paint.color = Color.lerp(color, const Color(0xFFFFFFFF), 0.55)!
+          .withValues(alpha: perStamp * 0.35);
+      canvas.drawCircle(
+        stamp.position - Offset(r * 0.22, r * 0.28),
+        r * 0.55,
+        paint,
+      );
     }
   }
 
