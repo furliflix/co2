@@ -17,6 +17,23 @@ Future<int> _alphaAtCenter(PaintController controller) async {
 }
 
 void main() {
+  testWidgets('厚涂落笔会生成高度图', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    final stroke = Stroke(
+      brush: Brush(
+        type: BrushType.thick,
+        size: 20,
+        color: const Color(0xFF000000),
+        settings: BrushSettings.defaultsFor(BrushType.thick),
+      ),
+    );
+    stroke.add(const Offset(8, 32), 1);
+    stroke.add(const Offset(56, 32), 1);
+    controller.applyStroke(stroke);
+    expect(controller.activeLayer!.height, isNotNull);
+    controller.dispose();
+  });
+
   for (final type in [BrushType.willow, BrushType.thick]) {
     testWidgets('${type.name} 笔迹能画出像素', (tester) async {
       final controller = PaintController(canvasSize: const Size(64, 64));

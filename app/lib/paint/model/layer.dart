@@ -33,6 +33,9 @@ class PaintLayer {
   /// 图层蒙版：alpha 通道即可见度（1 显示 / 0 隐藏）。null 表示没有蒙版。
   ui.Image? mask;
 
+  /// 笔触高度图（灰度 + alpha），用于 2.5D 光照。
+  ui.Image? height;
+
   ui.Picture? _picture;
   ui.Rect? _boundsCache;
   bool _dirty = true;
@@ -149,6 +152,8 @@ class PaintLayer {
     _picture = null;
     mask?.dispose();
     mask = null;
+    height?.dispose();
+    height = null;
     for (final op in ops) {
       if (op is ImageOp) op.image.dispose();
     }

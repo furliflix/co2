@@ -7,6 +7,7 @@ class BrushSettings {
     this.hardness = 0.65,
     this.flow = 1.0,
     this.taper = 0.75,
+    this.height = 0,
   });
 
   /// 印章间距倍率。越小越连续、越慢；越大越像一串珠子。
@@ -20,6 +21,9 @@ class BrushSettings {
 
   /// 收笔锥形强度 0..1。0 = 不收笔，1 = 最尖。
   final double taper;
+
+  /// 0..1 笔触高度，供 2.5D 光照算浮雕。
+  final double height;
 
   BrushSettings copyWith({
     double? spacing,
@@ -48,11 +52,11 @@ class BrushSettings {
         BrushType.airbrush =>
           const BrushSettings(spacing: 0.7, hardness: 0.05, flow: 0.5, taper: 0.6),
         BrushType.chalk =>
-          const BrushSettings(spacing: 1.1, hardness: 0.95, flow: 0.9, taper: 0.35),
+          const BrushSettings(spacing: 1.1, hardness: 0.95, flow: 0.9, taper: 0.35, height: 0.6),
         BrushType.willow =>
-          const BrushSettings(spacing: 0.8, hardness: 1.0, taper: 0.85),
+          const BrushSettings(spacing: 0.8, hardness: 1.0, taper: 0.85, height: 0.4),
         BrushType.thick =>
-          const BrushSettings(spacing: 0.5, hardness: 0.8, flow: 0.85, taper: 0.4),
+          const BrushSettings(spacing: 0.5, hardness: 0.8, flow: 0.85, taper: 0.4, height: 1.0),
         BrushType.custom => const BrushSettings(hardness: 1.0, taper: 0.5),
       };
 
@@ -61,6 +65,7 @@ class BrushSettings {
         'hardness': hardness,
         'flow': flow,
         'taper': taper,
+        'height': height,
       };
 
   static BrushSettings fromJson(Map<String, dynamic>? raw) {
@@ -70,6 +75,7 @@ class BrushSettings {
       hardness: (raw['hardness'] as num?)?.toDouble() ?? 0.65,
       flow: (raw['flow'] as num?)?.toDouble() ?? 1.0,
       taper: (raw['taper'] as num?)?.toDouble() ?? 0.75,
+      height: (raw['height'] as num?)?.toDouble() ?? 0,
     );
   }
 }

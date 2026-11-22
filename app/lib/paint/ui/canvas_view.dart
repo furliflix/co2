@@ -688,6 +688,28 @@ class _DocumentPainter extends CustomPainter {
         } else {
           target.drawPicture(layer.picture(document));
         }
+        final heightMap = layer.height;
+        if (heightMap != null && controller.effects.hasLight) {
+          final radians = controller.effects.lightAngle * math.pi / 180;
+          final dx = math.sin(radians) * 2;
+          final dy = math.cos(radians) * 2;
+          target.drawImage(
+            heightMap,
+            Offset(dx, dy),
+            Paint()
+              ..colorFilter =
+                  const ColorFilter.mode(Color(0x36000000), BlendMode.srcIn)
+              ..blendMode = BlendMode.multiply,
+          );
+          target.drawImage(
+            heightMap,
+            Offset(-dx, -dy),
+            Paint()
+              ..colorFilter =
+                  const ColorFilter.mode(Color(0x33FFFFFF), BlendMode.srcIn)
+              ..blendMode = BlendMode.screen,
+          );
+        }
         if (mask != null) {
           target.drawImage(
             mask,

@@ -121,6 +121,7 @@ const Map<String, Map<String, String>> translations = {
   '导入 glTF 灯光': {'en': 'Import glTF lights', 'ja': 'glTFライトを読み込む', 'ko': 'glTF 조명 가져오기', 'es': 'Importar luces glTF'},
   '已导入 {n} 个灯光': {'en': 'Imported {n} lights', 'ja': 'ライトを {n} 個読み込みました', 'ko': '조명 {n}개 가져옴', 'es': 'Se importaron {n} luces'},
   '未找到灯光': {'en': 'No lights found', 'ja': 'ライトが見つかりません', 'ko': '조명을 찾을 수 없음', 'es': 'No se encontraron luces'},
+  '高度': {'en': 'Height', 'ja': '高さ', 'ko': '높이', 'es': 'Altura'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

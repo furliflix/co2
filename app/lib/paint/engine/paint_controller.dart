@@ -615,8 +615,38 @@ class PaintController extends ChangeNotifier {
       undo: () => target.detachOp(op),
       redo: () => target.addOp(op),
     ));
+    _applyHeight(target, stored);
     _sleepHiddenLayers();
     _bump();
+  }
+
+  void _applyHeight(PaintLayer layer, Stroke stroke) {
+    final amount = stroke.brush.settings.height;
+    if (amount <= 0.01) return;
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    final existing = layer.height;
+    if (existing != null) {
+      canvas.drawImage(existing, Offset.zero, Paint());
+    }
+    stroke.paint(
+      canvas,
+      brushOverride: stroke.brush.copyWith(
+        color: const Color(0xFFFFFFFF),
+        erase: false,
+        opacity: amount.clamp(0.0, 1.0),
+      ),
+      symmetry: _symmetry,
+      documentSize: canvasSize,
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    existing?.dispose();
+    layer.height = image;
+    layer.invalidate();
   }
 
   void _sleepHiddenLayers() {
