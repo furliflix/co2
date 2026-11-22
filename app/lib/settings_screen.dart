@@ -3,6 +3,7 @@ import 'package:co2/ui_kit.dart';
 import 'app_info.dart';
 import 'design/appearance.dart';
 import 'design/co2_colors.dart';
+import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
 import 'i18n/i18n.dart';
@@ -17,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => I18nBuilder(builder: _build);
+  Widget build(BuildContext context) => ScreenScope(builder: _build);
 
   Widget _build(BuildContext context) {
     return Scaffold(

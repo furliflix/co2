@@ -5,6 +5,7 @@ import 'package:co2/ui_kit.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../design/co2_colors.dart';
+import '../ui_scope.dart';
 import 'document/document_codec.dart';
 import 'document/document_store.dart';
 import '../design/co2_metrics.dart';
@@ -281,7 +282,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => I18nBuilder(builder: _build);
+  Widget build(BuildContext context) => ScreenScope(builder: _build);
 
   Widget _build(BuildContext context) {
     final showBrushDock =

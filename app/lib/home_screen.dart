@@ -3,6 +3,7 @@ import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
 
 import 'design/co2_colors.dart';
+import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
 import 'paint/document/document_codec.dart';
@@ -69,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
       : Size(width.toDouble(), height.toDouble());
 
   @override
-  Widget build(BuildContext context) => I18nBuilder(builder: _build);
+  Widget build(BuildContext context) => ScreenScope(builder: _build);
 
   Widget _build(BuildContext context) {
     return Scaffold(

@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../web_prefs_stub.dart'
+    if (dart.library.html) '../web_prefs.dart' as web;
+
 
 enum AppearanceMode { system, light, dark }
 
@@ -30,7 +33,13 @@ class Appearance {
       };
 
   static Future<void> load() async {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      final name = web.readPref('co2.appearance');
+      for (final value in AppearanceMode.values) {
+        if (value.name == name) mode.value = value;
+      }
+      return;
+    }
     try {
       final file = await _file();
       if (!await file.exists()) return;
@@ -50,7 +59,10 @@ class Appearance {
 
   static Future<void> setMode(AppearanceMode value) async {
     mode.value = value;
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      web.writePref('co2.appearance', value.name);
+      return;
+    }
     try {
       final file = await _file();
       await file.writeAsString(jsonEncode({'appearance': value.name}));

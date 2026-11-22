@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
+
+import '../web_prefs_stub.dart'
+    if (dart.library.html) '../web_prefs.dart' as web;
 
 import 'i18n_data.dart';
 
@@ -56,7 +58,13 @@ class I18n {
   }
 
   static Future<void> load() async {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      final code = web.readPref('co2.language');
+      for (final value in AppLanguage.values) {
+        if (value.code == code) language.value = value;
+      }
+      return;
+    }
     try {
       final file = await _file();
       if (!await file.exists()) return;
@@ -76,7 +84,10 @@ class I18n {
 
   static Future<void> setLanguage(AppLanguage value) async {
     language.value = value;
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      web.writePref('co2.language', value.code);
+      return;
+    }
     try {
       final file = await _file();
       await file.writeAsString(jsonEncode({'language': value.code}));
@@ -95,22 +106,3 @@ class I18n {
 
 /// 全局快捷入口：界面里直接写 `t('撤销')`。
 String t(String source, [Map<String, String>? args]) => I18n.tr(source, args);
-
-/// 语言变化时重建整棵子树。
-///
-/// 根部的 ListenableBuilder 只重建 MaterialApp；已经压进 Navigator 的路由
-/// 不会跟着重建（home 是 const，Navigator 甚至察觉不到变化），所以每个
-/// 屏幕要自己挂这个监听。
-class I18nBuilder extends StatelessWidget {
-  const I18nBuilder({super.key, required this.builder});
-
-  final WidgetBuilder builder;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: I18n.language,
-      builder: (context, _) => builder(context),
-    );
-  }
-}
