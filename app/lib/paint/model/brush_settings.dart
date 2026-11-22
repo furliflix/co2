@@ -42,11 +42,17 @@ class BrushSettings {
   /// 每种笔尖出厂时的默认手感。
   static BrushSettings defaultsFor(BrushType type) => switch (type) {
         BrushType.pen => const BrushSettings(hardness: 1.0, taper: 0.7),
-        BrushType.pencil => const BrushSettings(hardness: 0.9, taper: 0.6),
+        BrushType.pencil =>
+          const BrushSettings(hardness: 0.9, taper: 0.6, height: 0.1),
         BrushType.calligraphy => const BrushSettings(hardness: 1.0, taper: 0.5),
-        BrushType.brush => const BrushSettings(hardness: 0.35, taper: 0.8),
-        BrushType.marker =>
-          const BrushSettings(hardness: 0.85, flow: 0.85, taper: 0.45),
+        BrushType.brush =>
+          const BrushSettings(hardness: 0.35, taper: 0.8, height: 0.5),
+        BrushType.marker => const BrushSettings(
+            hardness: 0.85,
+            flow: 0.85,
+            taper: 0.45,
+            height: 0.2,
+          ),
         BrushType.watercolor =>
           const BrushSettings(hardness: 0.12, flow: 0.8, taper: 0.5),
         BrushType.airbrush =>

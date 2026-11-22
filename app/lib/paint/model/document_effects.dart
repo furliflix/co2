@@ -44,6 +44,7 @@ class DocumentEffects {
     this.lightBlend = LightBlend.softLight,
     this.lightBands = 0,
     this.lightColor,
+    this.relief = 0.6,
   });
 
   static const DocumentEffects none = DocumentEffects();
@@ -88,6 +89,9 @@ class DocumentEffects {
   /// 从 glTF 等外部导入的灯光颜色；null 时用冷暖色温推导。
   final Color? lightColor;
 
+  /// 0..1 高度浮雕强度（偏移光照的整体权重）。
+  final double relief;
+
   bool get hasFilter =>
       brightness != 0 ||
       contrast != 0 ||
@@ -123,6 +127,7 @@ class DocumentEffects {
     LightBlend? lightBlend,
     int? lightBands,
     Color? lightColor,
+    double? relief,
   }) {
     return DocumentEffects(
       brightness: brightness ?? this.brightness,
@@ -141,6 +146,7 @@ class DocumentEffects {
       lightBlend: lightBlend ?? this.lightBlend,
       lightBands: lightBands ?? this.lightBands,
       lightColor: lightColor ?? this.lightColor,
+      relief: relief ?? this.relief,
     );
   }
 

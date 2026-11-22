@@ -691,22 +691,29 @@ class _DocumentPainter extends CustomPainter {
         final heightMap = layer.height;
         if (heightMap != null && controller.effects.hasLight) {
           final radians = controller.effects.lightAngle * math.pi / 180;
-          final dx = math.sin(radians) * 2;
-          final dy = math.cos(radians) * 2;
+          final relief = controller.effects.relief.clamp(0.0, 1.0);
+          final dx = math.sin(radians) * (1 + relief * 3);
+          final dy = math.cos(radians) * (1 + relief * 3);
+          final shadowAlpha = (relief * 0.42 * 255).round();
+          final lightAlpha = (relief * 0.38 * 255).round();
           target.drawImage(
             heightMap,
             Offset(dx, dy),
             Paint()
-              ..colorFilter =
-                  const ColorFilter.mode(Color(0x36000000), BlendMode.srcIn)
+              ..colorFilter = ColorFilter.mode(
+                Color.fromARGB(shadowAlpha, 0, 0, 0),
+                BlendMode.srcIn,
+              )
               ..blendMode = BlendMode.multiply,
           );
           target.drawImage(
             heightMap,
             Offset(-dx, -dy),
             Paint()
-              ..colorFilter =
-                  const ColorFilter.mode(Color(0x33FFFFFF), BlendMode.srcIn)
+              ..colorFilter = ColorFilter.mode(
+                Color.fromARGB(lightAlpha, 255, 255, 255),
+                BlendMode.srcIn,
+              )
               ..blendMode = BlendMode.screen,
           );
         }

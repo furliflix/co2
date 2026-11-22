@@ -21,6 +21,14 @@
 - 方向光 + 分色阶量化 + 高光/边缘光，全部在一个 fragment shader 里完成
 - 无光照时走现有快速路径，零额外成本
 
+## Shader 的现实约束（已确认）
+
+`ImageFilter.shader` 只在 Impeller 下可用，Skia（网页 CanvasKit、Linux 桌面默认）会抛
+`UnsupportedError`。因此 shader 法线光照必须：
+
+- Android/iOS：Impeller（Vulkan / Metal，OpenGL ES 为 Impeller 后端备选）
+- 网页/桌面：保留当前高度图偏移浮雕作为回退，或走 CanvasKit SkSL 的独立实现
+
 ## 渲染后端
 
 | 平台 | 首选 | 备选 |
