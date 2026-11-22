@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
@@ -294,7 +296,6 @@ class _CreateSheetState extends State<_CreateSheet> {
   List<({String name, String aspect, int w, int h})> get _digital => [
         (name: t('插画'), aspect: '3:4', w: 1080, h: 1440),
         (name: t('方图'), aspect: '1:1', w: 1600, h: 1600),
-        (name: t('屏幕'), aspect: '9:16', w: 1080, h: 1920),
         (name: t('横插画'), aspect: '4:3', w: 1440, h: 1080),
         (name: t('宽屏'), aspect: '16:9', w: 1920, h: 1080),
       ];
@@ -303,9 +304,24 @@ class _CreateSheetState extends State<_CreateSheet> {
       ? Size(height.toDouble(), width.toDouble())
       : Size(width.toDouble(), height.toDouble());
 
+  Size _screenCanvasSize(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final dpr = media.devicePixelRatio;
+    var width = media.size.width * dpr;
+    var height = media.size.height * dpr;
+    final longest = math.max(width, height);
+    if (longest > 4096) {
+      final scale = 4096 / longest;
+      width *= scale;
+      height *= scale;
+    }
+    return Size(width.roundToDouble(), height.roundToDouble());
+  }
+
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.86;
+    final screenSize = _screenCanvasSize(context);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Column(
@@ -333,6 +349,14 @@ class _CreateSheetState extends State<_CreateSheet> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
+                _ScreenCanvasCard(
+                  size: screenSize,
+                  onTap: () => Navigator.pop(
+                    context,
+                    _CanvasChoice(screenSize, t('屏幕画布')),
+                  ),
+                ),
+                const SizedBox(height: M.md),
                 Row(
                   children: [
                     Expanded(child: _SectionLabel(t('纸张'))),
@@ -404,6 +428,49 @@ class _CreateSheetState extends State<_CreateSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ScreenCanvasCard extends StatelessWidget {
+  const _ScreenCanvasCard({required this.size, required this.onTap});
+
+  final Size size;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rLg),
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.phone_iphone, size: 20, color: C.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t('屏幕画布'), style: T.label),
+                  Text(
+                    '${size.width.round()} × ${size.height.round()}',
+                    style: T.micro,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: C.muted),
+          ],
+        ),
       ),
     );
   }

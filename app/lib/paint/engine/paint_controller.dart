@@ -337,16 +337,25 @@ class PaintController extends ChangeNotifier {
     final last = _liquifyLast ?? point;
     final delta = point - last;
     _liquifyLast = point;
-    LiquifyWarp.apply(
-      pixels,
-      _liquifyWidth,
-      _liquifyHeight,
-      center: point,
-      radius: _liquifySize / 2,
-      strength: _liquifyStrength,
-      mode: _liquifyMode,
-      delta: delta,
-    );
+
+    // 快速拖动时按半径的 1/4 拆步，避免一次位移跨过大半把画面整块撕开。
+    final radius = _liquifySize / 2;
+    final steps = (delta.distance / (radius * 0.25))
+        .ceil()
+        .clamp(1, 16);
+    for (var i = 1; i <= steps; i++) {
+      final center = last + delta * (i / steps);
+      LiquifyWarp.apply(
+        pixels,
+        _liquifyWidth,
+        _liquifyHeight,
+        center: center,
+        radius: radius,
+        strength: _liquifyStrength,
+        mode: _liquifyMode,
+        delta: delta / steps.toDouble(),
+      );
+    }
     _liquifyChanged = true;
     _scheduleLiquifyPreview();
   }
