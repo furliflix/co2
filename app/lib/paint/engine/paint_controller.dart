@@ -58,6 +58,7 @@ class PaintController extends ChangeNotifier {
     _effects = document.effects;
     for (final layer in _layers) {
       if (layer.mask != null) _maskImages.add(layer.mask!);
+      _rebuildHeightFor(layer);
     }
   }
 
@@ -275,6 +276,7 @@ class PaintController extends ChangeNotifier {
     _clearRedo();
     final op = EraseRegionOp(region);
     layer.addOp(op);
+    _rebuildHeightFor(layer);
     _push(_HistoryEntry(
       layerId: layer.id,
       undo: () => layer.detachOp(op),
@@ -645,6 +647,38 @@ class PaintController extends ChangeNotifier {
     final image = picture.toImageSync(width, height);
     picture.dispose();
     existing?.dispose();
+    layer.height = image;
+    layer.invalidate();
+  }
+
+  /// 从矢量笔迹重放高度图：打开文档、撤销/重做后都走这里。
+  void _rebuildHeightFor(PaintLayer layer) {
+    layer.height?.dispose();
+    layer.height = null;
+    final strokes = layer.ops
+        .whereType<StrokeOp>()
+        .where((op) => op.stroke.brush.settings.height > 0.01)
+        .toList();
+    if (strokes.isEmpty) return;
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (final op in strokes) {
+      op.stroke.paint(
+        canvas,
+        brushOverride: op.stroke.brush.copyWith(
+          color: const Color(0xFFFFFFFF),
+          erase: false,
+          opacity: op.stroke.brush.settings.height.clamp(0.0, 1.0),
+        ),
+        symmetry: op.symmetry,
+        documentSize: canvasSize,
+      );
+    }
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
     layer.height = image;
     layer.invalidate();
   }
@@ -1039,6 +1073,8 @@ class PaintController extends ChangeNotifier {
         continue;
       }
       entry.undo();
+      final layer = layerById(entry.layerId);
+      if (layer != null) _rebuildHeightFor(layer);
       _redo.add(entry);
       if (entry.layerId == _maskLayerId &&
           layerById(entry.layerId)?.mask == null) {
@@ -1057,6 +1093,8 @@ class PaintController extends ChangeNotifier {
         continue;
       }
       entry.redo();
+      final layer = layerById(entry.layerId);
+      if (layer != null) _rebuildHeightFor(layer);
       _undo.add(entry);
       _bump();
       return;
