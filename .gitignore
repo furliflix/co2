@@ -22,3 +22,18 @@ dist/
 
 # wrangler 本地缓存
 .wrangler/
+
+# HarmonyOS（ohos 工程）
+app/ohos/build/
+app/ohos/entry/build/
+app/ohos/.hvigor/
+app/ohos/oh_modules/
+app/ohos/entry/oh_modules/
+app/ohos/node_modules/
+app/ohos/local.properties
+app/ohos/**/oh-package-lock.json5
+# 本地调试签名材料（私钥不进仓库）
+app/ohos/signing/
+
+# Flutter 崩溃日志
+app/flutter_*.log

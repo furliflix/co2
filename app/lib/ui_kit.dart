@@ -1,8 +1,10 @@
-/// 唯一的 UI 框架入口。
+// ignore_for_file: deprecated_member_use
+
+/// 全工程唯一的 Material 入口。
 ///
-/// 当前 Flutter 版本把 Material 拆成了独立的 `material_ui` 包；
-/// 鸿蒙移植要换到 OpenHarmony 的 Flutter 分支（Material 仍在
-/// `package:flutter/material.dart` 里），届时**只改这一个文件**。
+/// 上游 3.50 把 Material 拆成了 material_ui 包；鸿蒙版 Flutter（3.41）
+/// 还没有这个包，这里统一走 framework 自带的 material.dart——3.50 里
+/// 它仍然存在（标记为 deprecated），两边都能编译。
 library;
 
-export 'package:material_ui/material_ui.dart';
+export 'package:flutter/material.dart';
