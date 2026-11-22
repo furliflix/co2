@@ -12,6 +12,7 @@ import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
+import '../model/layer_filters.dart';
 import '../model/layer_op.dart';
 import '../model/liquify.dart';
 import '../model/perspective.dart';
@@ -183,6 +184,59 @@ class PaintController extends ChangeNotifier {
   void addTips(List<BrushTip> tips) {
     if (tips.isEmpty) return;
     _tips.addAll(tips);
+    _bump();
+  }
+
+  // ---------------------------------------------------------------- 图层滤镜
+
+  /// 破坏性但可撤销：把当前图层栅格化，跑一次滤镜，写回成位图操作。
+  Future<void> applyLayerFilter({
+    required LayerFilterKind kind,
+    double amount = 0.5,
+    double angle = 0,
+    int block = 12,
+    CurvePreset curve = CurvePreset.sCurve,
+  }) async {
+    final layer = activeLayer;
+    if (layer == null || !layer.canDraw || !layer.visible || layer.isEmpty) {
+      return;
+    }
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final picture = layer.picture(canvasSize);
+    final base = picture.toImageSync(width, height);
+    final data = await base.toByteData(format: ImageByteFormat.rawRgba);
+    base.dispose();
+    if (data == null) return;
+
+    final original = List<LayerOp>.of(layer.ops);
+    final bytes = await compute(runLayerFilterJob, <String, Object?>{
+      'bytes': data.buffer.asUint8List(),
+      'w': width,
+      'h': height,
+      'kind': kind.name,
+      'amount': amount,
+      'angle': angle,
+      'block': block,
+      'curve': curve.name,
+    });
+
+    final completer = Completer<Image>();
+    decodeImageFromPixels(bytes, width, height, PixelFormat.rgba8888, completer.complete);
+    final image = await completer.future;
+    layer.replaceOps([ImageOp(image)]);
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.replaceOps(original),
+      redo: () => layer.replaceOps([ImageOp(image)]),
+      dispose: () {
+        final stillUsed = layer.ops.any(
+          (op) => op is ImageOp && identical(op.image, image),
+        );
+        if (!stillUsed) image.dispose();
+      },
+    ));
     _bump();
   }
 

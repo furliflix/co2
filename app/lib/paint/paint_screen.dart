@@ -23,6 +23,7 @@ import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
 import 'ui/co2_chip.dart';
 import 'ui/co2_slider.dart';
+import 'ui/layer_filters_sheet.dart';
 import 'ui/eraser_icon.dart';
 import 'ui/brush_drawer.dart';
 import 'ui/brush_settings_sheet.dart';
@@ -285,6 +286,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onSaveAs: _saveAs,
       onOpen: _openDocument,
       onEffects: () => showEffectsSheet(context, _controller),
+      onLayerFilters: () => showLayerFiltersSheet(context, _controller),
     );
     if (mounted) setState(() {});
   }

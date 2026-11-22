@@ -14,6 +14,7 @@ Future<void> showMoreSheet(
   VoidCallback? onSaveAs,
   VoidCallback? onOpen,
   VoidCallback? onEffects,
+  VoidCallback? onLayerFilters,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -25,6 +26,7 @@ Future<void> showMoreSheet(
       onSaveAs: onSaveAs,
       onOpen: onOpen,
       onEffects: onEffects,
+      onLayerFilters: onLayerFilters,
     ),
   );
 }
@@ -36,6 +38,7 @@ class _MoreSheet extends StatelessWidget {
     this.onSaveAs,
     this.onOpen,
     this.onEffects,
+    this.onLayerFilters,
   });
 
   final PaintController controller;
@@ -43,6 +46,7 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onSaveAs;
   final VoidCallback? onOpen;
   final VoidCallback? onEffects;
+  final VoidCallback? onLayerFilters;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +98,16 @@ class _MoreSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onEffects!();
+              },
+            ),
+          if (onLayerFilters != null)
+            _ActionRow(
+              icon: Icons.auto_fix_high,
+              title: t('图层滤镜'),
+              subtitle: t('动感模糊、锐化、马赛克、色散、色彩曲线'),
+              onTap: () {
+                Navigator.pop(context);
+                onLayerFilters!();
               },
             ),
           _ActionRow(
