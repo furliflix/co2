@@ -110,6 +110,14 @@ class BrushRenderer {
         _willow(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.thick:
         _thick(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.liner:
+        _pen(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.bristle:
+        _bristle(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.splatter:
+        _splatter(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.gouache:
+        _gouache(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.custom:
         _custom(canvas, points, brush, paint, color, alpha, cumulative);
     }
@@ -574,6 +582,138 @@ class BrushRenderer {
         r * 0.55,
         paint,
       );
+    }
+  }
+
+  // -------------------------------------------------------------- 油画笔
+
+  /// 油画：一束平行的细鬃毛，沿行笔方向拖出纹理。
+  static void _bristle(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final stamps = _resample(
+      points,
+      math.max(0.7, brush.size * 0.05 * brush.settings.spacing),
+    );
+    final total = _totalTravelled(stamps);
+    const bristles = 7;
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final prev = stamps[math.max(0, i - 1)].position;
+      final next = stamps[math.min(stamps.length - 1, i + 1)].position;
+      final dir = next - prev;
+      final length = dir.distance < 0.01 ? 0.0 : dir.distance;
+      final tangent = length == 0
+          ? const Offset(1, 0)
+          : Offset(dir.dx / length, dir.dy / length);
+      final normal = Offset(-tangent.dy, tangent.dx);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final radius = brush.size * (0.4 + 0.6 * stamp.pressure) / 2 * taper;
+      for (var b = 0; b < bristles; b++) {
+        final offset = (b / (bristles - 1) * 2 - 1) * radius * 0.9;
+        final n = _noise(i * 11 + b, 21);
+        paint.color = color.withValues(
+          alpha: alpha * brush.settings.flow * (0.35 + 0.55 * n),
+        );
+        canvas.drawCircle(
+          stamp.position + normal * offset + tangent * (n - 0.5) * radius * 0.3,
+          math.max(0.4, radius * (0.12 + 0.1 * n)),
+          paint,
+        );
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- 喷溅
+
+  /// 喷溅：半径内随机散点，密度由流量控制。
+  static void _splatter(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final stamps = _resample(
+      points,
+      math.max(1.0, brush.size * 0.12 * brush.settings.spacing),
+    );
+    final total = _totalTravelled(stamps);
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final radius = brush.size * (0.5 + 0.5 * stamp.pressure) / 2 * taper;
+      final dots = 6 + (brush.settings.flow * 10).round();
+      for (var d = 0; d < dots; d++) {
+        final angle = _noise(i * 17 + d, 31) * math.pi * 2;
+        final distance = math.sqrt(_noise(i * 17 + d, 32)) * radius;
+        final r = math.max(0.4, radius * (0.04 + 0.09 * _noise(i * 17 + d, 33)));
+        paint.color = color.withValues(
+          alpha: alpha * (0.25 + 0.6 * _noise(i * 17 + d, 34)),
+        );
+        canvas.drawCircle(
+          stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
+          r,
+          paint,
+        );
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- 水粉
+
+  /// 水粉：柔和覆盖，单章有轻微不均的粉质。
+  static void _gouache(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final stamps = _resample(
+      points,
+      math.max(0.6, brush.size * 0.06 * brush.settings.spacing),
+    );
+    final total = _totalTravelled(stamps);
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final r = math.max(
+        0.6,
+        brush.size * (0.55 + 0.45 * stamp.pressure) / 2 * taper,
+      );
+      final n = _noise(i, 41);
+      paint.shader = Gradient.radial(
+        Offset.zero,
+        1.0,
+        [
+          color.withValues(alpha: alpha * brush.settings.flow * (0.55 + 0.3 * n)),
+          color.withValues(alpha: alpha * 0.2 * brush.settings.flow),
+          color.withValues(alpha: 0),
+        ],
+        [0.0, 0.75, 1.0],
+      );
+      canvas.save();
+      canvas.translate(stamp.position.dx, stamp.position.dy);
+      canvas.scale(r);
+      canvas.drawCircle(Offset.zero, 1, paint);
+      canvas.restore();
     }
   }
 

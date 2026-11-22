@@ -112,6 +112,7 @@ class DocumentCodec {
         'opacity': layer.opacity,
         'isBackground': layer.isBackground,
         'alphaLock': layer.alphaLock,
+        'blend': layer.blend.name,
         'multiply': layer.multiply,
         'z': layer.z,
         if (layer.groupId != null) 'group': layer.groupId,
@@ -221,7 +222,12 @@ class DocumentCodec {
         isBackground: raw['isBackground'] as bool,
       )
         ..alphaLock = raw['alphaLock'] as bool? ?? false
-        ..multiply = raw['multiply'] as bool? ?? false
+        ..blend = LayerBlend.values.byName(
+          raw['blend'] as String? ??
+              ((raw['multiply'] as bool? ?? false)
+                  ? LayerBlend.multiply.name
+                  : LayerBlend.normal.name),
+        )
         ..z = (raw['z'] as num?)?.toDouble() ?? 0
         ..groupId = raw['group'] as String?;
 

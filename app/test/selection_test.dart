@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/brush.dart';
+import 'package:co2/paint/model/layer.dart';
 import 'package:co2/paint/model/layer_op.dart';
 import 'package:co2/paint/model/selection.dart';
 import 'package:co2/paint/model/stroke.dart';
@@ -78,7 +79,7 @@ void main() {
     final controller = PaintController(canvasSize: const Size(64, 64));
     controller.setSelection(const Rect.fromLTWH(8, 8, 20, 20));
     controller.applyStroke(_line(const Offset(10, 18), const Offset(40, 18)));
-    controller.setLayerMultiply(controller.activeLayer!.id, true);
+    controller.setLayerBlend(controller.activeLayer!.id, LayerBlend.screen);
     controller.eraseSelection();
 
     final bytes = await tester.runAsync(
@@ -86,7 +87,7 @@ void main() {
     );
     final decoded = await tester.runAsync(() => DocumentCodec.decode(bytes!));
     final layer = decoded!.layers[1];
-    expect(layer.multiply, isTrue);
+    expect(layer.blend, LayerBlend.screen);
     expect(layer.ops.whereType<EraseRegionOp>(), hasLength(1));
     final stroke = layer.ops.whereType<StrokeOp>().single;
     expect(stroke.clip, isNotNull);

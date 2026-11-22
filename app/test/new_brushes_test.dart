@@ -62,7 +62,14 @@ void main() {
     controller.dispose();
   });
 
-  for (final type in [BrushType.willow, BrushType.thick]) {
+  for (final type in [
+    BrushType.willow,
+    BrushType.thick,
+    BrushType.liner,
+    BrushType.bristle,
+    BrushType.splatter,
+    BrushType.gouache,
+  ]) {
     testWidgets('${type.name} 笔迹能画出像素', (tester) async {
       final controller = PaintController(canvasSize: const Size(64, 64));
       final stroke = Stroke(

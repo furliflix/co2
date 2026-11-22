@@ -63,6 +63,14 @@ class BrushSettings {
           const BrushSettings(spacing: 0.8, hardness: 1.0, taper: 0.85, height: 0.4),
         BrushType.thick =>
           const BrushSettings(spacing: 0.5, hardness: 0.8, flow: 0.85, taper: 0.4, height: 1.0),
+        BrushType.liner =>
+          const BrushSettings(hardness: 1.0, taper: 0.25, height: 0.05),
+        BrushType.bristle => const BrushSettings(
+            spacing: 0.5, hardness: 0.9, flow: 0.9, taper: 0.4, height: 0.7),
+        BrushType.splatter => const BrushSettings(
+            spacing: 1.4, hardness: 1.0, flow: 0.8, taper: 0.1, height: 0.2),
+        BrushType.gouache => const BrushSettings(
+            hardness: 0.55, flow: 0.9, taper: 0.5, height: 0.5),
         BrushType.custom => const BrushSettings(hardness: 1.0, taper: 0.5),
       };
 

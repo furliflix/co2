@@ -5,7 +5,23 @@ import '../../design/co2_colors.dart';
 import 'brush_settings.dart';
 
 /// 笔尖种类。custom 表示从 .abr 导入的位图笔尖。
-enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, airbrush, chalk, willow, thick, custom }
+enum BrushType {
+  pen,
+  pencil,
+  calligraphy,
+  brush,
+  marker,
+  watercolor,
+  airbrush,
+  chalk,
+  willow,
+  thick,
+  liner,
+  bristle,
+  splatter,
+  gouache,
+  custom,
+}
 
 extension BrushTypeLabel on BrushType {
   String get label => switch (this) {
@@ -19,6 +35,10 @@ extension BrushTypeLabel on BrushType {
         BrushType.chalk => t('粉笔'),
         BrushType.willow => t('柳叶笔'),
         BrushType.thick => t('厚涂'),
+        BrushType.liner => t('针管笔'),
+        BrushType.bristle => t('油画笔'),
+        BrushType.splatter => t('喷溅'),
+        BrushType.gouache => t('水粉'),
         BrushType.custom => t('导入笔尖'),
       };
 
@@ -34,6 +54,10 @@ extension BrushTypeLabel on BrushType {
         BrushType.chalk => t('粗糙颗粒、边缘碎'),
         BrushType.willow => t('叶形笔画、两端尖'),
         BrushType.thick => t('堆叠颜料、有厚度感'),
+        BrushType.liner => t('细而均匀、收锋克制'),
+        BrushType.bristle => t('鬃毛并排、有纹理'),
+        BrushType.splatter => t('随机飞溅、颗粒散开'),
+        BrushType.gouache => t('粉质覆盖、边缘柔和'),
         BrushType.custom => t('位图笔尖'),
       };
 }
@@ -98,7 +122,8 @@ class Brush {
       type == BrushType.marker ||
       type == BrushType.watercolor ||
       type == BrushType.airbrush ||
-      type == BrushType.thick;
+      type == BrushType.thick ||
+      type == BrushType.splatter;
 
   Brush copyWith({
     BrushType? type,

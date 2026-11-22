@@ -1,6 +1,32 @@
 import 'dart:ui' as ui;
 
+import 'package:co2/i18n/i18n.dart';
+
 import 'layer_op.dart';
+
+enum LayerBlend { normal, multiply, screen, overlay, softLight, darken, lighten }
+
+extension LayerBlendInfo on LayerBlend {
+  String get label => switch (this) {
+        LayerBlend.normal => t('正常'),
+        LayerBlend.multiply => t('正片叠底'),
+        LayerBlend.screen => t('滤色'),
+        LayerBlend.overlay => t('叠加'),
+        LayerBlend.softLight => t('柔光'),
+        LayerBlend.darken => t('变暗'),
+        LayerBlend.lighten => t('变亮'),
+      };
+
+  ui.BlendMode get mode => switch (this) {
+        LayerBlend.normal => ui.BlendMode.srcOver,
+        LayerBlend.multiply => ui.BlendMode.multiply,
+        LayerBlend.screen => ui.BlendMode.screen,
+        LayerBlend.overlay => ui.BlendMode.overlay,
+        LayerBlend.softLight => ui.BlendMode.softLight,
+        LayerBlend.darken => ui.BlendMode.darken,
+        LayerBlend.lighten => ui.BlendMode.lighten,
+      };
+}
 
 /// 一个图层。
 ///
@@ -26,8 +52,10 @@ class PaintLayer {
   /// 锁定透明度（Alpha）：之后的笔迹只作用于已有像素，不会画出新的 alpha。
   bool alphaLock = false;
 
-  /// 参考图层常用的正片叠底。 opacity 仍是独立的可调项。
-  bool multiply = false;
+  /// Photoshop 那组混合模式；opacity 仍是独立可调项。
+  LayerBlend blend = LayerBlend.normal;
+
+  bool get multiply => blend == LayerBlend.multiply;
 
   /// -1..1 深度。只在倾斜预览里产生视差，导出仍按正视图。
   double z = 0;

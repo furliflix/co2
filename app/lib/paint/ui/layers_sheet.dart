@@ -326,17 +326,24 @@ class _LayersSheetState extends State<_LayersSheet> {
               ),
             if (_moreOpen && active != null && active.canDraw)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.layers_outlined, size: 18, color: C.muted),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(t('正片叠底'), style: T.caption),
-                    ),
-                    PillSwitch(
-                      value: active.multiply,
-                      onChanged: (v) => controller.setLayerMultiply(active.id, v),
+                    Text(t('混合模式'), style: T.caption),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final blend in LayerBlend.values)
+                          Co2Chip(
+                            label: blend.label,
+                            active: active.blend == blend,
+                            onTap: () =>
+                                controller.setLayerBlend(active.id, blend),
+                          ),
+                      ],
                     ),
                   ],
                 ),

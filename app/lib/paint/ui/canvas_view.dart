@@ -10,6 +10,7 @@ import '../../design/performance_prefs.dart';
 import '../engine/paint_controller.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/brush.dart';
+import '../model/layer.dart';
 import '../model/document_effects.dart';
 import '../model/fill_mode.dart';
 import '../model/paint_tool.dart';
@@ -675,7 +676,7 @@ class _DocumentPainter extends CustomPainter {
             layerOpacity < 0.999 ||
             liveHere ||
             preview != null ||
-            layer.multiply;
+            layer.blend != LayerBlend.normal;
 
         if (!needsGroup) {
           if (tilt) {
@@ -699,8 +700,7 @@ class _DocumentPainter extends CustomPainter {
           documentRect,
           Paint()
             ..color = Color.fromRGBO(0, 0, 0, layerOpacity)
-            ..blendMode =
-                layer.multiply ? BlendMode.multiply : BlendMode.srcOver,
+            ..blendMode = layer.blend.mode,
         );
         if (preview != null) {
           target.drawImage(preview, Offset.zero, Paint());

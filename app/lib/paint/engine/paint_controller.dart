@@ -366,12 +366,16 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
-  void setLayerMultiply(String id, bool value) {
+  void setLayerBlend(String id, LayerBlend blend) {
     final layer = layerById(id);
     if (layer == null) return;
-    layer.multiply = value;
+    layer.blend = blend;
     layer.invalidate();
     _bump();
+  }
+
+  void setLayerMultiply(String id, bool value) {
+    setLayerBlend(id, value ? LayerBlend.multiply : LayerBlend.normal);
   }
 
   // ---------------------------------------------------------------- 图层滤镜
