@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:co2/paint/animation/animation_project.dart';
 import 'package:co2/paint/animation/animation_store.dart';
 import 'package:co2/paint/document/document_codec.dart';
-import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
