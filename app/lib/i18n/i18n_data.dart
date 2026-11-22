@@ -97,6 +97,8 @@ const Map<String, Map<String, String>> translations = {
   '导出序列帧': {'en': 'Export frames', 'ja': '連番を書き出し', 'ko': '시퀀스 내보내기', 'es': 'Exportar fotogramas'},
   '网页端暂不支持保存工程': {'en': 'Saving projects is not available on web yet', 'ja': 'Webではプロジェクト保存に未対応です', 'ko': '웹에서는 프로젝트 저장을 지원하지 않습니다', 'es': 'Aún no se puede guardar en web'},
   '已保存：{path}': {'en': 'Saved: {path}', 'ja': '保存しました：{path}', 'ko': '저장됨: {path}', 'es': 'Guardado: {path}'},
+  '洋葱皮': {'en': 'Onion skin', 'ja': 'オニオンスキン', 'ko': '어니언 스킨', 'es': 'Papel cebolla'},
+  '打开工程': {'en': 'Open project', 'ja': 'プロジェクトを開く', 'ko': '프로젝트 열기', 'es': 'Abrir proyecto'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

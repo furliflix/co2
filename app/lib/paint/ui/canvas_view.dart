@@ -28,11 +28,15 @@ class CanvasView extends StatefulWidget {
     required this.viewport,
     required this.tool,
     this.fitBottomInset = 0,
+    this.onion = const [],
   });
 
   final PaintController controller;
   final CanvasViewport viewport;
   final PaintTool tool;
+
+  /// 洋葱皮：在当前内容下方以低透明度画出的相邻帧。
+  final List<({PaintController controller, Color tint})> onion;
 
   /// 浮动参数条占掉的高度，居中时要从视口里扣掉。
   final double fitBottomInset;
@@ -116,6 +120,7 @@ class _CanvasViewState extends State<CanvasView> {
               painter: _DocumentPainter(
                 controller: widget.controller,
                 viewport: widget.viewport,
+                onion: widget.onion,
               ),
             ),
           ),
@@ -510,11 +515,15 @@ class _CanvasViewState extends State<CanvasView> {
 }
 
 class _DocumentPainter extends CustomPainter {
-  _DocumentPainter({required this.controller, required this.viewport})
-      : super(repaint: Listenable.merge([controller, viewport]));
+  _DocumentPainter({
+    required this.controller,
+    required this.viewport,
+    this.onion = const [],
+  }) : super(repaint: Listenable.merge([controller, viewport]));
 
   final PaintController controller;
   final CanvasViewport viewport;
+  final List<({PaintController controller, Color tint})> onion;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -547,6 +556,20 @@ class _DocumentPainter extends CustomPainter {
     final paperPaint = Paint()..color = C.paper;
     if (!controller.effects.hasInvert) {
       canvas.drawRect(Offset.zero & document, paperPaint);
+    }
+
+    for (final ghost in onion) {
+      canvas.saveLayer(
+        Offset.zero & document,
+        Paint()
+          ..color = Color.fromRGBO(255, 255, 255, 0.22)
+          ..colorFilter = ColorFilter.mode(ghost.tint, BlendMode.srcATop),
+      );
+      for (final layer in ghost.controller.layers) {
+        if (!layer.visible || layer.isBackground || layer.isEmpty) continue;
+        canvas.drawPicture(layer.picture(document));
+      }
+      canvas.restore();
     }
 
     final live = viewport.live;
@@ -814,6 +837,18 @@ class _DocumentPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DocumentPainter oldDelegate) =>
-      oldDelegate.controller != controller || oldDelegate.viewport != viewport;
+  bool shouldRepaint(covariant _DocumentPainter oldDelegate) {
+    if (oldDelegate.controller != controller ||
+        oldDelegate.viewport != viewport ||
+        oldDelegate.onion.length != onion.length) {
+      return true;
+    }
+    for (var i = 0; i < onion.length; i++) {
+      if (oldDelegate.onion[i].controller != onion[i].controller ||
+          oldDelegate.onion[i].tint != onion[i].tint) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

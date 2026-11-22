@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';
@@ -17,6 +18,7 @@ import '../ui/color_sheet.dart';
 import '../ui/layers_sheet.dart';
 import '../ui/press_scale.dart';
 import '../ui/tool_bar.dart';
+import 'animation_codec.dart';
 import 'animation_project.dart';
 import 'animation_store.dart';
 
@@ -37,6 +39,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
   PaintTool _tool = PaintTool.brush;
   Timer? _playback;
   bool get _playing => _playback != null;
+  bool _onion = false;
 
   AnimationProject get _project => widget.project;
 
@@ -100,6 +103,8 @@ class _AnimationScreenState extends State<AnimationScreen> {
               },
               onLayers: () => _openLayers(context),
               onMore: () => _openMore(context),
+              onion: _onion,
+              onOnion: () => setState(() => _onion = !_onion),
             ),
             Expanded(
               child: Stack(
@@ -110,6 +115,22 @@ class _AnimationScreenState extends State<AnimationScreen> {
                       viewport: _viewport,
                       tool: _tool,
                       fitBottomInset: showBrush ? 140 : 0,
+                      onion: !_onion || _project.frameCount < 2
+                          ? const []
+                          : [
+                              if (_project.activeIndex > 0)
+                                (
+                                  controller:
+                                      _project.frames[_project.activeIndex - 1],
+                                  tint: const Color(0xFFFF453A),
+                                ),
+                              if (_project.activeIndex + 1 < _project.frameCount)
+                                (
+                                  controller:
+                                      _project.frames[_project.activeIndex + 1],
+                                  tint: const Color(0xFF0A84FF),
+                                ),
+                            ],
                     ),
                   ),
                   if (showBrush)
@@ -204,6 +225,11 @@ class _AnimationScreenState extends State<AnimationScreen> {
               onTap: () => Navigator.pop(sheetContext, 'save'),
             ),
             ListTile(
+              leading: const Icon(Icons.folder_open),
+              title: Text(t('打开工程'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'open'),
+            ),
+            ListTile(
               leading: const Icon(Icons.photo_library_outlined),
               title: Text(t('导出序列帧'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'zip'),
@@ -213,7 +239,9 @@ class _AnimationScreenState extends State<AnimationScreen> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'save') {
+    if (action == 'open') {
+      await _openProject();
+    } else if (action == 'save') {
       if (!AnimationStore.canSaveToDisk) {
         _toast(t('网页端暂不支持保存工程'));
         return;
@@ -233,6 +261,26 @@ class _AnimationScreenState extends State<AnimationScreen> {
           ],
         ),
       );
+    }
+  }
+
+  Future<void> _openProject() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['co2m'],
+      );
+      if (files.isEmpty) return;
+      final bytes = await files.first.readAsBytes();
+      final project = await AnimationCodec.decode(bytes);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => AnimationScreen(project: project),
+        ),
+      );
+    } catch (error) {
+      if (mounted) _toast(t('打开失败：{error}', {'error': '$error'}));
     }
   }
 
@@ -256,6 +304,8 @@ class _Header extends StatelessWidget {
     required this.onRedo,
     required this.onLayers,
     required this.onMore,
+    required this.onion,
+    required this.onOnion,
   });
 
   final int fps;
@@ -268,6 +318,8 @@ class _Header extends StatelessWidget {
   final VoidCallback onRedo;
   final VoidCallback onLayers;
   final VoidCallback onMore;
+  final bool onion;
+  final VoidCallback onOnion;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +361,12 @@ class _Header extends StatelessWidget {
             onTap: canRedo ? onRedo : null,
           ),
           _Action(icon: Icons.layers_outlined, label: t('图层'), onTap: onLayers),
+          _Action(
+            icon: Icons.filter_none,
+            label: t('洋葱皮'),
+            onTap: onOnion,
+            color: onion ? C.accent : null,
+          ),
           _Action(icon: Icons.more_vert, label: t('更多'), onTap: onMore),
           const SizedBox(width: 2),
         ],
