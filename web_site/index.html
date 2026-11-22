@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas of Our Own — 把光影画进画布</title>
+<meta name="description" content="CO2 是面向移动端的绘画应用：压感笔刷、图层与选区、液化与滤镜，以及以光影为核心的 2.5D 画布。">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="icons/Icon-192.png">
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">CO<span>2</span></a>
+    <a href="#light">光影</a>
+    <a href="#brush">笔刷</a>
+    <a href="#canvas">画布</a>
+    <a href="#anim">动画</a>
+    <a href="wiki">Wiki</a>
+    <span class="spacer"></span>
+    <a href="#download">下载</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1>把光影，<br>画进画布。</h1>
+    <p>一支有厚度的笔，一束能读懂起伏的光。绘画、选区、动画，都在这张画布上。</p>
+    <div class="actions">
+      <a class="cta" href="app/">体验 Canvas of Our Own</a>
+      <a class="cta secondary" href="wiki">查看教程</a>
+    </div>
+  </div>
+</header>
+
+<section class="feature" id="light">
+  <div class="wrap">
+    <div class="kicker">光影</div>
+    <h2>光影，轻而易举啊！</h2>
+    <p>笔刷落下的不只是颜色，还有高度。方向光、分色阶、高度阴影与边缘光，一层层把笔触托起来。</p>
+    <div class="tiles">
+      <div class="tile"><h3>三渲二</h3><p>2–4 阶硬分色，明暗在笔触上直接跳阶。</p></div>
+      <div class="tile"><h3>真实起伏</h3><p>高度图算法线，厚涂与粉笔自带体积。</p></div>
+      <div class="tile"><h3>glTF 灯光</h3><p>导入 .gltf 的灯，方向、颜色、强度直接用。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="feature" id="brush">
+  <div class="wrap">
+    <div class="kicker">笔刷</div>
+    <h2>每一笔，都跟着手。</h2>
+    <p>压感变宽、两端收锋、间距与流量可调。铅笔、钢笔、书法、刷子、马克笔、水彩、喷枪、粉笔、柳叶、厚涂，还能导入 Photoshop 的 .abr。</p>
+    <div class="tiles">
+      <div class="tile"><h3>实时收锋</h3><p>从落笔到抬笔，粗细连续变化。</p></div>
+      <div class="tile"><h3>厚涂与柳叶</h3><p>一个堆颜料，一个走叶形，各有高度。</p></div>
+      <div class="tile"><h3>行为可调</h3><p>间距、硬度、流量、高度、收笔，每种笔尖独立记住。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="feature" id="canvas">
+  <div class="wrap">
+    <div class="kicker">画布</div>
+    <h2>手绘选区，<br>说改就改。</h2>
+    <p>套索虚线一拉，笔迹、填充、滤镜都只在圈内生效。图层组、Alpha 锁定、正片叠底、渐变填充与液化，按你的习惯排。</p>
+    <div class="tiles">
+      <div class="tile"><h3>选区</h3><p>自由手绘、反选、清除内容，可撤销。</p></div>
+      <div class="tile"><h3>图层组</h3><p>显隐、不透明度、折叠与搜索。</p></div>
+      <div class="tile"><h3>滤镜</h3><p>动感模糊、锐化、马赛克、色散、曲线与反转。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="feature" id="anim">
+  <div class="wrap">
+    <div class="kicker">动画</div>
+    <h2>手书，或者骨骼。</h2>
+    <p>逐帧画，或给部件绑上骨骼打关键帧。帧率自选，音轨卡点，导出 GIF 或 MP4。</p>
+    <div class="tiles">
+      <div class="tile"><h3>手书</h3><p>多图层、洋葱皮、图片序列描改。</p></div>
+      <div class="tile"><h3>骨骼</h3><p>刚体部件 + 父子链 + 缓动关键帧。</p></div>
+      <div class="tile"><h3>导出</h3><p>序列帧、GIF、Android MP4。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+    <h2>现在就能画。</h2>
+    <p>浏览器直接体验，或安装 Android 版。数据留在本机，没有账号，没有云同步。</p>
+    <div class="actions">
+      <a class="cta" href="app/">体验 Canvas of Our Own</a>
+      <a class="cta secondary" href="download/co2-1.0.0-arm64.apk">下载 Android APK</a>
+    </div>
+    <div class="meta">arm64 · Android 8+ · 约 20 MB · 不经过 GitHub</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 FurWare · Canvas of Our Own</span>
+    <span>开发者 Furliflix</span>
+    <span class="spacer"></span>
+    <a href="wiki">Wiki</a>
+    <a href="app/">网页版</a>
+    <a href="https://github.com/furliflix/co2">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

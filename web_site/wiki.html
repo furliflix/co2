@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiki — Canvas of Our Own</title>
+<meta name="description" content="CO2 教程：画布、笔刷、光影、选区、动画与导出。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">CO<span>2</span></a>
+    <a href="index.html#light">光影</a>
+    <a href="index.html#brush">笔刷</a>
+    <a href="index.html#anim">动画</a>
+    <span class="spacer"></span>
+    <a href="app/">体验</a>
+  </div>
+</nav>
+
+<main class="wiki wrap">
+  <h1>Wiki</h1>
+  <p class="lede">从第一张画布到导出视频。每个小节都很短，遇到问题先在这里找。</p>
+  <div class="layout">
+    <aside>
+      <a href="#start">快速开始</a>
+      <a href="#brush">笔刷与压感</a>
+      <a href="#layers">图层、组与选区</a>
+      <a href="#light">光影</a>
+      <a href="#filter">滤镜与液化</a>
+      <a href="#anim">动画</a>
+      <a href="#export">保存与导出</a>
+      <a href="#perf">性能</a>
+    </aside>
+
+    <article>
+      <h2 id="start">快速开始</h2>
+      <p>首页点「创作」：上面是<strong>屏幕画布</strong>（按设备像素建布），下面是纸张、数字比例和像素尺寸。竖/横可切换。</p>
+      <ul>
+        <li>纸张按 300dpi 换算，A3/A2 会自动降 dpi 控制内存。</li>
+        <li>画布右上角是设置；编辑器右上角是图层、导出和更多。</li>
+        <li>作品自动保存为 <code>.co2</code>，回首页能在「最近」里打开。</li>
+      </ul>
+
+      <h2 id="brush">笔刷与压感</h2>
+      <p>底部工具条选画笔，笔刷库里有 10 支内置笔尖和 .abr 导入。笔刷参数条上可以调大小与不透明度；点方块图标进入笔刷设置。</p>
+      <ul>
+        <li><strong>间距</strong>：越小越连续；<strong>流量</strong>只对马克笔、水彩、厚涂这类叠加笔有效。</li>
+        <li><strong>收笔</strong>：起笔/收尾的变细强度，实时生效。</li>
+        <li><strong>高度</strong>：笔触的厚度，供光影使用；厚涂 100%、粉笔 60%、刷子 50%。</li>
+        <li>触控笔优先；手掌落下会被忽略。没有压感时，鼠标/手指也能画，收笔负责自然的起收。</li>
+      </ul>
+
+      <h2 id="layers">图层、组与选区</h2>
+      <p>图层面板支持新建、删除、重命名、显隐、不透明度、蒙版、Alpha 锁定、正片叠底、深度和搜索。</p>
+      <ul>
+        <li><strong>图层组</strong>：新建组会把当前层收进去；长按组头重命名，长按图层可移入/移出组。</li>
+        <li><strong>Alpha 锁定</strong>：之后的笔迹只落在已有像素上。</li>
+        <li><strong>深度</strong>：-1..1，配合光影里的「透视预览」产生 2.5D 视差。</li>
+        <li><strong>选区</strong>：辅助面板 → 手绘选区，闭合后产生虚线；顶部可反选、清除、取消。笔迹、填充、滤镜都受选区约束。</li>
+      </ul>
+
+      <h2 id="light">光影</h2>
+      <p>「更多 → 滤镜与光影」里打开光影。方向、强度、色温、分色阶、浮雕、阴影各自可调。</p>
+      <ul>
+        <li><strong>分色阶</strong>：2–4 阶硬分色，就是三渲二的观感。</li>
+        <li><strong>浮雕</strong>：控制高度起伏的强度；<strong>阴影</strong>控制方向投影与环境遮蔽。</li>
+        <li><strong>glTF 灯光</strong>：面板底部导入 <code>.gltf</code>，读取 KHR_lights_punctual 的方向/颜色/强度。</li>
+        <li><strong>透视预览</strong>：按图层深度产生视差，只影响屏幕，导出仍按正视图。</li>
+        <li class="note">Android 的 Impeller 后端使用逐像素 shader；网页与桌面自动回退到高度浮雕。</li>
+      </ul>
+
+      <h2 id="filter">滤镜与液化</h2>
+      <ul>
+        <li>文档级滤镜（非破坏性）：调色、模糊、发光、颗粒、反转色、光影。</li>
+        <li>图层滤镜（可撤销）：动感模糊、锐化、马赛克、色散、曲线；应用后该层变位图。</li>
+        <li>液化：推挤、旋转、膨胀、收缩、扭曲；抬笔写历史，撤销还原矢量笔迹。</li>
+      </ul>
+
+      <h2 id="anim">动画</h2>
+      <p>首页创作弹层里有「手书动画」和「骨骼动画」。</p>
+      <ul>
+        <li><strong>手书</strong>：选 12/24/30/60 fps，时间轴增删/复制帧，洋葱皮前后帧参考，图片序列描改。</li>
+        <li><strong>骨骼</strong>：导入部件自动生成骨骼链，拖骨骼旋转，在播放头打关键帧；缓动插值播放。</li>
+        <li><strong>音轨</strong>：导入 mp3/m4a/wav，播放以音频时钟为准；时间标尺单击打卡点，长按删除。</li>
+        <li>工程保存为 <code>.co2m</code>，可在「更多 → 打开工程」继续。</li>
+      </ul>
+
+      <h2 id="export">保存与导出</h2>
+      <ul>
+        <li><code>.co2</code>：工程文件，含图层、笔刷参数、选区裁切、光影与参考序列。</li>
+        <li>PNG / JPEG / TIFF / SVG：编辑器右上角分享按钮。</li>
+        <li>动画：序列帧 ZIP、GIF、Android MP4（H.264，暂无音轨混流）。</li>
+        <li>网页端不支持保存工程和视频导出，会给出提示。</li>
+      </ul>
+
+      <h2 id="perf">性能</h2>
+      <p>设置 → 性能 → 通用性能优化：无 / 轻度 / 中度 / 强，默认轻度。</p>
+      <ul>
+        <li>轻度：休眠不可见图层，画质不变。</li>
+        <li>中度：绘制时暂停滤镜，笔迹压缩轻档。</li>
+        <li>强：压缩强档、动画播放降频、播放时暂停效果与参考层。</li>
+        <li>单项开关（休眠、压缩、撤销步数）仍可单独调。</li>
+      </ul>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 FurWare</span>
+    <span class="spacer"></span>
+    <a href="index.html">首页</a>
+    <a href="app/">体验</a>
+  </div>
+</footer>
+</body>
+</html>
