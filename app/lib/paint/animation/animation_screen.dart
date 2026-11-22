@@ -26,6 +26,7 @@ import 'animation_codec.dart';
 import 'audio_url.dart';
 import 'animation_project.dart';
 import 'animation_store.dart';
+import 'video_export.dart';
 
 /// M1 手书动画编辑器：逐帧绘制、翻帧、播放。
 ///
@@ -327,12 +328,32 @@ class _AnimationScreenState extends State<AnimationScreen> {
               title: Text(t('导出 GIF'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'gif'),
             ),
+            ListTile(
+              leading: const Icon(Icons.movie_outlined),
+              title: Text(t('导出视频'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'mp4'),
+            ),
           ],
         ),
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'gif') {
+    if (action == 'mp4') {
+      if (!VideoExport.supported) {
+        _toast(t('网页端暂不支持视频导出'));
+        return;
+      }
+      final path = await VideoExport.export(
+        count: _project.frameCount,
+        fps: _project.fps,
+        size: _project.canvasSize,
+        framePng: (i) => _project.frames[i].exportPng(),
+      );
+      if (path == null || !mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(path, mimeType: 'video/mp4')]),
+      );
+    } else if (action == 'gif') {
       final bytes = await AnimationStore.gifBytes(_project);
       if (bytes == null || !mounted) return;
       await SharePlus.instance.share(

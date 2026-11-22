@@ -20,6 +20,7 @@ import '../ui/press_scale.dart';
 import 'skeletal.dart';
 import 'skeletal_io.dart';
 import 'skeletal_render.dart';
+import 'video_export.dart';
 
 /// M3 骨骼编辑器（第一版）：导入部件生成骨骼链，拖骨骼旋转，在播放头打关键帧。
 class SkeletalScreen extends StatefulWidget {
@@ -145,6 +146,11 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
               title: Text(t('导出 GIF'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'gif'),
             ),
+            ListTile(
+              leading: const Icon(Icons.movie_outlined),
+              title: Text(t('导出视频'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'mp4'),
+            ),
           ],
         ),
       ),
@@ -160,6 +166,26 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
         await SharePlus.instance.share(ShareParams(files: [
           XFile.fromData(bytes, name: 'frames.zip', mimeType: 'application/zip'),
         ]));
+      case 'mp4':
+        if (!VideoExport.supported) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t('网页端暂不支持视频导出'), style: T.body)),
+            );
+          }
+          return;
+        }
+        final count = math.max(1, (_project.duration * _project.fps).ceil());
+        final path = await VideoExport.export(
+          count: count,
+          fps: _project.fps,
+          size: _project.size,
+          framePng: (i) => renderSkeletalPng(_project, _images, i / _project.fps),
+        );
+        if (path == null || !mounted) return;
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(path, mimeType: 'video/mp4')]),
+        );
       case 'gif':
         final bytes = await skeletalGif(_project, _images);
         if (bytes == null) return;

@@ -131,6 +131,8 @@ const Map<String, Map<String, String>> translations = {
   '组 {n}': {'en': 'Group {n}', 'ja': 'グループ {n}', 'ko': '그룹 {n}', 'es': 'Grupo {n}'},
   '重命名组': {'en': 'Rename group', 'ja': 'グループ名を変更', 'ko': '그룹 이름 변경', 'es': 'Renombrar grupo'},
   '移出组': {'en': 'Remove from group', 'ja': 'グループから外す', 'ko': '그룹에서 제거', 'es': 'Quitar del grupo'},
+  '导出视频': {'en': 'Export video', 'ja': '動画を書き出し', 'ko': '동영상 내보내기', 'es': 'Exportar vídeo'},
+  '网页端暂不支持视频导出': {'en': 'Video export is not available on web yet', 'ja': 'Webでは動画書き出しに未対応です', 'ko': '웹에서는 동영상 내보내기를 지원하지 않습니다', 'es': 'La exportación de vídeo aún no está disponible en web'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},
