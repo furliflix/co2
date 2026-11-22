@@ -158,6 +158,34 @@ class _EffectsSheet extends StatelessWidget {
                       onChanged: (v) => update(e.copyWith(blur: v)),
                     ),
                   ),
+                  _ValueRow(
+                    label: t('发光'),
+                    value: _percent(e.glow),
+                    child: Co2Slider(
+                      value: e.glow,
+                      onChanged: (v) => update(e.copyWith(glow: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: t('颗粒'),
+                    value: _percent(e.grain),
+                    child: Co2Slider(
+                      value: e.grain,
+                      onChanged: (v) => update(e.copyWith(grain: v)),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(t('反转色'), style: T.caption),
+                      ),
+                      Co2Chip(
+                        label: e.invert ? t('已开启') : t('关闭'),
+                        active: e.invert,
+                        onTap: () => update(e.copyWith(invert: !e.invert)),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: M.md),
                   Row(
                     children: [

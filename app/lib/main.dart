@@ -7,13 +7,15 @@ import 'design/co2_theme.dart';
 import 'home_screen.dart';
 import 'i18n/i18n.dart';
 import 'paint/color_memory.dart';
+import 'paint/grain_texture.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   Appearance.load();
   I18n.load();
   ColorMemory.load();
+  await GrainTexture.ensure();
   runApp(const Co2App());
 }
 

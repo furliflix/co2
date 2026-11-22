@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, ImageShader;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -8,6 +9,9 @@ import '../engine/paint_controller.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/brush.dart';
 import '../model/paint_tool.dart';
+import 'dart:typed_data';
+
+import '../grain_texture.dart';
 import '../model/stroke.dart';
 
 /// 画布与手势层。
@@ -449,7 +453,11 @@ class _DocumentPainter extends CustomPainter {
     canvas.translate(viewport.offset.dx, viewport.offset.dy);
     canvas.scale(viewport.scale);
 
-    canvas.drawRect(Offset.zero & document, Paint()..color = C.paper);
+    // 反转色是整幅作品（含白纸）的负片；开启时纸面进反转组里再画。
+    final paperPaint = Paint()..color = C.paper;
+    if (!controller.effects.hasInvert) {
+      canvas.drawRect(Offset.zero & document, paperPaint);
+    }
 
     final live = viewport.live;
     final symmetry = controller.symmetry;
@@ -466,58 +474,117 @@ class _DocumentPainter extends CustomPainter {
       );
     }
 
-    for (final layer in controller.layers) {
-      if (!layer.visible || layer.isBackground) continue;
-
-      if (layer.isEmpty) continue;
-      final mask = layer.mask;
-      // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
-      final liveHere =
-          live != null && viewport.liveLayerId == layer.id && !maskEditing;
-      final needsGroup = mask != null ||
-          layer.opacity < 0.999 ||
-          liveHere;
-
-      if (!needsGroup) {
-        canvas.drawPicture(layer.picture(document));
-        continue;
-      }
-
-      // 一个组里完成：内容 → 蒙版裁切 → 实时笔迹（擦除也是 dstOut，
-      // 但只作用于这个组，不会穿透到下面的图层和白纸）。
+    if (effects.hasInvert) {
       canvas.saveLayer(
         documentRect,
-        Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
+        Paint()
+          ..colorFilter = const ColorFilter.matrix(<double>[
+            -1, 0, 0, 0, 255,
+            0, -1, 0, 0, 255,
+            0, 0, -1, 0, 255,
+            0, 0, 0, 1, 0,
+          ]),
       );
-      canvas.drawPicture(layer.picture(document));
-      if (mask != null) {
-        canvas.drawImage(
-          mask,
-          Offset.zero,
-          Paint()..blendMode = BlendMode.dstIn,
+      canvas.drawRect(documentRect, paperPaint);
+    }
+
+    void paintLayers(Canvas target) {
+      for (final layer in controller.layers) {
+        if (!layer.visible || layer.isBackground) continue;
+
+        if (layer.isEmpty) continue;
+        final mask = layer.mask;
+        // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
+        final liveHere =
+            live != null && viewport.liveLayerId == layer.id && !maskEditing;
+        final needsGroup = mask != null ||
+            layer.opacity < 0.999 ||
+            liveHere;
+
+        if (!needsGroup) {
+          target.drawPicture(layer.picture(document));
+          continue;
+        }
+
+        // 一个组里完成：内容 → 蒙版裁切 → 实时笔迹（擦除也是 dstOut，
+        // 但只作用于这个组，不会穿透到下面的图层和白纸）。
+        target.saveLayer(
+          documentRect,
+          Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
         );
+        target.drawPicture(layer.picture(document));
+        if (mask != null) {
+          target.drawImage(
+            mask,
+            Offset.zero,
+            Paint()..blendMode = BlendMode.dstIn,
+          );
+        }
+        if (liveHere) {
+          live.paint(
+            target,
+            symmetry: symmetry,
+            documentSize: document,
+            blendMode: layer.alphaLock && !live.brush.erase
+                ? BlendMode.srcATop
+                : null,
+          );
+        }
+        target.restore();
       }
-      if (liveHere) {
-        live.paint(
-          canvas,
-          symmetry: symmetry,
-          documentSize: document,
-          blendMode: layer.alphaLock && !live.brush.erase
-              ? BlendMode.srcATop
-              : null,
-        );
+
+      // 目标图层已被删除时也不能让笔迹凭空消失。
+      if (live != null && controller.layerById(viewport.liveLayerId) == null) {
+        live.paint(target, symmetry: symmetry, documentSize: document);
       }
+    }
+
+    paintLayers(canvas);
+
+    // 发光：同一份内容再画一遍，模糊后加色叠上去。
+    if (effects.hasGlow) {
+      canvas.saveLayer(
+        documentRect,
+        Paint()
+          ..imageFilter = ImageFilter.blur(
+            sigmaX: 4 + 20 * effects.glow,
+            sigmaY: 4 + 20 * effects.glow,
+          )
+          ..blendMode = BlendMode.plus
+          ..color = Color.fromRGBO(255, 255, 255, 0.28 + 0.32 * effects.glow),
+      );
+      paintLayers(canvas);
       canvas.restore();
     }
 
-    // 目标图层已被删除时也不能让笔迹凭空消失。
-    if (live != null && controller.layerById(viewport.liveLayerId) == null) {
-      live.paint(canvas, symmetry: symmetry, documentSize: document);
-    }
+    if (effects.hasInvert) canvas.restore();
 
     if (!effects.isNeutral) {
       effects.paintLight(canvas, documentRect);
       canvas.restore();
+    }
+
+    final grain = GrainTexture.image;
+    if (effects.hasGrain && grain != null) {
+      const identity = <double>[
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1,
+      ];
+      final shader = ImageShader(
+        grain,
+        TileMode.repeated,
+        TileMode.repeated,
+        Float64List.fromList(identity),
+      );
+      canvas.drawRect(
+        documentRect,
+        Paint()
+          ..shader = shader
+          ..blendMode = BlendMode.overlay
+          ..color = Color.fromRGBO(255, 255, 255, effects.grain * 0.55),
+      );
     }
 
     // 蒙版编辑中：笔迹不落在画面上，用半透明强调色标出作用范围。

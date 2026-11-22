@@ -33,6 +33,9 @@ class DocumentEffects {
     this.saturation = 0,
     this.hue = 0,
     this.blur = 0,
+    this.invert = false,
+    this.glow = 0,
+    this.grain = 0,
     this.lightOn = false,
     this.lightShape = LightShape.linear,
     this.lightAngle = 135,
@@ -54,6 +57,15 @@ class DocumentEffects {
   /// 0..24 px
   final double blur;
 
+  /// 反转色（负片）
+  final bool invert;
+
+  /// 0..1 发光强度
+  final double glow;
+
+  /// 0..1 颗粒强度
+  final double grain;
+
   final bool lightOn;
   final LightShape lightShape;
 
@@ -69,11 +81,22 @@ class DocumentEffects {
   final LightBlend lightBlend;
 
   bool get hasFilter =>
-      brightness != 0 || contrast != 0 || saturation != 0 || hue != 0 || blur > 0;
+      brightness != 0 ||
+      contrast != 0 ||
+      saturation != 0 ||
+      hue != 0 ||
+      blur > 0;
+
+  bool get hasInvert => invert;
+
+  bool get hasGlow => glow > 0.001;
+
+  bool get hasGrain => grain > 0.001;
 
   bool get hasLight => lightOn && lightIntensity > 0.001;
 
-  bool get isNeutral => !hasFilter && !hasLight;
+  bool get isNeutral =>
+      !hasFilter && !hasLight && !hasInvert && !hasGlow && !hasGrain;
 
   DocumentEffects copyWith({
     double? brightness,
@@ -81,6 +104,9 @@ class DocumentEffects {
     double? saturation,
     double? hue,
     double? blur,
+    bool? invert,
+    double? glow,
+    double? grain,
     bool? lightOn,
     LightShape? lightShape,
     double? lightAngle,
@@ -94,6 +120,9 @@ class DocumentEffects {
       saturation: saturation ?? this.saturation,
       hue: hue ?? this.hue,
       blur: blur ?? this.blur,
+      invert: invert ?? this.invert,
+      glow: glow ?? this.glow,
+      grain: grain ?? this.grain,
       lightOn: lightOn ?? this.lightOn,
       lightShape: lightShape ?? this.lightShape,
       lightAngle: lightAngle ?? this.lightAngle,
