@@ -124,7 +124,7 @@ class _CanvasViewState extends State<CanvasView> {
           child: RepaintBoundary(
             child: CustomPaint(
               isComplex: true,
-              willChange: true,
+              willChange: false,
               size: Size.infinite,
               painter: _DocumentPainter(
                 controller: widget.controller,
@@ -557,6 +557,8 @@ class _DocumentPainter extends CustomPainter {
     );
 
     // 作品阴影是系统里唯一给内容的阴影：让白纸从暗背景里浮起来。
+    // 落笔期间跳过：大画布的阴影路径重算是网页端最贵的固定开销之一。
+    if (viewport.live == null) {
     canvas.drawShadow(
       Path()..addRect(rect),
       C.variant == Co2Variant.dark
@@ -565,6 +567,7 @@ class _DocumentPainter extends CustomPainter {
       20,
       false,
     );
+    }
 
     canvas.save();
     canvas.clipRect(rect);
