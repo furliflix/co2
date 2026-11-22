@@ -43,6 +43,7 @@ class DocumentEffects {
     this.temperature = 0,
     this.lightBlend = LightBlend.softLight,
     this.lightBands = 0,
+    this.lightColor,
   });
 
   static const DocumentEffects none = DocumentEffects();
@@ -84,6 +85,9 @@ class DocumentEffects {
   /// 0 = 平滑光；2–4 = 硬分色阶（三渲二的观感）。
   final int lightBands;
 
+  /// 从 glTF 等外部导入的灯光颜色；null 时用冷暖色温推导。
+  final Color? lightColor;
+
   bool get hasFilter =>
       brightness != 0 ||
       contrast != 0 ||
@@ -118,6 +122,7 @@ class DocumentEffects {
     double? temperature,
     LightBlend? lightBlend,
     int? lightBands,
+    Color? lightColor,
   }) {
     return DocumentEffects(
       brightness: brightness ?? this.brightness,
@@ -135,6 +140,7 @@ class DocumentEffects {
       temperature: temperature ?? this.temperature,
       lightBlend: lightBlend ?? this.lightBlend,
       lightBands: lightBands ?? this.lightBands,
+      lightColor: lightColor ?? this.lightColor,
     );
   }
 
@@ -148,12 +154,13 @@ class DocumentEffects {
   void paintLight(Canvas canvas, Rect rect) {
     if (!hasLight) return;
 
-    final high = Color.lerp(
-      const Color(0xFFCFE3FF),
-      const Color(0xFFFFE7C2),
-      (temperature.clamp(-1.0, 1.0) + 1) / 2,
-    )!
-        .withValues(alpha: lightIntensity);
+    final base = lightColor ??
+        Color.lerp(
+          const Color(0xFFCFE3FF),
+          const Color(0xFFFFE7C2),
+          (temperature.clamp(-1.0, 1.0) + 1) / 2,
+        )!;
+    final high = base.withValues(alpha: lightIntensity);
     final low = const Color(0xFF000000).withValues(alpha: lightIntensity);
 
     late final Shader shader;

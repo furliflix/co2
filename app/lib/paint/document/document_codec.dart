@@ -146,6 +146,7 @@ class DocumentCodec {
         'temperature': effects.temperature,
         'lightBlend': effects.lightBlend.name,
         'lightBands': effects.lightBands,
+        'lightColor': effects.lightColor?.toARGB32(),
       },
       'width': controller.canvasSize.width,
       'height': controller.canvasSize.height,
@@ -286,6 +287,9 @@ class DocumentCodec {
               effectsRaw['lightBlend'] as String? ?? LightBlend.softLight.name,
             ),
             lightBands: (effectsRaw['lightBands'] as num?)?.toInt() ?? 0,
+            lightColor: effectsRaw['lightColor'] == null
+                ? null
+                : Color((effectsRaw['lightColor'] as num).toInt()),
           );
 
     return DecodedDocument(

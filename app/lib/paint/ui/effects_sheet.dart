@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:co2/ui_kit.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
@@ -6,6 +9,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/document_effects.dart';
+import '../model/gltf_light.dart';
 import 'co2_chip.dart';
 import 'pill_switch.dart';
 import 'co2_slider.dart';
@@ -260,10 +264,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: M.sm),
-                  Text(
-                    t('滤镜和光影都是非破坏性的：只影响最终合成，不改像素，随文档保存。'),
-                    style: T.caption,
-                  ),
+                  _GltfLightButton(controller: controller),
                 ],
               ),
             ),
@@ -322,6 +323,78 @@ class _ValueRow extends StatelessWidget {
           child: Text(value, style: T.value, textAlign: TextAlign.right),
         ),
       ],
+    );
+  }
+}
+
+
+class _GltfLightButton extends StatelessWidget {
+  const _GltfLightButton({required this.controller});
+
+  final PaintController controller;
+
+  Future<void> _import(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['gltf'],
+      );
+      if (files.isEmpty) return;
+      final bytes = await files.first.readAsBytes();
+      final lights = parseGltfLights(utf8.decode(bytes));
+      if (lights.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(t('未找到灯光'), style: T.body)),
+        );
+        return;
+      }
+      final light = lights.first;
+      controller.setEffects(controller.effects.copyWith(
+        lightOn: true,
+        lightColor: light.color,
+        lightIntensity: (light.intensity / 3).clamp(0.0, 1.0),
+        lightAngle: light.angle,
+        lightShape: light.isRadial ? LightShape.radial : LightShape.linear,
+      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            t('已导入 {n} 个灯光', {'n': '${lights.length}'}),
+            style: T.body,
+          ),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t('打开失败：{error}', {'error': '$error'}), style: T.body),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: () => _import(context),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rMd),
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.lightbulb_outline, size: 18, color: C.accent),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t('导入 glTF 灯光'), style: T.caption)),
+            Icon(Icons.chevron_right, size: 18, color: C.muted),
+          ],
+        ),
+      ),
     );
   }
 }
