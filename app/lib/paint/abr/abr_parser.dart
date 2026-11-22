@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:co2/i18n/i18n.dart';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -41,7 +42,7 @@ class AbrParser {
   static const int _maxTips = 64;
 
   static List<AbrTip> parse(Uint8List bytes) {
-    if (bytes.length < 8) throw const AbrException('文件太小，不是 ABR');
+    if (bytes.length < 8) throw AbrException(t('文件太小，不是 ABR'));
 
     final reader = _Reader(bytes, 0);
     final major = reader.u16();
@@ -53,7 +54,7 @@ class AbrParser {
     if (major == 6 || major == 7 || major == 9 || major == 10) {
       return _parseBlocks(bytes, major, minor);
     }
-    throw AbrException('不支持的 ABR 版本：$major');
+    throw AbrException(t('不支持的 ABR 版本：{major}', {'major': '$major'}));
   }
 
   // ------------------------------------------------------------ 8BIM 块
@@ -74,7 +75,7 @@ class AbrParser {
       final start = reader.offset;
       final end = start + length;
       if (end > bytes.length || end < start) {
-        throw const AbrException('区块长度越界');
+        throw AbrException(t('区块长度越界'));
       }
 
       if (key == 'samp') {

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
 
 import 'design/co2_colors.dart';
@@ -7,7 +8,7 @@ import 'design/co2_type.dart';
 import 'paint/document/document_codec.dart';
 import 'paint/document/document_store.dart';
 import 'paint/paint_screen.dart';
-import 'paint/ui/appearance_sheet.dart';
+import 'settings_screen.dart';
 import 'paint/ui/co2_chip.dart';
 import 'paint/ui/pixel_size_sheet.dart';
 import 'paint/ui/press_scale.dart';
@@ -50,17 +51,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// 纸张按 300dpi 换算；A3/A2 降低 dpi 把像素量压在手机能承受的范围内。
-  static const List<({String name, String mm, int w, int h, int dpi})> _papers = [
+  List<({String name, String mm, int w, int h, int dpi})> get _papers => [
     (name: 'A5', mm: '148 × 210', w: 1748, h: 2480, dpi: 300),
     (name: 'A4', mm: '210 × 297', w: 2480, h: 3508, dpi: 300),
     (name: 'A3', mm: '297 × 420', w: 2339, h: 3307, dpi: 200),
     (name: 'A2', mm: '420 × 594', w: 2970, h: 4201, dpi: 150),
   ];
 
-  static const List<({String name, String aspect, int w, int h})> _digital = [
-    (name: '插画', aspect: '3:4', w: 1080, h: 1440),
-    (name: '方图', aspect: '1:1', w: 1600, h: 1600),
-    (name: '屏幕', aspect: '9:16', w: 1080, h: 1920),
+  List<({String name, String aspect, int w, int h})> get _digital => [
+    (name: t('插画'), aspect: '3:4', w: 1080, h: 1440),
+    (name: t('方图'), aspect: '1:1', w: 1600, h: 1600),
+    (name: t('屏幕'), aspect: '9:16', w: 1080, h: 1920),
   ];
 
   Size _size(int width, int height) => _landscape
@@ -68,7 +69,9 @@ class _HomeScreenState extends State<HomeScreen> {
       : Size(width.toDouble(), height.toDouble());
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => I18nBuilder(builder: _build);
+
+  Widget _build(BuildContext context) {
     return Scaffold(
       backgroundColor: C.ground,
       body: SafeArea(
@@ -99,16 +102,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                _AppearanceButton(
-                  onTap: () => showAppearanceSheet(context),
+                _SettingsButton(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SettingsScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: M.xl),
             Row(
               children: [
-                Text('新建画布', style: T.title),
-                const Spacer(),
+                Expanded(child: Text(t('新建画布'), style: T.title)),
+                const SizedBox(width: M.sm),
                 _OrientationToggle(
                   landscape: _landscape,
                   onChanged: (value) => setState(() => _landscape = value),
@@ -116,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: M.md),
-            const _SectionLabel('纸张'),
+            _SectionLabel(t('纸张')),
             LayoutBuilder(
               builder: (context, constraints) => GridView.count(
               crossAxisCount: constraints.maxWidth > 600 ? 4 : 2,
@@ -138,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             ),
             const SizedBox(height: M.lg),
-            const _SectionLabel('数字'),
+            _SectionLabel(t('数字')),
             SizedBox(
               height: 132,
               child: Row(
@@ -161,24 +168,24 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: M.lg),
-            const _SectionLabel('像素'),
+            _SectionLabel(t('像素')),
             _PixelCard(onTap: _openPixel),
             const SizedBox(height: M.md),
             Text(
-              '纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。',
+              t('纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。'),
               style: T.micro.copyWith(color: C.disabled),
             ),
             if (_recentError != null) ...[
               const SizedBox(height: M.lg),
-              const _SectionLabel('最近'),
+              _SectionLabel(t('最近')),
               Text(
-                '读不到本地作品：$_recentError',
+                t('读不到本地作品：{error}', {'error': '$_recentError'}),
                 style: T.caption.copyWith(color: C.danger),
               ),
             ],
             if (_recent.isNotEmpty) ...[
               const SizedBox(height: M.lg),
-              const _SectionLabel('最近'),
+              _SectionLabel(t('最近')),
               for (final file in _recent) ...[
                 _RecentRow(
                   file: file,
@@ -222,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('打开失败：$error', style: T.body)),
+        SnackBar(content: Text(t('打开失败：{error}', {'error': '$error'}), style: T.body)),
       );
     }
   }
@@ -231,16 +238,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('删除这个作品？', style: T.title),
-        content: Text('「${file.name}」会从设备上移除，不能恢复。', style: T.body),
+        title: Text(t('删除这个作品？'), style: T.title),
+        content: Text(t('「{file}」会从设备上移除，不能恢复。', {'file': file.name}), style: T.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('取消', style: T.label.copyWith(color: C.ink)),
+            child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('删除', style: T.label.copyWith(color: C.danger)),
+            child: Text(t('删除'), style: T.label.copyWith(color: C.danger)),
           ),
         ],
       ),
@@ -253,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openPixel() async {
     final size = await showPixelSizeSheet(context);
     if (size == null || !mounted) return;
-    _open(size, '像素画');
+    _open(size, t('像素画'));
   }
 }
 
@@ -283,13 +290,13 @@ class _OrientationToggle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Co2Chip(
-          label: '竖',
+          label: t('竖'),
           active: !landscape,
           onTap: () => onChanged(false),
         ),
         const SizedBox(width: 6),
         Co2Chip(
-          label: '横',
+          label: t('横'),
           active: landscape,
           onTap: () => onChanged(true),
         ),
@@ -456,8 +463,8 @@ class _PixelCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('像素画', style: T.label),
-                  Text('自选分辨率 · 8–2048', style: T.micro),
+                  Text(t('像素画'), style: T.label),
+                  Text(t('自选分辨率 · 8–2048'), style: T.micro),
                 ],
               ),
             ),
@@ -549,14 +556,13 @@ String _formatSize(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
-class _AppearanceButton extends StatelessWidget {
-  const _AppearanceButton({required this.onTap});
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final dark = C.variant == Co2Variant.dark;
     return PressScale(
       onTap: onTap,
       child: Container(
@@ -568,7 +574,7 @@ class _AppearanceButton extends StatelessWidget {
           border: Border.all(color: C.hairlineSoft, width: 1),
         ),
         child: Icon(
-          dark ? Icons.brightness_6_outlined : Icons.brightness_medium,
+          Icons.settings_outlined,
           size: 20,
           color: C.muted,
         ),

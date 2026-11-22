@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';
@@ -42,7 +43,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         quality: (_quality * 100).round(),
       );
       if (bytes == null) {
-        _toast('导出失败');
+        _toast(t('导出失败'));
         return;
       }
 
@@ -61,7 +62,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       );
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
-      _toast('导出失败：$error');
+      _toast(t('导出失败：{error}', {'error': '$error'}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -85,7 +86,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         children: [
           Row(
             children: [
-              Text('导出', style: T.title),
+              Text(t('导出'), style: T.title),
               const Spacer(),
               Text(
                 '${size.width.round()} × ${size.height.round()}',
@@ -114,7 +115,7 @@ class _ExportSheetState extends State<_ExportSheet> {
               children: [
                 SizedBox(
                   width: 56,
-                  child: Text('质量', style: T.caption),
+                  child: Text(t('质量'), style: T.caption),
                 ),
                 Expanded(
                   child: Co2Slider(
@@ -146,7 +147,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                 borderRadius: BorderRadius.circular(M.rPill),
               ),
               child: Text(
-                _busy ? '导出中…' : '导出并分享',
+                _busy ? t('导出中…') : t('导出并分享'),
                 style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
               ),
             ),

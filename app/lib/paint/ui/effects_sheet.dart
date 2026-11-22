@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -26,11 +27,11 @@ class _EffectsSheet extends StatelessWidget {
 
   final PaintController controller;
 
-  static const List<({String name, DocumentEffects effects})> _presets = [
-    (name: '原图', effects: DocumentEffects.none),
-    (name: '黑白', effects: DocumentEffects(saturation: -1)),
+  static final List<({String name, DocumentEffects effects})> _presets = [
+    (name: t('原图'), effects: DocumentEffects.none),
+    (name: t('黑白'), effects: DocumentEffects(saturation: -1)),
     (
-      name: '暖调',
+      name: t('暖调'),
       effects: DocumentEffects(
         hue: -10,
         saturation: 0.12,
@@ -41,7 +42,7 @@ class _EffectsSheet extends StatelessWidget {
       ),
     ),
     (
-      name: '冷调',
+      name: t('冷调'),
       effects: DocumentEffects(
         hue: 12,
         saturation: 0.1,
@@ -51,7 +52,7 @@ class _EffectsSheet extends StatelessWidget {
       ),
     ),
     (
-      name: '高反差',
+      name: t('高反差'),
       effects: DocumentEffects(contrast: 0.35, saturation: 0.1),
     ),
   ];
@@ -70,7 +71,7 @@ class _EffectsSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(
                 children: [
-                  Text('滤镜与光影', style: T.title),
+                  Text(t('滤镜与光影'), style: T.title),
                   const Spacer(),
                   PressScale(
                     onTap: () => update(DocumentEffects.none),
@@ -83,7 +84,7 @@ class _EffectsSheet extends StatelessWidget {
                         color: C.field,
                         borderRadius: BorderRadius.circular(M.rMd),
                       ),
-                      child: Text('重置', style: T.caption.copyWith(color: C.ink)),
+                      child: Text(t('重置'), style: T.caption.copyWith(color: C.ink)),
                     ),
                   ),
                 ],
@@ -93,7 +94,7 @@ class _EffectsSheet extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
-                  const _SectionTitle('滤镜'),
+                  _SectionTitle(t('滤镜')),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -108,7 +109,7 @@ class _EffectsSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: M.xs),
                   _ValueRow(
-                    label: '亮度',
+                    label: t('亮度'),
                     value: _percent(e.brightness),
                     child: Co2Slider(
                       value: e.brightness,
@@ -118,7 +119,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
-                    label: '对比度',
+                    label: t('对比度'),
                     value: _percent(e.contrast),
                     child: Co2Slider(
                       value: e.contrast,
@@ -128,7 +129,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
-                    label: '饱和度',
+                    label: t('饱和度'),
                     value: _percent(e.saturation),
                     child: Co2Slider(
                       value: e.saturation,
@@ -138,7 +139,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
-                    label: '色相',
+                    label: t('色相'),
                     value: '${e.hue.round()}°',
                     child: Co2Slider(
                       value: e.hue,
@@ -148,7 +149,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
-                    label: '模糊',
+                    label: t('模糊'),
                     value: '${e.blur.round()} px',
                     child: Co2Slider(
                       value: e.blur,
@@ -160,10 +161,10 @@ class _EffectsSheet extends StatelessWidget {
                   const SizedBox(height: M.md),
                   Row(
                     children: [
-                      const _SectionTitle('光影'),
+                      _SectionTitle(t('光影')),
                       const Spacer(),
                       Co2Chip(
-                        label: e.lightOn ? '已开启' : '关闭',
+                        label: e.lightOn ? t('已开启') : t('关闭'),
                         active: e.lightOn,
                         onTap: () => update(e.copyWith(lightOn: !e.lightOn)),
                       ),
@@ -176,7 +177,7 @@ class _EffectsSheet extends StatelessWidget {
                     children: [
                       for (final shape in LightShape.values)
                         Co2Chip(
-                          label: shape == LightShape.linear ? '线性' : '径向',
+                          label: shape == LightShape.linear ? t('线性') : t('径向'),
                           active: e.lightShape == shape,
                           onTap: () => update(e.copyWith(lightShape: shape)),
                         ),
@@ -191,7 +192,7 @@ class _EffectsSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: M.xs),
                   _ValueRow(
-                    label: '角度',
+                    label: t('角度'),
                     value: '${e.lightAngle.round()}°',
                     child: Co2Slider(
                       value: e.lightAngle,
@@ -201,7 +202,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
-                    label: '强度',
+                    label: t('强度'),
                     value: _percent(e.lightIntensity),
                     child: Co2Slider(
                       value: e.lightIntensity,
@@ -211,7 +212,7 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
-                    label: '色温',
+                    label: t('色温'),
                     value: _percent(e.temperature),
                     child: Co2Slider(
                       value: e.temperature,
@@ -222,7 +223,7 @@ class _EffectsSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: M.sm),
                   Text(
-                    '滤镜和光影都是非破坏性的：只影响最终合成，不改像素，随文档保存。',
+                    t('滤镜和光影都是非破坏性的：只影响最终合成，不改像素，随文档保存。'),
                     style: T.caption,
                   ),
                 ],

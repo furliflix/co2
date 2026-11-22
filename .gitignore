@@ -19,3 +19,6 @@ app/android/app/.cxx/
 
 # 发布产物（独立仓库）
 dist/
+
+# wrangler 本地缓存
+.wrangler/

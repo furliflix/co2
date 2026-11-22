@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import 'brush_settings.dart';
@@ -8,24 +9,24 @@ enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, custom }
 
 extension BrushTypeLabel on BrushType {
   String get label => switch (this) {
-        BrushType.pen => '钢笔',
-        BrushType.pencil => '铅笔',
-        BrushType.calligraphy => '书法笔',
-        BrushType.brush => '刷子',
-        BrushType.marker => '马克笔',
-        BrushType.watercolor => '水彩',
-        BrushType.custom => '导入笔尖',
+        BrushType.pen => t('钢笔'),
+        BrushType.pencil => t('铅笔'),
+        BrushType.calligraphy => t('书法笔'),
+        BrushType.brush => t('刷子'),
+        BrushType.marker => t('马克笔'),
+        BrushType.watercolor => t('水彩'),
+        BrushType.custom => t('导入笔尖'),
       };
 
   /// 一句话说明这支笔的视觉特征，放在笔刷库里当副标题。
   String get hint => switch (this) {
-        BrushType.pen => '硬边、等宽',
-        BrushType.pencil => '颗粒、偏浅',
-        BrushType.calligraphy => '45° 平头',
-        BrushType.brush => '软边、压感宽',
-        BrushType.marker => '重叠加深',
-        BrushType.watercolor => '半透明积色',
-        BrushType.custom => '位图笔尖',
+        BrushType.pen => t('硬边、等宽'),
+        BrushType.pencil => t('颗粒、偏浅'),
+        BrushType.calligraphy => t('45° 平头'),
+        BrushType.brush => t('软边、压感宽'),
+        BrushType.marker => t('重叠加深'),
+        BrushType.watercolor => t('半透明积色'),
+        BrushType.custom => t('位图笔尖'),
       };
 }
 
@@ -81,7 +82,7 @@ class Brush {
 
   /// 显示名：导入笔尖用笔尖名，其余用类型名。
   String get displayName =>
-      type == BrushType.custom ? (tip?.name ?? '导入笔尖') : type.label;
+      type == BrushType.custom ? (tip?.name ?? t('导入笔尖')) : type.label;
 
   /// 同一笔里相邻印章会叠加变深——马克笔和水彩要的就是这个，
   /// 其余笔尖反过来要被整笔透明度保护住。

@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -23,18 +24,18 @@ class _AssistSheet extends StatelessWidget {
 
   final PaintController controller;
 
-  static const List<(SymmetryMode, String)> _symmetryModes = [
-    (SymmetryMode.none, '关'),
-    (SymmetryMode.vertical, '左右'),
-    (SymmetryMode.horizontal, '上下'),
-    (SymmetryMode.quad, '四向'),
-    (SymmetryMode.radial, '径向'),
+  static final List<(SymmetryMode, String)> _symmetryModes = [
+    (SymmetryMode.none, t('关')),
+    (SymmetryMode.vertical, t('左右')),
+    (SymmetryMode.horizontal, t('上下')),
+    (SymmetryMode.quad, t('四向')),
+    (SymmetryMode.radial, t('径向')),
   ];
 
-  static const List<(PerspectiveMode, String)> _perspectiveModes = [
-    (PerspectiveMode.none, '关'),
-    (PerspectiveMode.onePoint, '一点'),
-    (PerspectiveMode.twoPoint, '两点'),
+  static final List<(PerspectiveMode, String)> _perspectiveModes = [
+    (PerspectiveMode.none, t('关')),
+    (PerspectiveMode.onePoint, t('一点')),
+    (PerspectiveMode.twoPoint, t('两点')),
   ];
 
   @override
@@ -50,9 +51,9 @@ class _AssistSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('辅助', style: T.title),
+              Text(t('辅助'), style: T.title),
               const SizedBox(height: M.sm),
-              Text('对称', style: T.label),
+              Text(t('对称'), style: T.label),
               const SizedBox(height: M.xs),
               Wrap(
                 spacing: 6,
@@ -73,7 +74,7 @@ class _AssistSheet extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: 56,
-                      child: Text('份数', style: T.caption),
+                      child: Text(t('份数'), style: T.caption),
                     ),
                     Expanded(
                       child: Co2Slider(
@@ -97,7 +98,7 @@ class _AssistSheet extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: M.md),
-              Text('透视', style: T.label),
+              Text(t('透视'), style: T.label),
               const SizedBox(height: M.xs),
               Wrap(
                 spacing: 6,
@@ -114,7 +115,7 @@ class _AssistSheet extends StatelessWidget {
               ),
               const SizedBox(height: M.md),
               Text(
-                '透视吸附把每一笔约束成朝向最近消失点的直线；辅助线只显示，不参与导出。',
+                t('透视吸附把每一笔约束成朝向最近消失点的直线；辅助线只显示，不参与导出。'),
                 style: T.caption.copyWith(color: C.muted),
               ),
             ],

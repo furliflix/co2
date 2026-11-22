@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:co2/i18n/i18n.dart';
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -201,7 +202,7 @@ class DocumentCodec {
       layers.add(layer);
     }
 
-    if (layers.isEmpty) throw const FormatException('文档里没有图层');
+    if (layers.isEmpty) throw FormatException(t('文档里没有图层'));
 
     final effectsRaw = map['effects'] as Map<String, dynamic>?;
     final effects = effectsRaw == null
@@ -233,7 +234,7 @@ class DocumentCodec {
       ),
       layers: layers,
       activeLayerId: (map['activeLayer'] as String?) ?? layers.last.id,
-      name: (map['name'] as String?) ?? '未命名作品',
+      name: (map['name'] as String?) ?? t('未命名作品'),
       tips: tips,
       effects: effects,
     );

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:co2/i18n/i18n.dart';
 
 import 'package:co2/ui_kit.dart';
 
@@ -41,17 +42,17 @@ class _LayersSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
               child: Row(
                 children: [
-                  Text('图层', style: T.title),
+                  Text(t('图层'), style: T.title),
                   const Spacer(),
                   _HeaderAction(
                     icon: Icons.delete_outline,
-                    label: '删除当前图层',
+                    label: t('删除当前图层'),
                     enabled: active != null && controller.paintLayerCount > 1,
                     onTap: () => _confirmDelete(context),
                   ),
                   _HeaderAction(
                     icon: Icons.add,
-                    label: '新建图层',
+                    label: t('新建图层'),
                     onTap: () => controller.addLayer(),
                   ),
                 ],
@@ -64,7 +65,7 @@ class _LayersSheet extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: 60,
-                      child: Text('不透明度', style: T.caption),
+                      child: Text(t('不透明度'), style: T.caption),
                     ),
                     Expanded(
                       child: Co2Slider(
@@ -90,13 +91,13 @@ class _LayersSheet extends StatelessWidget {
                   children: [
                     Icon(Icons.contrast, size: 18, color: C.muted),
                     const SizedBox(width: 8),
-                    Text('蒙版', style: T.caption),
+                    Text(t('蒙版'), style: T.caption),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         active.mask == null
-                            ? '未添加'
-                            : (controller.maskEditing ? '编辑中' : '已添加'),
+                            ? t('未添加')
+                            : (controller.maskEditing ? t('编辑中') : t('已添加')),
                         style: T.micro.copyWith(
                           color: controller.maskEditing
                               ? C.accent
@@ -106,8 +107,8 @@ class _LayersSheet extends StatelessWidget {
                     ),
                     Co2Chip(
                       label: active.mask == null
-                          ? '添加蒙版'
-                          : (controller.maskEditing ? '结束编辑' : '编辑蒙版'),
+                          ? t('添加蒙版')
+                          : (controller.maskEditing ? t('结束编辑') : t('编辑蒙版')),
                       active: controller.maskEditing,
                       onTap: () => controller.toggleMaskEditing(active.id),
                     ),
@@ -149,19 +150,19 @@ class _LayersSheet extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('删除图层？', style: T.title),
+        title: Text(t('删除图层？'), style: T.title),
         content: Text(
-          '「${layer.name}」上的笔迹会被移除，此操作不可撤销。',
+          t('「{layer}」上的笔迹会被移除，此操作不可撤销。', {'layer': layer.name}),
           style: T.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('取消', style: T.label.copyWith(color: C.ink)),
+            child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('删除', style: T.label.copyWith(color: C.danger)),
+            child: Text(t('删除'), style: T.label.copyWith(color: C.danger)),
           ),
         ],
       ),
@@ -266,10 +267,10 @@ class _LayerRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (layer.isBackground)
-                      Text('不可绘制', style: T.micro)
+                      Text(t('不可绘制'), style: T.micro)
                     else if (layer.mask != null)
                       Text(
-                        maskEditing ? '蒙版编辑中' : '含蒙版',
+                        maskEditing ? t('蒙版编辑中') : t('含蒙版'),
                         style: T.micro.copyWith(
                           color: maskEditing ? C.accent : C.muted,
                         ),

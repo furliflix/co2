@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:co2/i18n/i18n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:co2/ui_kit.dart';
 import 'package:share_plus/share_plus.dart';
@@ -142,11 +143,11 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       await DocumentStore.write(path, bytes);
       final thumb = await _controller.thumbnailPng();
       if (thumb != null) await DocumentStore.writeThumb(path, thumb);
-      if (!silent) _toast('已保存');
+      if (!silent) _toast(t('已保存'));
       return true;
     } catch (error) {
       debugPrint('CO2 保存失败：$error');
-      _toast('保存失败：$error');
+      _toast(t('保存失败：{error}', {'error': '$error'}));
       return false;
     }
   }
@@ -225,7 +226,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
         ),
       );
     } catch (error) {
-      _toast('打开失败：$error');
+      _toast(t('打开失败：{error}', {'error': '$error'}));
     }
   }
 
@@ -260,11 +261,11 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       final tips = await importAbr(bytes);
       _controller.addTips(tips);
       _selectTip(tips.first);
-      _toast('导入了 ${tips.length} 支笔尖');
+      _toast(t('导入了 {n} 支笔尖', {'n': '${tips.length}'}));
     } on AbrException catch (error) {
       _toast(error.message);
     } catch (error) {
-      _toast('导入失败：$error');
+      _toast(t('导入失败：{error}', {'error': '$error'}));
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -280,7 +281,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => I18nBuilder(builder: _build);
+
+  Widget _build(BuildContext context) {
     final showBrushDock =
         _tool == PaintTool.brush || _tool == PaintTool.eraser;
 
@@ -301,7 +304,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
               AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) => TopBar(
-                  title: '${widget.title} · '
+                  title: '${t(_documentName)} · '
                       '${widget.canvasSize.width.round()} × '
                       '${widget.canvasSize.height.round()}',
                   canUndo: _controller.canUndo,
@@ -434,12 +437,12 @@ class _MaskBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '编辑蒙版 · $layerName',
+                  t('编辑蒙版 · {layer}', {'layer': layerName}),
                   style: T.caption.copyWith(color: C.ink),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text('画笔遮住，橡皮恢复', style: T.micro),
+                Text(t('画笔遮住，橡皮恢复'), style: T.micro),
               ],
             ),
           ),

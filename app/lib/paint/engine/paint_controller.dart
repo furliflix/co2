@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:co2/i18n/i18n.dart';
 import 'dart:convert';
 import 'dart:ui';
 
@@ -55,8 +56,8 @@ class PaintController extends ChangeNotifier {
   PaintController({required this.canvasSize, this.undoLimit = 30})
       : _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
     _layers.addAll([
-      PaintLayer(id: 'background', name: '背景', isBackground: true),
-      PaintLayer(id: _nextId(), name: '图层 1'),
+      PaintLayer(id: 'background', name: t('背景'), isBackground: true),
+      PaintLayer(id: _nextId(), name: t('图层 1')),
     ]);
     _activeId = _layers.last.id;
   }
@@ -680,7 +681,7 @@ class PaintController extends ChangeNotifier {
   PaintLayer? addLayer() {
     final layer = PaintLayer(
       id: _nextId(),
-      name: '图层 ${paintLayerCount + 1}',
+      name: t('图层 {n}', {'n': '${paintLayerCount + 1}'}),
     );
     _layers.add(layer);
     _activeId = layer.id;

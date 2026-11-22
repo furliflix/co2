@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:co2/i18n/i18n.dart';
 
 import 'package:co2/ui_kit.dart';
 
@@ -90,7 +91,7 @@ class BrushDrawer extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
           child: Row(
             children: [
-              Text('笔刷库', style: T.title),
+              Text(t('笔刷库'), style: T.title),
               const Spacer(),
               SizedBox(
                 width: M.minTouch,
@@ -110,7 +111,7 @@ class BrushDrawer extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
-              const _SectionLabel('内置'),
+              _SectionLabel(t('内置')),
               for (final type in const [
                 BrushType.pen,
                 BrushType.pencil,
@@ -128,12 +129,12 @@ class BrushDrawer extends StatelessWidget {
                   onTap: () => onTypeSelected(type),
                 ),
               const SizedBox(height: 8),
-              const _SectionLabel('导入'),
+              _SectionLabel(t('导入')),
               if (tips.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Text(
-                    '还没有导入的笔刷。支持 Photoshop 的 .abr（采样笔尖）。',
+                    t('还没有导入的笔刷。支持 Photoshop 的 .abr（采样笔尖）。'),
                     style: T.caption.copyWith(color: C.disabled),
                   ),
                 )
@@ -142,7 +143,7 @@ class BrushDrawer extends StatelessWidget {
                   _BrushRow(
                     brush: brush.copyWith(type: BrushType.custom, tip: tip),
                     name: tip.name,
-                    hint: '位图笔尖',
+                    hint: t('位图笔尖'),
                     selected:
                         brush.type == BrushType.custom && brush.tip?.id == tip.id,
                     onTap: () => onTipSelected(tip),
@@ -169,7 +170,7 @@ class BrushDrawer extends StatelessWidget {
                   Icon(Icons.file_upload_outlined, size: 18, color: C.ink),
                   const SizedBox(width: 8),
                   Text(
-                    importing ? '导入中…' : '导入 .abr',
+                    importing ? t('导入中…') : t('导入 .abr'),
                     style: T.label,
                   ),
                 ],

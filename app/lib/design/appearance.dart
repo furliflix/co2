@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:co2/i18n/i18n.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -9,9 +10,9 @@ enum AppearanceMode { system, light, dark }
 
 extension AppearanceModeLabel on AppearanceMode {
   String get label => switch (this) {
-        AppearanceMode.system => '跟随系统',
-        AppearanceMode.light => '浅色',
-        AppearanceMode.dark => '深色',
+        AppearanceMode.system => t('跟随系统'),
+        AppearanceMode.light => t('浅色'),
+        AppearanceMode.dark => t('深色'),
       };
 }
 

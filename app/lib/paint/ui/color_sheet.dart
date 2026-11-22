@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -78,7 +79,7 @@ class _ColorSheetState extends State<_ColorSheet> {
   void _submitInput(String raw) {
     final parsed = parseColorInput(raw);
     if (parsed == null) {
-      setState(() => _error = '认不出「${raw.trim()}」，试试 #RRGGBB 或 185C');
+      setState(() => _error = t('认不出「{input}」，试试 #RRGGBB 或 185C', {'input': raw.trim()}));
       return;
     }
     _apply(HSVColor.fromColor(parsed));
@@ -98,7 +99,7 @@ class _ColorSheetState extends State<_ColorSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('颜色', style: T.title),
+          Text(t('颜色'), style: T.title),
           const SizedBox(height: M.xs),
           _InputField(
             controller: _input,
@@ -141,7 +142,7 @@ class _ColorSheetState extends State<_ColorSheet> {
             ),
           ),
           const SizedBox(height: M.sm),
-          Text('潘通（sRGB 近似）', style: T.micro),
+          Text(t('潘通（sRGB 近似）'), style: T.micro),
           const SizedBox(height: 4),
           SizedBox(height: 34, child: _pantoneStrip(color)),
           const SizedBox(height: M.md),
@@ -155,7 +156,7 @@ class _ColorSheetState extends State<_ColorSheet> {
                 borderRadius: BorderRadius.circular(M.rPill),
               ),
               child: Text(
-                '完成',
+                t('完成'),
                 style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
               ),
             ),
@@ -234,7 +235,7 @@ class _InputField extends StatelessWidget {
               isDense: true,
               filled: true,
               fillColor: C.field,
-              hintText: '#RRGGBB 或潘通色号，如 185C',
+              hintText: t('#RRGGBB 或潘通色号，如 185C'),
               hintStyle: T.caption,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

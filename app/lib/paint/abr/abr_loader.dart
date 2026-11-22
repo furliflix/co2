@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:co2/i18n/i18n.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -17,7 +18,7 @@ Future<List<BrushTip>> importAbr(
 }) async {
   final parsed = AbrParser.parse(bytes);
   if (parsed.isEmpty) {
-    throw const AbrException('文件里没有可用的采样笔尖（可能全是程序化笔刷）');
+    throw AbrException(t('文件里没有可用的采样笔尖（可能全是程序化笔刷）'));
   }
 
   final tips = <BrushTip>[];
@@ -33,7 +34,7 @@ Future<List<BrushTip>> importAbr(
 
     tips.add(BrushTip(
       id: 'abr-${DateTime.now().microsecondsSinceEpoch}-$i',
-      name: source.name.isEmpty ? '笔尖 ${tips.length + 1}' : source.name,
+      name: source.name.isEmpty ? t('笔尖 {n}', {'n': '${tips.length + 1}'}) : source.name,
       image: image,
       sourceSize: width.toDouble(),
     ));

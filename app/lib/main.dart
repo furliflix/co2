@@ -5,11 +5,13 @@ import 'design/appearance.dart';
 import 'design/co2_colors.dart';
 import 'design/co2_theme.dart';
 import 'home_screen.dart';
+import 'i18n/i18n.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   Appearance.load();
+  I18n.load();
   runApp(const Co2App());
 }
 
@@ -38,9 +40,9 @@ class _Co2AppState extends State<Co2App> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<AppearanceMode>(
-      valueListenable: Appearance.mode,
-      builder: (context, _, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Appearance.mode, I18n.language]),
+      builder: (context, _) {
         final platform =
             WidgetsBinding.instance.platformDispatcher.platformBrightness;
         final dark = Appearance.isDark(platform);

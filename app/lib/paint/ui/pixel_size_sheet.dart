@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
 
 import '../../design/co2_colors.dart';
@@ -50,7 +51,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
     final w = int.tryParse(_width.text.trim());
     final h = int.tryParse(_height.text.trim());
     if (w == null || h == null || w < 8 || h < 8 || w > 2048 || h > 2048) {
-      setState(() => _error = '宽高需要在 8–2048 之间');
+      setState(() => _error = t('宽高需要在 8–2048 之间'));
       return;
     }
     Navigator.of(context).pop(Size(w.toDouble(), h.toDouble()));
@@ -68,7 +69,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('像素画分辨率', style: T.title),
+          Text(t('像素画分辨率'), style: T.title),
           const SizedBox(height: M.sm),
           Wrap(
             spacing: 6,
@@ -88,7 +89,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
             children: [
               Expanded(
                 child: _NumberField(
-                  label: '宽',
+                  label: t('宽'),
                   controller: _width,
                   onChanged: () => setState(() => _error = null),
                 ),
@@ -99,7 +100,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
               ),
               Expanded(
                 child: _NumberField(
-                  label: '高',
+                  label: t('高'),
                   controller: _height,
                   onChanged: () => setState(() => _error = null),
                 ),
@@ -116,8 +117,8 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
           const SizedBox(height: M.md),
           Text(
             square
-                ? '小画布不会自动抗锯齿，适合逐像素上色。'
-                : '非方图像素画也可以，但常见做法是方图。',
+                ? t('小画布不会自动抗锯齿，适合逐像素上色。')
+                : t('非方图像素画也可以，但常见做法是方图。'),
             style: T.caption,
           ),
           const SizedBox(height: M.md),
@@ -131,7 +132,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
                 borderRadius: BorderRadius.circular(M.rPill),
               ),
               child: Text(
-                '创建像素画布',
+                t('创建像素画布'),
                 style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
               ),
             ),

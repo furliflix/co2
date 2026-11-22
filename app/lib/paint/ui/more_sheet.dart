@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -49,13 +50,13 @@ class _MoreSheet extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
-            child: Text('更多', style: T.title),
+            child: Text(t('更多'), style: T.title),
           ),
           if (onSave != null)
             _ActionRow(
               icon: Icons.save_outlined,
-              title: '保存作品',
-              subtitle: '存成 .co2 文档，回主界面也能打开',
+              title: t('保存作品'),
+              subtitle: t('存成 .co2 文档，回主界面也能打开'),
               onTap: () {
                 Navigator.pop(context);
                 onSave!();
@@ -64,8 +65,8 @@ class _MoreSheet extends StatelessWidget {
           if (onOpen != null)
             _ActionRow(
               icon: Icons.folder_open,
-              title: '打开 .co2',
-              subtitle: '从「文件」里选一个作品继续画',
+              title: t('打开 .co2'),
+              subtitle: t('从「文件」里选一个作品继续画'),
               onTap: () {
                 Navigator.pop(context);
                 onOpen!();
@@ -74,8 +75,8 @@ class _MoreSheet extends StatelessWidget {
           if (onEffects != null)
             _ActionRow(
               icon: Icons.tune,
-              title: '滤镜与光影',
-              subtitle: '调色、模糊、方向光，非破坏性',
+              title: t('滤镜与光影'),
+              subtitle: t('调色、模糊、方向光，非破坏性'),
               onTap: () {
                 Navigator.pop(context);
                 onEffects!();
@@ -83,8 +84,8 @@ class _MoreSheet extends StatelessWidget {
             ),
           _ActionRow(
             icon: Icons.layers_clear,
-            title: '清空当前图层',
-            subtitle: '只清这一层，可以撤销',
+            title: t('清空当前图层'),
+            subtitle: t('只清这一层，可以撤销'),
             onTap: () {
               controller.clearLayer();
               Navigator.pop(context);
@@ -92,8 +93,8 @@ class _MoreSheet extends StatelessWidget {
           ),
           _ActionRow(
             icon: Icons.delete_sweep,
-            title: '清空画布',
-            subtitle: '所有图层和蒙版，不可撤销',
+            title: t('清空画布'),
+            subtitle: t('所有图层和蒙版，不可撤销'),
             danger: true,
             onTap: () => _confirmClear(context),
           ),
@@ -106,19 +107,19 @@ class _MoreSheet extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('清空画布？', style: T.title),
+        title: Text(t('清空画布？'), style: T.title),
         content: Text(
-          '所有图层的笔迹和蒙版都会被移除，且不能撤销。',
+          t('所有图层的笔迹和蒙版都会被移除，且不能撤销。'),
           style: T.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text('取消', style: T.label.copyWith(color: C.ink)),
+            child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text('清空', style: T.label.copyWith(color: C.danger)),
+            child: Text(t('清空'), style: T.label.copyWith(color: C.danger)),
           ),
         ],
       ),

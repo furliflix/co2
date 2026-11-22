@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -42,16 +43,16 @@ class _BrushSettingsSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text('笔刷设置', style: T.title),
+                  Text(t('笔刷设置'), style: T.title),
                   const Spacer(),
                   Text(brush.displayName, style: T.caption),
                 ],
               ),
               const SizedBox(height: 2),
-              Text('只影响之后的笔迹，已经画上去的不会变。', style: T.micro),
+              Text(t('只影响之后的笔迹，已经画上去的不会变。'), style: T.micro),
               const SizedBox(height: M.xs),
               _Row(
-                label: '间距',
+                label: t('间距'),
                 value: '${s.spacing.toStringAsFixed(2)}×',
                 child: Co2Slider(
                   value: s.spacing,
@@ -61,7 +62,7 @@ class _BrushSettingsSheet extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '硬度',
+                label: t('硬度'),
                 value: '${(s.hardness * 100).round()}%',
                 child: Co2Slider(
                   value: s.hardness,
@@ -69,7 +70,7 @@ class _BrushSettingsSheet extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '流量',
+                label: t('流量'),
                 value: '${(s.flow * 100).round()}%',
                 child: Co2Slider(
                   value: s.flow,
@@ -79,7 +80,7 @@ class _BrushSettingsSheet extends StatelessWidget {
                 ),
               ),
               _Row(
-                label: '收笔',
+                label: t('收笔'),
                 value: '${(s.taper * 100).round()}%',
                 child: Co2Slider(
                   value: s.taper,
@@ -88,7 +89,7 @@ class _BrushSettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: M.xs),
               Text(
-                '间距越小笔迹越连续；流量只对马克笔、水彩这类叠加型笔尖有效；收笔是起笔/收尾的变细强度。',
+                t('间距越小笔迹越连续；流量只对马克笔、水彩这类叠加型笔尖有效；收笔是起笔/收尾的变细强度。'),
                 style: T.caption,
               ),
               const SizedBox(height: M.sm),
@@ -102,7 +103,7 @@ class _BrushSettingsSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(M.rMd),
                     border: Border.all(color: C.hairline, width: 1),
                   ),
-                  child: Text('恢复 ${brush.displayName} 的默认手感', style: T.caption),
+                  child: Text(t('恢复 {brush} 的默认手感', {'brush': brush.displayName}), style: T.caption),
                 ),
               ),
             ],

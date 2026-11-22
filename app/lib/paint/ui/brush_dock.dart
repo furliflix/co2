@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -110,7 +111,7 @@ class BrushDock extends StatelessWidget {
                 const SizedBox(height: 2),
               ],
               _ParameterRow(
-                label: '大小',
+                label: t('大小'),
                 value: '${brush.size.round()} px',
                 child: Co2Slider(
                   value: brush.size,
@@ -120,7 +121,7 @@ class BrushDock extends StatelessWidget {
                 ),
               ),
               _ParameterRow(
-                label: '不透明度',
+                label: t('不透明度'),
                 value: '${(brush.opacity * 100).round()}%',
                 child: Co2Slider(
                   value: brush.opacity,
@@ -158,7 +159,7 @@ class FillDock extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _ParameterRow(
-              label: '容差',
+              label: t('容差'),
               value: '${(controller.fillTolerance * 100).round()}%',
               child: Co2Slider(
                 value: controller.fillTolerance,

@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -39,7 +40,7 @@ class ToolBar extends StatelessWidget {
         children: [
           Expanded(
             child: _ToolItem(
-              label: '画笔',
+              label: t('画笔'),
               active: tool == PaintTool.brush,
               onTap: () => onTool(PaintTool.brush),
               icon: const Icon(Icons.brush_outlined, size: 22),
@@ -47,7 +48,7 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: '橡皮',
+              label: t('橡皮'),
               active: tool == PaintTool.eraser,
               onTap: () => onTool(PaintTool.eraser),
               icon: EraserIcon(
@@ -57,7 +58,7 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: '填充',
+              label: t('填充'),
               active: tool == PaintTool.fill,
               onTap: () => onTool(PaintTool.fill),
               icon: const Icon(Icons.format_color_fill, size: 22),
@@ -65,7 +66,7 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: '吸管',
+              label: t('吸管'),
               active: tool == PaintTool.eyedropper,
               onTap: () => onTool(PaintTool.eyedropper),
               icon: const Icon(Icons.colorize, size: 22),
@@ -73,7 +74,7 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: '移动',
+              label: t('移动'),
               active: tool == PaintTool.pan,
               onTap: () => onTool(PaintTool.pan),
               icon: const Icon(Icons.pan_tool_outlined, size: 22),
@@ -81,7 +82,7 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: '颜色',
+              label: t('颜色'),
               active: false,
               onTap: onColor,
               icon: _ColorDot(color: color),
@@ -89,7 +90,7 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: '辅助',
+              label: t('辅助'),
               active: false,
               onTap: onAssist,
               icon: const Icon(Icons.straighten, size: 22),
@@ -140,10 +141,17 @@ class _ToolItem extends StatelessWidget {
                   child: icon,
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: T.micro.copyWith(
-                    color: active ? C.accent : C.muted,
+                // 七等分很窄，西语/英语长词（Dropper、Guides）放不下：
+                // 保持单行，超宽时等比缩一点，不换行也不截断。
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: T.micro.copyWith(
+                      color: active ? C.accent : C.muted,
+                    ),
                   ),
                 ),
               ],

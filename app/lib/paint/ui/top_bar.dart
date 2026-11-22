@@ -1,4 +1,5 @@
 import 'package:co2/ui_kit.dart';
+import 'package:co2/i18n/i18n.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -44,7 +45,7 @@ class TopBar extends StatelessWidget {
         children: [
           const SizedBox(width: 4),
           if (onBack != null)
-            _BarAction(icon: Icons.arrow_back, label: '返回', onTap: onBack)
+            _BarAction(icon: Icons.arrow_back, label: t('返回'), onTap: onBack)
           else
             const SizedBox(width: M.minTouch),
           const SizedBox(width: 2),
@@ -58,27 +59,27 @@ class TopBar extends StatelessWidget {
           ),
           _BarAction(
             icon: Icons.undo,
-            label: '撤销',
+            label: t('撤销'),
             onTap: canUndo ? onUndo : null,
           ),
           _BarAction(
             icon: Icons.redo,
-            label: '重做',
+            label: t('重做'),
             onTap: canRedo ? onRedo : null,
           ),
           _BarAction(
             icon: Icons.layers_outlined,
-            label: '图层',
+            label: t('图层'),
             onTap: onLayers,
           ),
           _BarAction(
             icon: Icons.share_outlined,
-            label: '导出',
+            label: t('导出'),
             onTap: onExport,
           ),
           _BarAction(
             icon: Icons.more_vert,
-            label: '更多',
+            label: t('更多'),
             onTap: onMore,
           ),
           const SizedBox(width: 2),

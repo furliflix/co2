@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:co2/i18n/i18n.dart';
 import 'dart:ui';
 
 enum LightShape { linear, radial }
@@ -7,10 +8,10 @@ enum LightBlend { normal, multiply, screen, softLight }
 
 extension LightBlendInfo on LightBlend {
   String get label => switch (this) {
-        LightBlend.normal => '正常',
-        LightBlend.multiply => '正片叠底',
-        LightBlend.screen => '滤色',
-        LightBlend.softLight => '柔光',
+        LightBlend.normal => t('正常'),
+        LightBlend.multiply => t('正片叠底'),
+        LightBlend.screen => t('滤色'),
+        LightBlend.softLight => t('柔光'),
       };
 
   BlendMode get blendMode => switch (this) {
