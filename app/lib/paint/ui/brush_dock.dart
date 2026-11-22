@@ -6,7 +6,9 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/brush.dart';
+import '../model/fill_mode.dart';
 import 'brush_preview.dart';
+import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
 
@@ -158,14 +160,27 @@ class FillDock extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _ParameterRow(
-              label: t('容差'),
-              value: '${(controller.fillTolerance * 100).round()}%',
-              child: Co2Slider(
-                value: controller.fillTolerance,
-                onChanged: controller.setFillTolerance,
-              ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final mode in FillMode.values)
+                  Co2Chip(
+                    label: mode.label,
+                    active: controller.fillMode == mode,
+                    onTap: () => controller.setFillMode(mode),
+                  ),
+              ],
             ),
+            if (!controller.fillMode.isGradient)
+              _ParameterRow(
+                label: t('容差'),
+                value: '${(controller.fillTolerance * 100).round()}%',
+                child: Co2Slider(
+                  value: controller.fillTolerance,
+                  onChanged: controller.setFillTolerance,
+                ),
+              ),
           ],
         ),
       ),

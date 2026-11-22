@@ -52,8 +52,21 @@ void main() {
         greaterThan(200));
   });
 
+  testWidgets('手绘多边形选区同样裁切笔迹', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.setSelectionPoints(const [
+      Offset(8, 8),
+      Offset(56, 8),
+      Offset(32, 56),
+    ]);
+    controller.applyStroke(_line(const Offset(4, 40), const Offset(60, 40), size: 8));
+    expect(await tester.runAsync(() => _alpha(controller, 32, 40)),
+        greaterThan(100));
+    expect(await tester.runAsync(() => _alpha(controller, 6, 40)), 0);
+  });
+
   test('反选包含区域取反', () {
-    const region = SelectionRegion(Rect.fromLTWH(0, 0, 10, 10));
+    final region = SelectionRegion(const Rect.fromLTWH(0, 0, 10, 10));
     final inverted =
         SelectionRegion(region.rect, inverted: true);
     expect(region.contains(const Offset(5, 5)), isTrue);

@@ -86,6 +86,17 @@ class DocumentCodec {
               'type': 'eraseRegion',
               'region': op.region.toJson(),
             });
+          case GradientOp():
+            ops.add({
+              'type': 'gradient',
+              'sx': op.start.dx,
+              'sy': op.start.dy,
+              'ex': op.end.dx,
+              'ey': op.end.dy,
+              'color': op.color.toARGB32(),
+              'radial': op.radial,
+              if (op.clip != null) 'clip': op.clip!.toJson(),
+            });
           case ImageOp():
             ops.add({'type': 'image', 'asset': await addImage(op.image)});
         }
@@ -197,6 +208,24 @@ class DocumentCodec {
       for (final opRaw in (raw['ops'] as List).cast<Map<String, dynamic>>()) {
         if (opRaw['type'] == 'image') {
           layer.addOp(ImageOp(await image(opRaw['asset'] as String)));
+          continue;
+        }
+        if (opRaw['type'] == 'gradient') {
+          layer.addOp(GradientOp(
+            start: Offset(
+              (opRaw['sx'] as num).toDouble(),
+              (opRaw['sy'] as num).toDouble(),
+            ),
+            end: Offset(
+              (opRaw['ex'] as num).toDouble(),
+              (opRaw['ey'] as num).toDouble(),
+            ),
+            color: Color((opRaw['color'] as num).toInt()),
+            radial: opRaw['radial'] as bool? ?? false,
+            clip: SelectionRegion.fromJson(
+              (opRaw['clip'] as Map?)?.cast<String, dynamic>(),
+            ),
+          ));
           continue;
         }
         if (opRaw['type'] == 'eraseRegion') {

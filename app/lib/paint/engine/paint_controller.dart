@@ -15,6 +15,7 @@ import '../model/document_effects.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
 import '../model/layer_filters.dart';
+import '../model/fill_mode.dart';
 import '../model/layer_op.dart';
 import '../model/liquify.dart';
 import '../model/perspective.dart';
@@ -179,6 +180,36 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  FillMode _fillMode = FillMode.solid;
+  FillMode get fillMode => _fillMode;
+
+  void setFillMode(FillMode mode) {
+    _fillMode = mode;
+    _bump();
+  }
+
+  /// 从 [start] 到 [end] 的渐变（径向时 [end] 只用来算半径）。
+  void addGradient(Offset start, Offset end) {
+    final layer = activeLayer;
+    if (layer == null || !layer.canDraw || !layer.visible) return;
+    if ((end - start).distance < 2) return;
+    _clearRedo();
+    final op = GradientOp(
+      start: start,
+      end: end,
+      color: _brush.color,
+      radial: _fillMode == FillMode.radial,
+      clip: _selection,
+    );
+    layer.addOp(op);
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.detachOp(op),
+      redo: () => layer.addOp(op),
+    ));
+    _bump();
+  }
+
   void setFillTolerance(double value) {
     _fillTolerance = value.clamp(0.0, 1.0);
     _bump();
@@ -195,6 +226,15 @@ class PaintController extends ChangeNotifier {
   SelectionRegion? _selection;
 
   SelectionRegion? get selection => _selection;
+
+  void setSelectionPoints(List<Offset> points) {
+    if (points.length < 3) {
+      _selection = null;
+    } else {
+      _selection = SelectionRegion.points(points, inverted: _selection?.inverted ?? false);
+    }
+    _bump();
+  }
 
   void setSelection(Rect rect) {
     final normalized = Rect.fromLTRB(
@@ -282,20 +322,21 @@ class PaintController extends ChangeNotifier {
       'curve': curve.name,
     });
 
-    final region = _selection;
-    if (region != null) {
-      for (var y = 0; y < height; y++) {
-        for (var x = 0; x < width; x++) {
-          if (!region.contains(Offset(x + 0.5, y + 0.5))) {
-            bytes[(y * width + x) * 4 + 3] = 0;
-          }
-        }
-      }
-    }
-
     final completer = Completer<Image>();
     decodeImageFromPixels(bytes, width, height, PixelFormat.rgba8888, completer.complete);
-    final image = await completer.future;
+    var image = await completer.future;
+    final region = _selection;
+    if (region != null) {
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.clipPath(region.toPath(canvasSize), doAntiAlias: true);
+      canvas.drawImage(image, Offset.zero, Paint());
+      final picture = recorder.endRecording();
+      final clipped = picture.toImageSync(width, height);
+      picture.dispose();
+      image.dispose();
+      image = clipped;
+    }
     layer.replaceOps([ImageOp(image)]);
     _clearRedo();
     _push(_HistoryEntry(

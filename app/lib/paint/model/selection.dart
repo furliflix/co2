@@ -1,19 +1,69 @@
 import 'dart:ui';
 
-/// 矩形选区。inverted = 反选（文档去掉矩形）。
+/// 选区：用户手绘的闭合多边形。
+///
+/// 保留点集而不是 Path，便于序列化和逐点判定；矩形只是四点多边形。
 class SelectionRegion {
-  const SelectionRegion(this.rect, {this.inverted = false});
+  SelectionRegion(Rect rect, {this.inverted = false})
+      : points = [
+          rect.topLeft,
+          rect.topRight,
+          rect.bottomRight,
+          rect.bottomLeft,
+        ],
+        _exactRect = rect;
 
-  final Rect rect;
+  SelectionRegion.points(List<Offset> points, {this.inverted = false})
+      : points = List<Offset>.unmodifiable(points),
+        _exactRect = null;
+
+  final List<Offset> points;
   final bool inverted;
+  final Rect? _exactRect;
 
-  bool get isActive => rect.width > 0.5 && rect.height > 0.5;
+  bool get isActive {
+    if (points.length < 3) return false;
+    final r = rect;
+    return r.width > 1 && r.height > 1;
+  }
 
-  bool contains(Offset point) =>
-      inverted ? !rect.contains(point) : rect.contains(point);
+  Rect get rect {
+    final exact = _exactRect;
+    if (exact != null) return exact;
+    var left = points.first.dx;
+    var top = points.first.dy;
+    var right = left;
+    var bottom = top;
+    for (final p in points) {
+      if (p.dx < left) left = p.dx;
+      if (p.dy < top) top = p.dy;
+      if (p.dx > right) right = p.dx;
+      if (p.dy > bottom) bottom = p.dy;
+    }
+    return Rect.fromLTRB(left, top, right, bottom);
+  }
+
+  bool contains(Offset point) {
+    final exact = _exactRect;
+    final inside = exact != null ? exact.contains(point) : _inside(point);
+    return inverted ? !inside : inside;
+  }
+
+  bool _inside(Offset p) {
+    var inside = false;
+    for (var i = 0, j = points.length - 1; i < points.length; j = i++) {
+      final a = points[i];
+      final b = points[j];
+      if ((a.dy > p.dy) != (b.dy > p.dy) &&
+          p.dx < (b.dx - a.dx) * (p.dy - a.dy) / (b.dy - a.dy) + a.dx) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
 
   Path toPath(Size document) {
-    final path = Path()..addRect(rect);
+    final path = Path()..addPolygon(points, true);
     if (inverted) {
       path
         ..fillType = PathFillType.evenOdd
@@ -23,22 +73,24 @@ class SelectionRegion {
   }
 
   Map<String, Object?> toJson() => {
-        'l': rect.left,
-        't': rect.top,
-        'r': rect.right,
-        'b': rect.bottom,
+        'p': [
+          for (final point in points) ...[
+            point.dx,
+            point.dy,
+          ],
+        ],
         if (inverted) 'inverted': true,
       };
 
   static SelectionRegion? fromJson(Map<String, dynamic>? raw) {
     if (raw == null) return null;
-    final region = SelectionRegion(
-      Rect.fromLTRB(
-        (raw['l'] as num).toDouble(),
-        (raw['t'] as num).toDouble(),
-        (raw['r'] as num).toDouble(),
-        (raw['b'] as num).toDouble(),
-      ),
+    final flat = (raw['p'] as List?)?.cast<num>() ?? const <num>[];
+    final points = <Offset>[];
+    for (var i = 0; i + 1 < flat.length; i += 2) {
+      points.add(Offset(flat[i].toDouble(), flat[i + 1].toDouble()));
+    }
+    final region = SelectionRegion.points(
+      points,
       inverted: raw['inverted'] as bool? ?? false,
     );
     return region.isActive ? region : null;

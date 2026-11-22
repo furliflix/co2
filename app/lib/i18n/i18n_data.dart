@@ -82,6 +82,8 @@ const Map<String, Map<String, String>> translations = {
   '叶形笔画、两端尖': {'en': 'Leaf-shaped, pointed at both ends', 'ja': '葉形で両端が尖る', 'ko': '잎 모양, 양끝이 뾰족', 'es': 'Forma de hoja, puntas afiladas'},
   '堆叠颜料、有厚度感': {'en': 'Layered paint with a sense of thickness', 'ja': '絵具を重ねた厚みのある質感', 'ko': '물감을 쌓은 두께감', 'es': 'Pintura superpuesta con volumen'},
   '矩形选区': {'en': 'Rectangle', 'ja': '矩形選択', 'ko': '사각형 선택', 'es': 'Rectángulo'},
+  '手绘选区': {'en': 'Lasso', 'ja': 'フリーハンド選択', 'ko': '올가미', 'es': 'Lazo'},
+  '单色': {'en': 'Solid', 'ja': '単色', 'ko': '단색', 'es': 'Sólido'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

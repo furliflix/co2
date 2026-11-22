@@ -26,10 +26,10 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('矩形选区'), findsOneWidget);
-    await tester.tap(find.text('矩形选区'));
+    expect(find.text('手绘选区'), findsOneWidget);
+    await tester.tap(find.text('手绘选区'));
     await tester.pumpAndSettle();
     expect(called, isTrue);
-    expect(find.text('矩形选区'), findsNothing);
+    expect(find.text('手绘选区'), findsNothing);
   });
 }

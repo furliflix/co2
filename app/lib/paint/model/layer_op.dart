@@ -67,6 +67,41 @@ class EraseRegionOp extends LayerOp {
   }
 }
 
+/// 线性 / 径向渐变，从当前笔色到透明。进历史，可撤销。
+class GradientOp extends LayerOp {
+  const GradientOp({
+    required this.start,
+    required this.end,
+    required this.color,
+    required this.radial,
+    this.clip,
+  });
+
+  final Offset start;
+  final Offset end;
+  final Color color;
+  final bool radial;
+  final SelectionRegion? clip;
+
+  @override
+  void paint(Canvas canvas, Size documentSize) {
+    final rect = Offset.zero & documentSize;
+    final radius = (end - start).distance;
+    if (radius < 0.5) return;
+    final Shader shader = radial
+        ? Gradient.radial(start, radius, [color, color.withValues(alpha: 0)])
+        : Gradient.linear(start, end, [color, color.withValues(alpha: 0)]);
+    final paint = Paint()..shader = shader;
+    final region = clip;
+    if (region != null) {
+      canvas.save();
+      canvas.clipPath(region.toPath(documentSize), doAntiAlias: true);
+    }
+    canvas.drawRect(rect, paint);
+    if (region != null) canvas.restore();
+  }
+}
+
 class ImageOp extends LayerOp {
   const ImageOp(this.image);
 

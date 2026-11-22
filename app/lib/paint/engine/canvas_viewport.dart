@@ -16,6 +16,24 @@ class CanvasViewport extends ChangeNotifier {
   Stroke? live;
   String? liveLayerId;
 
+  Offset? gradientStart;
+  Offset? gradientEnd;
+  bool gradientRadial = false;
+
+  void showGradient(Offset start, Offset end, {required bool radial}) {
+    gradientStart = start;
+    gradientEnd = end;
+    gradientRadial = radial;
+    notify();
+  }
+
+  void clearGradient() {
+    if (gradientStart == null) return;
+    gradientStart = null;
+    gradientEnd = null;
+    notify();
+  }
+
   bool _fitted = false;
   bool get fitted => _fitted;
 

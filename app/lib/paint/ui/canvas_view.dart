@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, ImageShader;
+import 'dart:ui' as ui show Gradient, Shader;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -8,6 +9,7 @@ import '../../design/co2_colors.dart';
 import '../engine/paint_controller.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/brush.dart';
+import '../model/fill_mode.dart';
 import '../model/paint_tool.dart';
 import 'dart:typed_data';
 
@@ -60,7 +62,9 @@ class _CanvasViewState extends State<CanvasView> {
   int? _panPointer;
   int? _liquifyPointer;
   int? _selectPointer;
-  Offset? _selectStart;
+  final List<Offset> _selectPoints = [];
+  int? _gradientPointer;
+  Offset? _gradientStart;
   Offset _lastPan = Offset.zero;
   Offset? _strokeStart;
   Offset? _snapDir;
@@ -179,8 +183,20 @@ class _CanvasViewState extends State<CanvasView> {
             _pointers[event.pointer]!.pressure,
           );
         case PaintTool.fill:
-          _fillPointer = event.pointer;
-          _pendingFill = event.localPosition;
+          if (widget.controller.fillMode != FillMode.solid) {
+            _gradientPointer = event.pointer;
+            final start =
+                widget.viewport.toDocument(event.localPosition);
+            _gradientStart = start;
+            widget.viewport.showGradient(
+              start,
+              start,
+              radial: widget.controller.fillMode == FillMode.radial,
+            );
+          } else {
+            _fillPointer = event.pointer;
+            _pendingFill = event.localPosition;
+          }
         case PaintTool.eyedropper:
           _pickPointer = event.pointer;
           _lastPick = event.localPosition;
@@ -190,8 +206,9 @@ class _CanvasViewState extends State<CanvasView> {
           _lastPan = event.localPosition;
         case PaintTool.select:
           _selectPointer = event.pointer;
-          _selectStart =
-              widget.viewport.toDocument(event.localPosition);
+          _selectPoints
+            ..clear()
+            ..add(widget.viewport.toDocument(event.localPosition));
       }
     }
   }
@@ -208,7 +225,10 @@ class _CanvasViewState extends State<CanvasView> {
   void _cancelToolAction() {
     _discardStroke();
     _selectPointer = null;
-    _selectStart = null;
+    _selectPoints.clear();
+    _gradientPointer = null;
+    _gradientStart = null;
+    widget.viewport.clearGradient();
     if (_liquifyPointer != null) {
       _liquifyPointer = null;
       widget.controller.cancelLiquify();
@@ -230,10 +250,22 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
     if (_selectPointer == event.pointer) {
-      final start = _selectStart;
+      final point = widget.viewport.toDocument(event.localPosition);
+      if (_selectPoints.isEmpty ||
+          (point - _selectPoints.last).distance > 2 / widget.viewport.scale) {
+        _selectPoints.add(point);
+        widget.controller.setSelectionPoints(List.of(_selectPoints));
+      }
+      return;
+    }
+    if (_gradientPointer == event.pointer) {
+      final start = _gradientStart;
       if (start != null) {
-        final current = widget.viewport.toDocument(event.localPosition);
-        widget.controller.setSelection(Rect.fromPoints(start, current));
+        widget.viewport.showGradient(
+          start,
+          widget.viewport.toDocument(event.localPosition),
+          radial: widget.controller.fillMode == FillMode.radial,
+        );
       }
       return;
     }
@@ -282,15 +314,26 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
 
+    if (_gradientPointer == event.pointer) {
+      final start = _gradientStart;
+      _gradientPointer = null;
+      _gradientStart = null;
+      widget.viewport.clearGradient();
+      if (start != null) {
+        widget.controller.addGradient(
+          start,
+          widget.viewport.toDocument(event.localPosition),
+        );
+      }
+    }
     if (_selectPointer == event.pointer) {
       _selectPointer = null;
-      final start = _selectStart;
-      _selectStart = null;
       final region = widget.controller.selection;
-      if (start == null || region == null ||
+      if (_selectPoints.length < 3 || region == null ||
           (region.rect.width < 4 && region.rect.height < 4)) {
         widget.controller.clearSelection();
       }
+      _selectPoints.clear();
     }
     if (_liquifyPointer == event.pointer) {
       _liquifyPointer = null;
@@ -306,10 +349,22 @@ class _CanvasViewState extends State<CanvasView> {
       if (target != null) _fill(target);
     }
     if (_selectPointer == event.pointer) {
-      final start = _selectStart;
+      final point = widget.viewport.toDocument(event.localPosition);
+      if (_selectPoints.isEmpty ||
+          (point - _selectPoints.last).distance > 2 / widget.viewport.scale) {
+        _selectPoints.add(point);
+        widget.controller.setSelectionPoints(List.of(_selectPoints));
+      }
+      return;
+    }
+    if (_gradientPointer == event.pointer) {
+      final start = _gradientStart;
       if (start != null) {
-        final current = widget.viewport.toDocument(event.localPosition);
-        widget.controller.setSelection(Rect.fromPoints(start, current));
+        widget.viewport.showGradient(
+          start,
+          widget.viewport.toDocument(event.localPosition),
+          radial: widget.controller.fillMode == FillMode.radial,
+        );
       }
       return;
     }
@@ -655,6 +710,33 @@ class _DocumentPainter extends CustomPainter {
       );
     }
 
+    final gradientStart = viewport.gradientStart;
+    final gradientEnd = viewport.gradientEnd;
+    if (gradientStart != null && gradientEnd != null) {
+      final radius = (gradientEnd - gradientStart).distance;
+      if (radius > 0.5) {
+        final color = controller.brush.color;
+        final ui.Shader shader = viewport.gradientRadial
+            ? ui.Gradient.radial(
+                gradientStart,
+                radius,
+                [color, color.withValues(alpha: 0)],
+              )
+            : ui.Gradient.linear(
+                gradientStart,
+                gradientEnd,
+                [color, color.withValues(alpha: 0)],
+              );
+        final selection = controller.selection;
+        if (selection != null) {
+          canvas.save();
+          canvas.clipPath(selection.toPath(document), doAntiAlias: true);
+        }
+        canvas.drawRect(documentRect, Paint()..shader = shader);
+        if (selection != null) canvas.restore();
+      }
+    }
+
     final selection = controller.selection;
     if (selection != null) {
       _paintSelection(canvas, selection, documentRect);
@@ -666,22 +748,34 @@ class _DocumentPainter extends CustomPainter {
 
   /// 选区边框：白底 + 强调色，深浅背景下都能看见。
   void _paintSelection(Canvas canvas, SelectionRegion region, Rect documentRect) {
-    final width = 1.5 / viewport.scale;
-    final rect = region.rect;
-    final outer = region.inverted ? documentRect : null;
+    final width = 1.4 / viewport.scale;
+    final dash = 7 / viewport.scale;
+    final gap = 5 / viewport.scale;
+    final path = region.toPath(documentRect.size);
     final under = Paint()
       ..color = const Color(0xE6FFFFFF)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = width * 2.4;
+      ..strokeWidth = width * 2.2;
     final line = Paint()
       ..color = C.accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
-    canvas.drawRect(rect, under);
-    canvas.drawRect(rect, line);
-    if (outer != null) {
-      canvas.drawRect(outer, under);
-      canvas.drawRect(outer, line);
+    _dashed(canvas, path, under, dash, gap);
+    _dashed(canvas, path, line, dash, gap);
+    if (region.inverted) {
+      _dashed(canvas, Path()..addRect(documentRect), under, dash, gap);
+      _dashed(canvas, Path()..addRect(documentRect), line, dash, gap);
+    }
+  }
+
+  void _dashed(Canvas canvas, Path path, Paint paint, double dash, double gap) {
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = math.min(distance + dash, metric.length);
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance = end + gap;
+      }
     }
   }
 

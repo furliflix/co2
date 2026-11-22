@@ -144,7 +144,7 @@ class _AssistSheet extends StatelessWidget {
                         Icon(Icons.crop_free, size: 20, color: C.accent),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(t('矩形选区'), style: T.label),
+                          child: Text(t('手绘选区'), style: T.label),
                         ),
                         Icon(Icons.chevron_right, size: 18, color: C.muted),
                       ],
