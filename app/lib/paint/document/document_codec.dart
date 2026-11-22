@@ -10,6 +10,7 @@ import '../model/brush.dart';
 import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/layer.dart';
+import '../model/layer_group.dart';
 import '../model/layer_op.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
@@ -23,6 +24,7 @@ class DecodedDocument {
     required this.activeLayerId,
     required this.name,
     required this.tips,
+    this.groups = const [],
     this.effects = DocumentEffects.none,
   });
 
@@ -31,6 +33,7 @@ class DecodedDocument {
   final String activeLayerId;
   final String name;
   final List<BrushTip> tips;
+  final List<LayerGroup> groups;
   final DocumentEffects effects;
 }
 
@@ -111,6 +114,7 @@ class DocumentCodec {
         'alphaLock': layer.alphaLock,
         'multiply': layer.multiply,
         'z': layer.z,
+        if (layer.groupId != null) 'group': layer.groupId,
         'mask': layer.mask == null ? null : await addImage(layer.mask!),
         'ops': ops,
       });
@@ -156,6 +160,16 @@ class DocumentCodec {
       'activeLayer': controller.activeLayer?.id,
       'layers': layers,
       'tips': tips,
+      'groups': [
+        for (final group in controller.groups)
+          {
+            'id': group.id,
+            'name': group.name,
+            'visible': group.visible,
+            'opacity': group.opacity,
+            'collapsed': group.collapsed,
+          },
+      ],
     };
 
     archive.addFile(
@@ -206,7 +220,8 @@ class DocumentCodec {
       )
         ..alphaLock = raw['alphaLock'] as bool? ?? false
         ..multiply = raw['multiply'] as bool? ?? false
-        ..z = (raw['z'] as num?)?.toDouble() ?? 0;
+        ..z = (raw['z'] as num?)?.toDouble() ?? 0
+        ..groupId = raw['group'] as String?;
 
       final maskAsset = raw['mask'] as String?;
       if (maskAsset != null) layer.mask = await image(maskAsset);
@@ -264,6 +279,16 @@ class DocumentCodec {
       layers.add(layer);
     }
 
+    final groups = <LayerGroup>[];
+    for (final raw in (map['groups'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+      groups.add(LayerGroup(
+        id: raw['id'] as String,
+        name: raw['name'] as String,
+        visible: raw['visible'] as bool? ?? true,
+        opacity: (raw['opacity'] as num?)?.toDouble() ?? 1,
+        collapsed: raw['collapsed'] as bool? ?? false,
+      ));
+    }
     if (layers.isEmpty) throw FormatException(t('文档里没有图层'));
 
     final effectsRaw = map['effects'] as Map<String, dynamic>?;
@@ -308,6 +333,7 @@ class DocumentCodec {
       activeLayerId: (map['activeLayer'] as String?) ?? layers.last.id,
       name: (map['name'] as String?) ?? t('未命名作品'),
       tips: tips,
+      groups: groups,
       effects: effects,
     );
   }

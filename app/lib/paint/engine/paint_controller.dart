@@ -15,6 +15,7 @@ import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
+import '../model/layer_group.dart';
 import '../model/layer_filters.dart';
 import '../model/fill_mode.dart';
 import '../model/layer_op.dart';
@@ -53,6 +54,7 @@ class PaintController extends ChangeNotifier {
         canvasSize = document.canvasSize,
         _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
     _layers.addAll(document.layers);
+    _groups.addAll(document.groups);
     _tips.addAll(document.tips);
     _activeId = document.activeLayerId;
     _effects = document.effects;
@@ -76,6 +78,50 @@ class PaintController extends ChangeNotifier {
   final int undoLimit;
 
   final List<PaintLayer> _layers = [];
+  final List<LayerGroup> _groups = [];
+
+  List<LayerGroup> get groups => List.unmodifiable(_groups);
+
+  LayerGroup? groupById(String? id) {
+    if (id == null) return null;
+    for (final group in _groups) {
+      if (group.id == id) return group;
+    }
+    return null;
+  }
+
+  void addGroup() {
+    final layer = activeLayer;
+    if (layer == null || layer.isBackground) return;
+    final group = LayerGroup(
+      id: 'g${DateTime.now().microsecondsSinceEpoch}',
+      name: t('组 {n}', {'n': '${_groups.length + 1}'}),
+    );
+    _groups.add(group);
+    layer.groupId = group.id;
+    _bump();
+  }
+
+  void setGroupVisible(String id, bool value) {
+    final group = groupById(id);
+    if (group == null) return;
+    group.visible = value;
+    _bump();
+  }
+
+  void toggleGroupCollapsed(String id) {
+    final group = groupById(id);
+    if (group == null) return;
+    group.collapsed = !group.collapsed;
+    _bump();
+  }
+
+  void setGroupOpacity(String id, double value) {
+    final group = groupById(id);
+    if (group == null) return;
+    group.opacity = value.clamp(0.0, 1.0);
+    _bump();
+  }
   final List<_HistoryEntry> _undo = [];
   final List<_HistoryEntry> _redo = [];
   final List<BrushTip> _tips = [];
@@ -1241,6 +1287,7 @@ class PaintController extends ChangeNotifier {
     final layer = PaintLayer(
       id: _nextId(),
       name: t('图层 {n}', {'n': '${paintLayerCount + 1}'}),
+      groupId: activeLayer?.groupId,
     );
     _layers.add(layer);
     _activeId = layer.id;

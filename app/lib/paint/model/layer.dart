@@ -14,6 +14,7 @@ class PaintLayer {
     this.visible = true,
     this.opacity = 1.0,
     this.isBackground = false,
+    this.groupId,
   });
 
   final String id;
@@ -30,6 +31,9 @@ class PaintLayer {
 
   /// -1..1 深度。只在倾斜预览里产生视差，导出仍按正视图。
   double z = 0;
+
+  /// 所属组；null 表示在根层级。
+  String? groupId;
 
   final List<LayerOp> ops = [];
 

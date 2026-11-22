@@ -653,6 +653,9 @@ class _DocumentPainter extends CustomPainter {
     void paintLayers(Canvas target) {
       for (final layer in controller.layers) {
         if (!layer.visible || layer.isBackground) continue;
+        final group = controller.groupById(layer.groupId);
+        if (group != null && !group.visible) continue;
+        final layerOpacity = layer.opacity * (group?.opacity ?? 1);
 
         if (layer.isEmpty) continue;
         // 2D 视口剔除：完全在屏幕外的图层不重放操作。
@@ -666,7 +669,7 @@ class _DocumentPainter extends CustomPainter {
             ? controller.liquifyPreview
             : null;
         final needsGroup = mask != null ||
-            layer.opacity < 0.999 ||
+            layerOpacity < 0.999 ||
             liveHere ||
             preview != null ||
             layer.multiply;
@@ -692,7 +695,7 @@ class _DocumentPainter extends CustomPainter {
         target.saveLayer(
           documentRect,
           Paint()
-            ..color = Color.fromRGBO(0, 0, 0, layer.opacity)
+            ..color = Color.fromRGBO(0, 0, 0, layerOpacity)
             ..blendMode =
                 layer.multiply ? BlendMode.multiply : BlendMode.srcOver,
         );

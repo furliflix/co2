@@ -8,6 +8,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/layer.dart';
+import '../model/layer_group.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'pill_switch.dart';
@@ -56,6 +57,17 @@ class _LayersSheetState extends State<_LayersSheet> {
             .where((layer) =>
                 query.isEmpty || layer.name.toLowerCase().contains(query))
             .toList();
+        final items = <Object>[];
+        final shownGroups = <String>{};
+        for (final layer in layers) {
+          final groupId = layer.groupId;
+          if (groupId != null && controller.groupById(groupId) != null) {
+            final group = controller.groupById(groupId)!;
+            if (shownGroups.add(groupId)) items.add(group);
+            if (group.collapsed) continue;
+          }
+          items.add(layer);
+        }
         return Column(
           children: [
             Padding(
@@ -69,6 +81,11 @@ class _LayersSheetState extends State<_LayersSheet> {
                     label: t('删除当前图层'),
                     enabled: active != null && controller.paintLayerCount > 1,
                     onTap: () => _confirmDelete(context),
+                  ),
+                  _HeaderAction(
+                    icon: Icons.create_new_folder_outlined,
+                    label: t('新建组'),
+                    onTap: () => controller.addGroup(),
                   ),
                   _HeaderAction(
                     icon: Icons.add,
@@ -221,10 +238,29 @@ class _LayersSheetState extends State<_LayersSheet> {
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                itemCount: layers.length,
+                itemCount: items.length,
                 itemBuilder: (context, index) {
-                  final layer = layers[index];
-                  return _LayerRow(
+                  final item = items[index];
+                  if (item is LayerGroup) {
+                    final members = controller.layers
+                        .where((l) => l.groupId == item.id)
+                        .length;
+                    return _GroupRow(
+                      group: item,
+                      members: members,
+                      onToggleVisible: () =>
+                          controller.setGroupVisible(item.id, !item.visible),
+                      onToggleCollapse: () =>
+                          controller.toggleGroupCollapsed(item.id),
+                      onOpacity: (v) =>
+                          controller.setGroupOpacity(item.id, v),
+                    );
+                  }
+                  final layer = item as PaintLayer;
+                  final indent = layer.groupId == null ? 0.0 : 14.0;
+                  return Padding(
+                    padding: EdgeInsets.only(left: indent),
+                    child: _LayerRow(
                     layer: layer,
                     documentSize: controller.canvasSize,
                     maskEditing: controller.maskLayerId == layer.id,
@@ -235,6 +271,7 @@ class _LayersSheetState extends State<_LayersSheet> {
                     onToggleVisibility: layer.isBackground
                         ? null
                         : () => controller.toggleVisibility(layer.id),
+                  ),
                   );
                 },
               ),
@@ -306,6 +343,74 @@ class _HeaderAction extends StatelessWidget {
               color: enabled ? C.ink : C.disabled,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupRow extends StatelessWidget {
+  const _GroupRow({
+    required this.group,
+    required this.members,
+    required this.onToggleVisible,
+    required this.onToggleCollapse,
+    required this.onOpacity,
+  });
+
+  final LayerGroup group;
+  final int members;
+  final VoidCallback onToggleVisible;
+  final VoidCallback onToggleCollapse;
+  final ValueChanged<double> onOpacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
+        decoration: BoxDecoration(
+          color: C.raised,
+          borderRadius: BorderRadius.circular(M.rMd),
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              icon: Icon(
+                group.collapsed ? Icons.chevron_right : Icons.expand_more,
+                size: 18,
+                color: C.muted,
+              ),
+              onPressed: onToggleCollapse,
+            ),
+            Icon(Icons.folder_outlined, size: 18, color: C.accent),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${group.name} · $members',
+                style: T.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 90,
+              child: Co2Slider(
+                value: group.opacity,
+                onChanged: onOpacity,
+                height: 28,
+              ),
+            ),
+            IconButton(
+              icon: Icon(
+                group.visible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                size: 18,
+                color: group.visible ? C.muted : C.disabled,
+              ),
+              onPressed: onToggleVisible,
+            ),
+          ],
         ),
       ),
     );
