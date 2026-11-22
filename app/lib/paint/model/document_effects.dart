@@ -42,6 +42,7 @@ class DocumentEffects {
     this.lightIntensity = 0.4,
     this.temperature = 0,
     this.lightBlend = LightBlend.softLight,
+    this.lightBands = 0,
   });
 
   static const DocumentEffects none = DocumentEffects();
@@ -80,6 +81,9 @@ class DocumentEffects {
 
   final LightBlend lightBlend;
 
+  /// 0 = 平滑光；2–4 = 硬分色阶（三渲二的观感）。
+  final int lightBands;
+
   bool get hasFilter =>
       brightness != 0 ||
       contrast != 0 ||
@@ -113,6 +117,7 @@ class DocumentEffects {
     double? lightIntensity,
     double? temperature,
     LightBlend? lightBlend,
+    int? lightBands,
   }) {
     return DocumentEffects(
       brightness: brightness ?? this.brightness,
@@ -129,6 +134,7 @@ class DocumentEffects {
       lightIntensity: lightIntensity ?? this.lightIntensity,
       temperature: temperature ?? this.temperature,
       lightBlend: lightBlend ?? this.lightBlend,
+      lightBands: lightBands ?? this.lightBands,
     );
   }
 
@@ -158,17 +164,61 @@ class DocumentEffects {
         final dy = math.cos(radians);
         final center = rect.center;
         final extent = rect.longestSide / 2;
+        final bands = lightBands.clamp(0, 4);
+        final colors = <Color>[];
+        final stops = <double>[];
+        if (bands >= 2) {
+          for (var i = 0; i < bands; i++) {
+            final t0 = i / bands;
+            final t1 = (i + 1) / bands;
+            final color = Color.lerp(
+              high,
+              low,
+              (i + 0.5) / bands,
+            )!;
+            colors.add(color);
+            stops.add(t0);
+            colors.add(color);
+            stops.add((t1 - 0.001).clamp(0.0, 1.0));
+          }
+        } else {
+          colors.addAll([high, low]);
+          stops.addAll([0, 1]);
+        }
         shader = Gradient.linear(
           center - Offset(dx, dy) * extent,
           center + Offset(dx, dy) * extent,
-          [high, low],
+          colors,
+          stops,
         );
       case LightShape.radial:
-        shader = Gradient.radial(
-          rect.center,
-          rect.longestSide * 0.65,
-          [high, high.withValues(alpha: 0)],
-        );
+        final bands = lightBands.clamp(0, 4);
+        if (bands >= 2) {
+          final colors = <Color>[];
+          final stops = <double>[];
+          final transparent = high.withValues(alpha: 0);
+          for (var i = 0; i < bands; i++) {
+            final t0 = i / bands;
+            final t1 = (i + 1) / bands;
+            final color = Color.lerp(high, transparent, (i + 0.5) / bands)!;
+            colors.add(color);
+            stops.add(t0);
+            colors.add(color);
+            stops.add((t1 - 0.001).clamp(0.0, 1.0));
+          }
+          shader = Gradient.radial(
+            rect.center,
+            rect.longestSide * 0.65,
+            colors,
+            stops,
+          );
+        } else {
+          shader = Gradient.radial(
+            rect.center,
+            rect.longestSide * 0.65,
+            [high, high.withValues(alpha: 0)],
+          );
+        }
     }
 
     canvas.drawRect(

@@ -229,6 +229,17 @@ class _EffectsSheet extends StatelessWidget {
                     ),
                   ),
                   _ValueRow(
+                    label: t('分色阶'),
+                    value: e.lightBands == 0 ? t('关') : '${e.lightBands}',
+                    child: Co2Slider(
+                      value: e.lightBands.toDouble(),
+                      min: 0,
+                      max: 4,
+                      onChanged: (v) =>
+                          update(e.copyWith(lightBands: v.round())),
+                    ),
+                  ),
+                  _ValueRow(
                     label: t('强度'),
                     value: _percent(e.lightIntensity),
                     child: Co2Slider(

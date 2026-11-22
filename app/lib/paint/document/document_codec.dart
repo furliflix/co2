@@ -145,6 +145,7 @@ class DocumentCodec {
         'lightIntensity': effects.lightIntensity,
         'temperature': effects.temperature,
         'lightBlend': effects.lightBlend.name,
+        'lightBands': effects.lightBands,
       },
       'width': controller.canvasSize.width,
       'height': controller.canvasSize.height,
@@ -284,6 +285,7 @@ class DocumentCodec {
             lightBlend: LightBlend.values.byName(
               effectsRaw['lightBlend'] as String? ?? LightBlend.softLight.name,
             ),
+            lightBands: (effectsRaw['lightBands'] as num?)?.toInt() ?? 0,
           );
 
     return DecodedDocument(
