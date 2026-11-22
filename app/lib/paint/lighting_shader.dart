@@ -46,6 +46,8 @@ class LightingShader {
     required ui.Color color,
     required double intensity,
     required double shadow,
+    required double ambient,
+    required double rim,
     ui.Image? height,
   }) {
     final shader = _shader;
@@ -63,6 +65,8 @@ class LightingShader {
       ..setFloat(8, color.b)
       ..setFloat(9, intensity.clamp(0.0, 1.0))
       ..setFloat(10, shadow.clamp(0.0, 1.0))
+      ..setFloat(11, ambient.clamp(0.0, 1.0))
+      ..setFloat(12, rim.clamp(0.0, 1.0))
       ..setImageSampler(1, height ?? _emptyHeight());
     return ui.ImageFilter.shader(shader, filterQuality: ui.FilterQuality.low);
   }

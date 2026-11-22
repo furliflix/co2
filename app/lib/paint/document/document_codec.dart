@@ -154,6 +154,8 @@ class DocumentCodec {
         'lightColor': effects.lightColor?.toARGB32(),
         'relief': effects.relief,
         'shadowStrength': effects.shadowStrength,
+        'ambient': effects.ambient,
+        'rimStrength': effects.rimStrength,
       },
       'width': controller.canvasSize.width,
       'height': controller.canvasSize.height,
@@ -322,6 +324,8 @@ class DocumentCodec {
             relief: (effectsRaw['relief'] as num?)?.toDouble() ?? 0.6,
             shadowStrength:
                 (effectsRaw['shadowStrength'] as num?)?.toDouble() ?? 0.4,
+            ambient: (effectsRaw['ambient'] as num?)?.toDouble() ?? 0.7,
+            rimStrength: (effectsRaw['rimStrength'] as num?)?.toDouble() ?? 0.35,
           );
 
     return DecodedDocument(

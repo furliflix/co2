@@ -776,6 +776,8 @@ class _DocumentPainter extends CustomPainter {
             bands: effects.lightBands,
             relief: effects.relief,
             shadow: effects.shadowStrength,
+            ambient: effects.ambient,
+            rim: effects.rimStrength,
             color: effects.lightColor ?? const Color(0xFFFFE7C2),
             intensity: effects.lightIntensity,
             height: controller.documentHeightMap(),

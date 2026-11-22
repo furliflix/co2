@@ -7,6 +7,8 @@ uniform float u_bands;
 uniform float u_relief;
 uniform vec4 u_light_color;
 uniform float u_shadow;
+uniform float u_ambient;
+uniform float u_rim;
 uniform sampler2D u_texture_input;
 uniform sampler2D u_height;
 
@@ -60,10 +62,11 @@ void main() {
               texture(u_height, uv - vec2(0.0, texel.y) * 6.0).a) * 0.25;
   float ao = 1.0 - clamp((hb - h) * 3.0, 0.0, 1.0) * u_shadow * 0.6;
 
-  float lit_amount = mix(0.62, 1.18, shade);
+  float low = mix(0.25, 0.78, u_ambient);
+  float lit_amount = mix(low, 1.18, shade);
   vec3 lit = base.rgb * lit_amount * u_light_color.rgb;
   lit *= (1.0 - shadow * 0.55) * ao;
-  float rim = pow(1.0 - clamp(normal.z, 0.0, 1.0), 3.0) * 0.35;
+  float rim = pow(1.0 - clamp(normal.z, 0.0, 1.0), 3.0) * u_rim;
   lit += base.rgb * rim * u_light_color.rgb;
   frag_color = vec4(mix(base.rgb, lit, u_light_color.a), base.a);
 }

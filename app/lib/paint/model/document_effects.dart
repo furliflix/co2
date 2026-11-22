@@ -46,6 +46,8 @@ class DocumentEffects {
     this.lightColor,
     this.relief = 0.6,
     this.shadowStrength = 0.4,
+    this.ambient = 0.7,
+    this.rimStrength = 0.35,
   });
 
   static const DocumentEffects none = DocumentEffects();
@@ -96,6 +98,12 @@ class DocumentEffects {
   /// 0..1 高度阴影/环境遮蔽强度。
   final double shadowStrength;
 
+  /// 0..1 环境光：越高暗部越亮。
+  final double ambient;
+
+  /// 0..1 边缘光强度。
+  final double rimStrength;
+
   bool get hasFilter =>
       brightness != 0 ||
       contrast != 0 ||
@@ -133,6 +141,8 @@ class DocumentEffects {
     Color? lightColor,
     double? relief,
     double? shadowStrength,
+    double? ambient,
+    double? rimStrength,
   }) {
     return DocumentEffects(
       brightness: brightness ?? this.brightness,
@@ -153,6 +163,8 @@ class DocumentEffects {
       lightColor: lightColor ?? this.lightColor,
       relief: relief ?? this.relief,
       shadowStrength: shadowStrength ?? this.shadowStrength,
+      ambient: ambient ?? this.ambient,
+      rimStrength: rimStrength ?? this.rimStrength,
     );
   }
 

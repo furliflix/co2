@@ -11,6 +11,7 @@ import '../engine/paint_controller.dart';
 import '../model/document_effects.dart';
 import '../model/gltf_light.dart';
 import 'co2_chip.dart';
+import 'color_sheet.dart';
 import 'pill_switch.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
@@ -31,6 +32,64 @@ class _EffectsSheet extends StatelessWidget {
   const _EffectsSheet({required this.controller});
 
   final PaintController controller;
+
+  static final List<
+      ({
+        String name,
+        double angle,
+        double intensity,
+        int bands,
+        double relief,
+        double shadow,
+        double ambient,
+        double rim,
+        Color color,
+      })> _lightPresets = [
+    (
+      name: t('柔光'),
+      angle: 135,
+      intensity: 0.35,
+      bands: 0,
+      relief: 0.5,
+      shadow: 0.3,
+      ambient: 0.78,
+      rim: 0.2,
+      color: const Color(0xFFCFE3FF),
+    ),
+    (
+      name: t('漫画'),
+      angle: 135,
+      intensity: 0.55,
+      bands: 3,
+      relief: 0.7,
+      shadow: 0.45,
+      ambient: 0.6,
+      rim: 0.5,
+      color: const Color(0xFFFFF4D8),
+    ),
+    (
+      name: t('日落'),
+      angle: 160,
+      intensity: 0.5,
+      bands: 2,
+      relief: 0.6,
+      shadow: 0.4,
+      ambient: 0.7,
+      rim: 0.6,
+      color: const Color(0xFFFFB27A),
+    ),
+    (
+      name: t('冷夜'),
+      angle: 110,
+      intensity: 0.45,
+      bands: 2,
+      relief: 0.5,
+      shadow: 0.5,
+      ambient: 0.55,
+      rim: 0.5,
+      color: const Color(0xFF9FC4FF),
+    ),
+  ];
 
   static final List<({String name, DocumentEffects effects})> _presets = [
     (name: t('原图'), effects: DocumentEffects.none),
@@ -206,6 +265,29 @@ class _EffectsSheet extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
+                      for (final preset in _lightPresets)
+                        Co2Chip(
+                          label: preset.name,
+                          active: false,
+                          onTap: () => update(e.copyWith(
+                            lightOn: true,
+                            lightAngle: preset.angle,
+                            lightIntensity: preset.intensity,
+                            lightBands: preset.bands,
+                            relief: preset.relief,
+                            shadowStrength: preset.shadow,
+                            ambient: preset.ambient,
+                            rimStrength: preset.rim,
+                            lightColor: preset.color,
+                          )),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: M.xs),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
                       for (final shape in LightShape.values)
                         Co2Chip(
                           label: shape == LightShape.linear ? t('线性') : t('径向'),
@@ -289,6 +371,50 @@ class _EffectsSheet extends StatelessWidget {
                       value: e.shadowStrength,
                       onChanged: (v) =>
                           update(e.copyWith(shadowStrength: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: t('环境光'),
+                    value: _percent(e.ambient),
+                    child: Co2Slider(
+                      value: e.ambient,
+                      onChanged: (v) => update(e.copyWith(ambient: v)),
+                    ),
+                  ),
+                  _ValueRow(
+                    label: t('边缘光'),
+                    value: _percent(e.rimStrength),
+                    child: Co2Slider(
+                      value: e.rimStrength,
+                      onChanged: (v) => update(e.copyWith(rimStrength: v)),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(t('灯色'), style: T.caption),
+                        ),
+                        PressScale(
+                          onTap: () => showColorSheet(
+                            context,
+                            initial: e.lightColor ?? const Color(0xFFFFE7C2),
+                            onChanged: (color) => update(
+                              e.copyWith(lightOn: true, lightColor: color),
+                            ),
+                          ),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: e.lightColor ?? const Color(0xFFFFE7C2),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: C.hairline, width: 1),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: M.sm),
