@@ -27,6 +27,34 @@ class AnimationProject extends ChangeNotifier {
   String? get audioName => _audioName;
   bool get hasAudio => _audioBytes != null;
 
+  final List<double> markers = [];
+
+  void addMarker(double seconds) {
+    final snapped = (seconds * fps).round() / fps;
+    if (markers.any((m) => (m - snapped).abs() < 0.5 / fps)) return;
+    markers
+      ..add(snapped)
+      ..sort();
+    notifyListeners();
+  }
+
+  void removeMarkerNear(double seconds) {
+    if (markers.isEmpty) return;
+    var best = 0;
+    var bestDistance = (markers[0] - seconds).abs();
+    for (var i = 1; i < markers.length; i++) {
+      final d = (markers[i] - seconds).abs();
+      if (d < bestDistance) {
+        best = i;
+        bestDistance = d;
+      }
+    }
+    if (bestDistance <= 1) {
+      markers.removeAt(best);
+      notifyListeners();
+    }
+  }
+
   void setAudio(Uint8List? bytes, String? name) {
     _audioBytes = bytes;
     _audioName = name;

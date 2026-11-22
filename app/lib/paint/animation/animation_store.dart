@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:image/image.dart' as img;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -33,6 +34,20 @@ class AnimationStore {
       archive.addFile(ArchiveFile.bytes(name, png));
     }
     return Uint8List.fromList(ZipEncoder().encode(archive));
+  }
+
+  static Future<Uint8List?> gifBytes(AnimationProject project) async {
+    final delay = (1000 / project.fps).round();
+    final encoder = img.GifEncoder(delay: delay, repeat: 0);
+    for (var i = 0; i < project.frameCount; i++) {
+      final png = await project.frames[i].exportPng();
+      if (png == null) continue;
+      final frame = img.decodePng(png);
+      if (frame == null) continue;
+      encoder.addFrame(frame);
+    }
+    final bytes = encoder.finish();
+    return bytes == null ? null : Uint8List.fromList(bytes);
   }
 
   static bool get canSaveToDisk => !kIsWeb;

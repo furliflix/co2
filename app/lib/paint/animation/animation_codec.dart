@@ -43,6 +43,7 @@ class AnimationCodec {
       'frameCount': project.frameCount,
       'referenceCount': project.referenceImages.length,
       'audioName': project.audioName,
+      'markers': project.markers,
     };
     archive.addFile(
       ArchiveFile.bytes('project.json', utf8.encode(jsonEncode(meta))),
@@ -94,6 +95,10 @@ class AnimationCodec {
       references.add(frame.image);
     }
     if (references.isNotEmpty) project.setReferenceImages(references);
+    final markers = (meta['markers'] as List?)?.cast<num>() ?? const [];
+    for (final marker in markers) {
+      project.addMarker(marker.toDouble());
+    }
     return project;
   }
 }

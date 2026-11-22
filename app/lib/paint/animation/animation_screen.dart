@@ -232,6 +232,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
             ),
             _Timeline(
               project: _project,
+              audioDuration: _audioDuration,
               playing: _playing,
               onSelect: _selectFrame,
               onAdd: () {
@@ -306,12 +307,27 @@ class _AnimationScreenState extends State<AnimationScreen> {
               title: Text(t('导出序列帧'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'zip'),
             ),
+            ListTile(
+              leading: const Icon(Icons.gif_box_outlined),
+              title: Text(t('导出 GIF'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'gif'),
+            ),
           ],
         ),
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'audio') {
+    if (action == 'gif') {
+      final bytes = await AnimationStore.gifBytes(_project);
+      if (bytes == null || !mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(bytes, name: 'animation.gif', mimeType: 'image/gif'),
+          ],
+        ),
+      );
+    } else if (action == 'audio') {
       await _importAudio();
     } else if (action == 'ref') {
       await _importReference();
@@ -530,6 +546,7 @@ class _Action extends StatelessWidget {
 class _Timeline extends StatelessWidget {
   const _Timeline({
     required this.project,
+    required this.audioDuration,
     required this.playing,
     required this.onSelect,
     required this.onAdd,
@@ -538,6 +555,7 @@ class _Timeline extends StatelessWidget {
   });
 
   final AnimationProject project;
+  final Duration? audioDuration;
   final bool playing;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
@@ -546,14 +564,20 @@ class _Timeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = audioDuration != null
+        ? audioDuration!.inMilliseconds / 1000
+        : project.frameCount / project.fps;
     return Container(
-      height: 76,
+      height: 104,
       decoration: BoxDecoration(
         color: C.panel,
         border: Border(top: BorderSide(color: C.hairline, width: 1)),
       ),
-      child: Row(
+      child: Column(
         children: [
+          Expanded(
+            child: Row(
+              children: [
           const SizedBox(width: 6),
           _TimelineAction(icon: Icons.add, label: t('添加帧'), onTap: onAdd),
           _TimelineAction(
@@ -605,10 +629,91 @@ class _Timeline extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+              ],
+            ),
+          ),
+          _MarkerBar(project: project, duration: duration),
         ],
       ),
     );
   }
+}
+
+class _MarkerBar extends StatelessWidget {
+  const _MarkerBar({required this.project, required this.duration});
+
+  final AnimationProject project;
+  final double duration;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 28,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          void addAt(Offset position) {
+            if (width <= 0 || duration <= 0) return;
+            project.addMarker(
+              (position.dx / width).clamp(0.0, 1.0) * duration,
+            );
+          }
+
+          void removeAt(Offset position) {
+            if (width <= 0 || duration <= 0) return;
+            project.removeMarkerNear(
+              (position.dx / width).clamp(0.0, 1.0) * duration,
+            );
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => addAt(d.localPosition),
+            onLongPressStart: (d) => removeAt(d.localPosition),
+            child: CustomPaint(
+              size: Size(width, 28),
+              painter: _MarkerPainter(
+                markers: project.markers,
+                duration: duration,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MarkerPainter extends CustomPainter {
+  const _MarkerPainter({required this.markers, required this.duration});
+
+  final List<double> markers;
+  final double duration;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (duration <= 0) return;
+    final grid = Paint()
+      ..color = C.hairlineSoft
+      ..strokeWidth = 1;
+    var second = 0;
+    while (second <= duration) {
+      final x = size.width * second / duration;
+      canvas.drawLine(Offset(x, 2), Offset(x, size.height - 2), grid);
+      second += 1;
+    }
+    final tick = Paint()
+      ..color = C.accent
+      ..strokeWidth = 2;
+    for (final marker in markers) {
+      final x = size.width * marker / duration;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), tick);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarkerPainter old) =>
+      old.duration != duration || old.markers.length != markers.length;
 }
 
 class _TimelineAction extends StatelessWidget {

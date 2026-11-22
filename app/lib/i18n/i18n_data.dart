@@ -103,6 +103,7 @@ const Map<String, Map<String, String>> translations = {
   '已导入 {n} 帧参考': {'en': 'Imported {n} reference frames', 'ja': '参考を {n} フレーム読み込みました', 'ko': '참고 {n}프레임 가져옴', 'es': 'Se importaron {n} fotogramas de referencia'},
   '导入音频': {'en': 'Import audio', 'ja': '音声を読み込む', 'ko': '오디오 가져오기', 'es': 'Importar audio'},
   '已导入音频': {'en': 'Audio imported', 'ja': '音声を読み込みました', 'ko': '오디오를 가져왔습니다', 'es': 'Audio importado'},
+  '导出 GIF': {'en': 'Export GIF', 'ja': 'GIFを書き出し', 'ko': 'GIF 내보내기', 'es': 'Exportar GIF'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},
