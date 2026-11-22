@@ -18,6 +18,15 @@ class AnimationCodec {
       final bytes = await DocumentCodec.encode(project.frames[i], name: 'frame $i');
       archive.addFile(ArchiveFile.bytes('frames/$i.co2', bytes));
     }
+    final references = project.referenceImages;
+    for (var i = 0; i < references.length; i++) {
+      final data = await references[i].toByteData(format: ImageByteFormat.png);
+      if (data == null) continue;
+      archive.addFile(ArchiveFile.bytes(
+        'references/$i.png',
+        data.buffer.asUint8List(),
+      ));
+    }
     final meta = {
       'version': 1,
       'mode': 'handDrawn',
@@ -25,6 +34,7 @@ class AnimationCodec {
       'width': project.canvasSize.width,
       'height': project.canvasSize.height,
       'frameCount': project.frameCount,
+      'referenceCount': project.referenceImages.length,
     };
     archive.addFile(
       ArchiveFile.bytes('project.json', utf8.encode(jsonEncode(meta))),
@@ -44,7 +54,7 @@ class AnimationCodec {
       final document = await DocumentCodec.decode(file.content);
       frames.add(PaintController.fromDecoded(document));
     }
-    return AnimationProject(
+    final project = AnimationProject(
       canvasSize: Size(
         (meta['width'] as num).toDouble(),
         (meta['height'] as num).toDouble(),
@@ -52,5 +62,19 @@ class AnimationCodec {
       fps: (meta['fps'] as num).toInt(),
       frames: frames,
     );
+    final referenceCount = (meta['referenceCount'] as num?)?.toInt() ?? 0;
+    final references = <Image>[];
+    for (var i = 0; i < referenceCount; i++) {
+      final file = archive.files.firstWhere(
+        (f) => f.name == 'references/$i.png',
+        orElse: () => ArchiveFile.bytes('', const []),
+      );
+      if (file.content.isEmpty) continue;
+      final codec = await instantiateImageCodec(file.content);
+      final frame = await codec.getNextFrame();
+      references.add(frame.image);
+    }
+    if (references.isNotEmpty) project.setReferenceImages(references);
+    return project;
   }
 }

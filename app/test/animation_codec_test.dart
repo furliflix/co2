@@ -30,12 +30,26 @@ void main() {
     expect(project.frameCount, 3);
     expect(project.activeIndex, 2);
 
+    final reference = await tester.runAsync(() async {
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawRect(
+        const Rect.fromLTWH(0, 0, 8, 8),
+        Paint()..color = const Color(0xFFFF0000),
+      );
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(8, 8);
+      picture.dispose();
+      return image;
+    });
+    project.setReferenceImages([reference!]);
+
     final bytes = await tester.runAsync(() => AnimationCodec.encode(project));
     final decoded = await tester.runAsync(() => AnimationCodec.decode(bytes!));
     expect(decoded!.fps, 24);
     expect(decoded.frameCount, 3);
     expect(decoded.canvasSize, const Size(64, 64));
     expect(decoded.frames[1].activeLayer!.ops, isNotEmpty);
+    expect(decoded.referenceImages, hasLength(1));
     decoded.dispose();
     project.dispose();
   });
