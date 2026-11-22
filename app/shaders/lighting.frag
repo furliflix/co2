@@ -6,6 +6,7 @@ uniform vec2 u_light;
 uniform float u_bands;
 uniform float u_relief;
 uniform vec4 u_light_color;
+uniform float u_shadow;
 uniform sampler2D u_texture_input;
 uniform sampler2D u_height;
 
@@ -28,6 +29,7 @@ void main() {
   float t = dot(texture(u_texture_input, uv - vec2(0.0, texel.y)).rgb,
                 vec3(0.299, 0.587, 0.114));
 
+  float h = texture(u_height, uv).a;
   float hx = texture(u_height, uv + vec2(texel.x, 0.0)).a -
              texture(u_height, uv - vec2(texel.x, 0.0)).a;
   float hy = texture(u_height, uv + vec2(0.0, texel.y)).a -
@@ -48,8 +50,19 @@ void main() {
     shade = floor(lambert * bands) / max(1.0, bands - 1.0);
     shade = clamp(shade, 0.0, 1.0);
   }
+  // 方向阴影：沿光方向找更高的高度，遮挡当前像素。
+  float hs = texture(u_height, uv + u_light * texel * 14.0).a;
+  float shadow = clamp((hs - h) * 4.0, 0.0, 1.0) * u_shadow;
+  // 环境遮蔽：邻域平均高度高于当前，说明处在凹陷。
+  float hb = (texture(u_height, uv + vec2(texel.x, 0.0) * 6.0).a +
+              texture(u_height, uv - vec2(texel.x, 0.0) * 6.0).a +
+              texture(u_height, uv + vec2(0.0, texel.y) * 6.0).a +
+              texture(u_height, uv - vec2(0.0, texel.y) * 6.0).a) * 0.25;
+  float ao = 1.0 - clamp((hb - h) * 3.0, 0.0, 1.0) * u_shadow * 0.6;
+
   float lit_amount = mix(0.62, 1.18, shade);
   vec3 lit = base.rgb * lit_amount * u_light_color.rgb;
+  lit *= (1.0 - shadow * 0.55) * ao;
   float rim = pow(1.0 - clamp(normal.z, 0.0, 1.0), 3.0) * 0.35;
   lit += base.rgb * rim * u_light_color.rgb;
   frag_color = vec4(mix(base.rgb, lit, u_light_color.a), base.a);

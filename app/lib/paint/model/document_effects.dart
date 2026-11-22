@@ -45,6 +45,7 @@ class DocumentEffects {
     this.lightBands = 0,
     this.lightColor,
     this.relief = 0.6,
+    this.shadowStrength = 0.4,
   });
 
   static const DocumentEffects none = DocumentEffects();
@@ -92,6 +93,9 @@ class DocumentEffects {
   /// 0..1 高度浮雕强度（偏移光照的整体权重）。
   final double relief;
 
+  /// 0..1 高度阴影/环境遮蔽强度。
+  final double shadowStrength;
+
   bool get hasFilter =>
       brightness != 0 ||
       contrast != 0 ||
@@ -128,6 +132,7 @@ class DocumentEffects {
     int? lightBands,
     Color? lightColor,
     double? relief,
+    double? shadowStrength,
   }) {
     return DocumentEffects(
       brightness: brightness ?? this.brightness,
@@ -147,6 +152,7 @@ class DocumentEffects {
       lightBands: lightBands ?? this.lightBands,
       lightColor: lightColor ?? this.lightColor,
       relief: relief ?? this.relief,
+      shadowStrength: shadowStrength ?? this.shadowStrength,
     );
   }
 

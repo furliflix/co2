@@ -271,6 +271,15 @@ class _EffectsSheet extends StatelessWidget {
                       onChanged: (v) => update(e.copyWith(relief: v)),
                     ),
                   ),
+                  _ValueRow(
+                    label: t('阴影'),
+                    value: _percent(e.shadowStrength),
+                    child: Co2Slider(
+                      value: e.shadowStrength,
+                      onChanged: (v) =>
+                          update(e.copyWith(shadowStrength: v)),
+                    ),
+                  ),
                   const SizedBox(height: M.sm),
                   _GltfLightButton(controller: controller),
                 ],
