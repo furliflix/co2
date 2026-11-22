@@ -53,6 +53,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
   bool get _playing => _playback != null;
   bool _onion = false;
   bool _immersive = false;
+  bool _timelineOpen = true;
 
   AnimationProject get _project => widget.project;
 
@@ -291,6 +292,9 @@ class _AnimationScreenState extends State<AnimationScreen> {
               project: _project,
               audioDuration: _audioDuration,
               onion: _onion,
+              open: _timelineOpen,
+              onToggleOpen: () =>
+                  setState(() => _timelineOpen = !_timelineOpen),
               onOnion: () => setState(() => _onion = !_onion),
               playing: _playing,
               onSelect: _selectFrame,
@@ -637,6 +641,8 @@ class _Timeline extends StatelessWidget {
     required this.project,
     required this.audioDuration,
     required this.onion,
+    required this.open,
+    required this.onToggleOpen,
     required this.onOnion,
     required this.playing,
     required this.onSelect,
@@ -648,6 +654,8 @@ class _Timeline extends StatelessWidget {
   final AnimationProject project;
   final Duration? audioDuration;
   final bool onion;
+  final bool open;
+  final VoidCallback onToggleOpen;
   final VoidCallback onOnion;
   final bool playing;
   final ValueChanged<int> onSelect;
@@ -660,8 +668,39 @@ class _Timeline extends StatelessWidget {
     final duration = audioDuration != null
         ? audioDuration!.inMilliseconds / 1000
         : project.frameCount / project.fps;
+    if (!open) {
+      return Container(
+        height: 46,
+        decoration: BoxDecoration(
+          color: C.panel,
+          border: Border(top: BorderSide(color: C.hairline, width: 1)),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 4),
+            IconButton(
+              icon: Icon(Icons.keyboard_arrow_up, size: 20, color: C.muted),
+              onPressed: onToggleOpen,
+            ),
+            Text(
+              '${project.activeIndex + 1} / ${project.frameCount} ${t('帧')}',
+              style: T.caption,
+            ),
+            const SizedBox(width: 8),
+            Co2Chip(
+              label: t('洋葱皮'),
+              active: onion,
+              onTap: onOnion,
+            ),
+            const Spacer(),
+            _TimelineAction(icon: Icons.add, label: t('添加帧'), onTap: onAdd),
+            const SizedBox(width: 6),
+          ],
+        ),
+      );
+    }
     return Container(
-      height: 104,
+      height: 150,
       decoration: BoxDecoration(
         color: C.panel,
         border: Border(top: BorderSide(color: C.hairline, width: 1)),
@@ -713,7 +752,12 @@ class _Timeline extends StatelessWidget {
               },
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+          IconButton(
+            icon: Icon(Icons.keyboard_arrow_down, size: 20, color: C.muted),
+            onPressed: onToggleOpen,
+          ),
+          const SizedBox(width: 4),
               ],
             ),
           ),
@@ -860,7 +904,7 @@ class _FrameTileState extends State<_FrameTile> {
   @override
   void initState() {
     super.initState();
-    _thumb = widget.controller.thumbnailPng(maxWidth: 120);
+    _thumb = widget.controller.thumbnailPng(maxWidth: 180);
   }
 
   @override
@@ -868,7 +912,7 @@ class _FrameTileState extends State<_FrameTile> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.index != widget.index ||
         oldWidget.controller != widget.controller) {
-      _thumb = widget.controller.thumbnailPng(maxWidth: 120);
+      _thumb = widget.controller.thumbnailPng(maxWidth: 180);
     }
   }
 
@@ -877,8 +921,8 @@ class _FrameTileState extends State<_FrameTile> {
     return PressScale(
       onTap: widget.onTap,
       child: Container(
-        width: 48,
-        height: 60,
+        width: 64,
+        height: 84,
         decoration: BoxDecoration(
           color: C.field,
           borderRadius: BorderRadius.circular(M.rMd),
