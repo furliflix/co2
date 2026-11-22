@@ -15,6 +15,7 @@ Future<void> showMoreSheet(
   VoidCallback? onOpen,
   VoidCallback? onEffects,
   VoidCallback? onLayerFilters,
+  VoidCallback? onImmersive,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -27,6 +28,7 @@ Future<void> showMoreSheet(
       onOpen: onOpen,
       onEffects: onEffects,
       onLayerFilters: onLayerFilters,
+      onImmersive: onImmersive,
     ),
   );
 }
@@ -39,6 +41,7 @@ class _MoreSheet extends StatelessWidget {
     this.onOpen,
     this.onEffects,
     this.onLayerFilters,
+    this.onImmersive,
   });
 
   final PaintController controller;
@@ -47,6 +50,7 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onEffects;
   final VoidCallback? onLayerFilters;
+  final VoidCallback? onImmersive;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +98,15 @@ class _MoreSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onEffects!();
+              },
+            ),
+          if (onImmersive != null)
+            _ActionRow(
+              icon: Icons.fullscreen,
+              title: t('沉浸模式'),
+              onTap: () {
+                Navigator.pop(context);
+                onImmersive!();
               },
             ),
           if (onLayerFilters != null)

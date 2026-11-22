@@ -139,6 +139,7 @@ const Map<String, Map<String, String>> translations = {
   '环境光': {'en': 'Ambient', 'ja': '環境光', 'ko': '환경광', 'es': 'Luz ambiental'},
   '边缘光': {'en': 'Rim light', 'ja': 'リムライト', 'ko': '림 라이트', 'es': 'Luz de borde'},
   '灯色': {'en': 'Light color', 'ja': 'ライト色', 'ko': '조명 색', 'es': 'Color de luz'},
+  '沉浸模式': {'en': 'Immersive', 'ja': '没入モード', 'ko': '몰입 모드', 'es': 'Inmersivo'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

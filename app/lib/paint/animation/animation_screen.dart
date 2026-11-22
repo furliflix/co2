@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -16,6 +17,7 @@ import '../../ui_scope.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/paint_tool.dart';
 import '../ui/brush_dock.dart';
+import '../ui/co2_chip.dart';
 import '../ui/brush_settings_sheet.dart';
 import '../ui/canvas_view.dart';
 import '../ui/color_sheet.dart';
@@ -24,6 +26,7 @@ import '../ui/press_scale.dart';
 import '../ui/tool_bar.dart';
 import 'animation_codec.dart';
 import 'audio_url.dart';
+import '../engine/paint_controller.dart';
 import 'animation_project.dart';
 import 'animation_store.dart';
 import 'video_export.dart';
@@ -49,6 +52,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
   Timer? _audioTicker;
   bool get _playing => _playback != null;
   bool _onion = false;
+  bool _immersive = false;
 
   AnimationProject get _project => widget.project;
 
@@ -149,6 +153,42 @@ class _AnimationScreenState extends State<AnimationScreen> {
   Widget build(BuildContext context) => ScreenScope(builder: _build);
 
   Widget _build(BuildContext context) {
+    if (_immersive) {
+      return Scaffold(
+        backgroundColor: C.ground,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CanvasView(
+                  controller: _project.controller,
+                  viewport: _viewport,
+                  tool: _tool,
+                  referenceImage: _project.activeReference,
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: PressScale(
+                  onTap: () => setState(() => _immersive = false),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: C.panel,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: C.hairline, width: 1),
+                    ),
+                    child: Icon(Icons.fullscreen_exit, size: 20, color: C.muted),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final showBrush = _tool == PaintTool.brush || _tool == PaintTool.eraser;
     final level = PerformancePrefs.generalLevel.value;
     final hideOnion = _playing && level.hidesOverlaysDuringPlayback;
@@ -178,6 +218,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
               onMore: () => _openMore(context),
               onion: _onion,
               onOnion: () => setState(() => _onion = !_onion),
+              onImmersive: () => setState(() => _immersive = true),
             ),
             Expanded(
               child: Stack(
@@ -249,6 +290,8 @@ class _AnimationScreenState extends State<AnimationScreen> {
             _Timeline(
               project: _project,
               audioDuration: _audioDuration,
+              onion: _onion,
+              onOnion: () => setState(() => _onion = !_onion),
               playing: _playing,
               onSelect: _selectFrame,
               onAdd: () {
@@ -292,6 +335,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
       showLayersSheet(context, _project.controller);
 
   Future<void> _openMore(BuildContext context) async {
+    // 沉浸入口在更多里切换；不需要额外的顶栏图标。
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -302,6 +346,11 @@ class _AnimationScreenState extends State<AnimationScreen> {
               leading: const Icon(Icons.save_outlined),
               title: Text(t('保存工程'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'save'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.fullscreen),
+              title: Text(t('沉浸模式'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'immersive'),
             ),
             ListTile(
               leading: const Icon(Icons.music_note_outlined),
@@ -338,7 +387,9 @@ class _AnimationScreenState extends State<AnimationScreen> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'mp4') {
+    if (action == 'immersive') {
+      setState(() => _immersive = true);
+    } else if (action == 'mp4') {
       if (!VideoExport.supported) {
         _toast(t('网页端暂不支持视频导出'));
         return;
@@ -478,6 +529,7 @@ class _Header extends StatelessWidget {
     required this.onMore,
     required this.onion,
     required this.onOnion,
+    required this.onImmersive,
   });
 
   final int fps;
@@ -492,6 +544,7 @@ class _Header extends StatelessWidget {
   final VoidCallback onMore;
   final bool onion;
   final VoidCallback onOnion;
+  final VoidCallback onImmersive;
 
   @override
   Widget build(BuildContext context) {
@@ -583,6 +636,8 @@ class _Timeline extends StatelessWidget {
   const _Timeline({
     required this.project,
     required this.audioDuration,
+    required this.onion,
+    required this.onOnion,
     required this.playing,
     required this.onSelect,
     required this.onAdd,
@@ -592,6 +647,8 @@ class _Timeline extends StatelessWidget {
 
   final AnimationProject project;
   final Duration? audioDuration;
+  final bool onion;
+  final VoidCallback onOnion;
   final bool playing;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
@@ -615,6 +672,14 @@ class _Timeline extends StatelessWidget {
             child: Row(
               children: [
           const SizedBox(width: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Co2Chip(
+              label: t('洋葱皮'),
+              active: onion,
+              onTap: onOnion,
+            ),
+          ),
           _TimelineAction(icon: Icons.add, label: t('添加帧'), onTap: onAdd),
           _TimelineAction(
             icon: Icons.copy_outlined,
@@ -627,6 +692,8 @@ class _Timeline extends StatelessWidget {
             onTap: project.frameCount > 1 ? onDelete : null,
           ),
           const SizedBox(width: 4),
+          Text(t('画面'), style: T.micro),
+          const SizedBox(width: 4),
           Expanded(
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
@@ -636,29 +703,11 @@ class _Timeline extends StatelessWidget {
               itemBuilder: (context, index) {
                 final active = index == project.activeIndex;
                 return Center(
-                  child: PressScale(
+                  child: _FrameTile(
+                    controller: project.frames[index],
+                    index: index,
+                    active: active,
                     onTap: () => onSelect(index),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: active ? C.accent : C.field,
-                        borderRadius: BorderRadius.circular(M.rMd),
-                        border: Border.all(
-                          color: active ? C.accent : C.hairlineSoft,
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        '${index + 1}',
-                        style: T.value.copyWith(
-                          color: active
-                              ? const Color(0xFFFFFFFF)
-                              : C.muted,
-                        ),
-                      ),
-                    ),
                   ),
                 );
               },
@@ -781,6 +830,96 @@ class _TimelineAction extends StatelessWidget {
               color: onTap == null ? C.disabled : C.muted,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _FrameTile extends StatefulWidget {
+  const _FrameTile({
+    required this.controller,
+    required this.index,
+    required this.active,
+    required this.onTap,
+  });
+
+  final PaintController controller;
+  final int index;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  State<_FrameTile> createState() => _FrameTileState();
+}
+
+class _FrameTileState extends State<_FrameTile> {
+  Future<Uint8List?>? _thumb;
+
+  @override
+  void initState() {
+    super.initState();
+    _thumb = widget.controller.thumbnailPng(maxWidth: 120);
+  }
+
+  @override
+  void didUpdateWidget(covariant _FrameTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index ||
+        oldWidget.controller != widget.controller) {
+      _thumb = widget.controller.thumbnailPng(maxWidth: 120);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: widget.onTap,
+      child: Container(
+        width: 48,
+        height: 60,
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rMd),
+          border: Border.all(
+            color: widget.active ? C.accent : C.hairlineSoft,
+            width: widget.active ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FutureBuilder<Uint8List?>(
+              future: _thumb,
+              builder: (context, snapshot) {
+                final bytes = snapshot.data;
+                if (bytes == null) {
+                  return Center(
+                    child: Text('${widget.index + 1}', style: T.micro),
+                  );
+                }
+                return Image.memory(bytes, fit: BoxFit.cover,
+                    gaplessPlayback: true);
+              },
+            ),
+            Positioned(
+              left: 3,
+              bottom: 2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: const Color(0x99000000),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '${widget.index + 1}',
+                  style: T.micro.copyWith(color: const Color(0xFFFFFFFF)),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

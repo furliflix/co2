@@ -78,6 +78,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   BrushType _brushType = BrushType.pen;
   bool _importing = false;
   bool _libraryOpen = false;
+  bool _immersive = false;
 
   double get _dockInset {
     switch (_tool) {
@@ -296,6 +297,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onOpen: _openDocument,
       onEffects: () => showEffectsSheet(context, _controller),
       onLayerFilters: () => showLayerFiltersSheet(context, _controller),
+      onImmersive: () => setState(() => _immersive = true),
     );
     if (mounted) setState(() {});
   }
@@ -349,6 +351,41 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) => ScreenScope(builder: _build);
 
   Widget _build(BuildContext context) {
+    if (_immersive) {
+      return Scaffold(
+        backgroundColor: C.ground,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CanvasView(
+                  controller: _controller,
+                  viewport: _viewport,
+                  tool: _tool,
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: PressScale(
+                  onTap: () => setState(() => _immersive = false),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: C.panel,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: C.hairline, width: 1),
+                    ),
+                    child: Icon(Icons.fullscreen_exit, size: 20, color: C.muted),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final liquify = _controller.liquifyActive;
     final showBrushDock = !liquify &&
         (_tool == PaintTool.brush || _tool == PaintTool.eraser);
