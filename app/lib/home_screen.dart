@@ -10,6 +10,8 @@ import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
 import 'paint/document/document_codec.dart';
 import 'paint/document/document_store.dart';
+import 'paint/animation/animation_project.dart';
+import 'paint/animation/animation_screen.dart';
 import 'paint/paint_screen.dart';
 import 'settings_screen.dart';
 import 'paint/ui/co2_chip.dart';
@@ -132,6 +134,55 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _startAnimation(Size size) async {
+    var fps = 24;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(t('手书动画'), style: T.title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('帧率'), style: T.caption),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final value in const [12, 24, 30, 60])
+                    Co2Chip(
+                      label: '$value',
+                      active: fps == value,
+                      onTap: () => setDialogState(() => fps = value),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, fps),
+              child: Text(t('开始'), style: T.label.copyWith(color: C.accent)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AnimationScreen(
+          project: AnimationProject(canvasSize: size, fps: picked),
+        ),
+      ),
+    );
+  }
+
   Future<void> _showCreateSheet() async {
     final choice = await showModalBottomSheet<_CanvasChoice>(
       context: context,
@@ -141,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => const _CreateSheet(),
+      builder: (_) => _CreateSheet(onAnimation: _startAnimation),
     );
     if (choice == null || !mounted) return;
     if (choice.pixel) {
@@ -273,7 +324,9 @@ class _CreateButton extends StatelessWidget {
 }
 
 class _CreateSheet extends StatefulWidget {
-  const _CreateSheet();
+  const _CreateSheet({required this.onAnimation});
+
+  final Future<void> Function(Size size) onAnimation;
 
   @override
   State<_CreateSheet> createState() => _CreateSheetState();
@@ -357,6 +410,14 @@ class _CreateSheetState extends State<_CreateSheet> {
                   ),
                 ),
                 const SizedBox(height: M.md),
+                _AnimationCard(
+                  onTap: () {
+                    final size = screenSize;
+                    Navigator.pop(context);
+                    widget.onAnimation(size);
+                  },
+                ),
+                const SizedBox(height: M.md),
                 Row(
                   children: [
                     Expanded(child: _SectionLabel(t('纸张'))),
@@ -428,6 +489,38 @@ class _CreateSheetState extends State<_CreateSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AnimationCard extends StatelessWidget {
+  const _AnimationCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rLg),
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.movie_outlined, size: 20, color: C.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(t('手书动画'), style: T.label),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: C.muted),
+          ],
+        ),
       ),
     );
   }

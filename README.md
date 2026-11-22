@@ -180,6 +180,9 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 手书 / 骨骼两种动画模式、图片序列描改、音轨卡点、MP4/WebM 导出。完整规格见
 [docs/ANIMATION.md](docs/ANIMATION.md)。
 
+M1 已完成第一刀：`.co2m` 工程编解码、新建手书动画（帧率 12/24/30/60）、逐帧绘制、
+时间轴增删/复制帧、循环播放。洋葱皮、描改、音轨与导出在后续里程碑。
+
 ## 第二期：鸿蒙
 
 完整方案见 [docs/HARMONYOS.md](docs/HARMONYOS.md)。要点：
