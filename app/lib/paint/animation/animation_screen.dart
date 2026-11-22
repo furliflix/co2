@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
@@ -115,6 +116,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                       viewport: _viewport,
                       tool: _tool,
                       fitBottomInset: showBrush ? 140 : 0,
+                      referenceImage: _project.activeReference,
                       onion: !_onion || _project.frameCount < 2
                           ? const []
                           : [
@@ -225,6 +227,11 @@ class _AnimationScreenState extends State<AnimationScreen> {
               onTap: () => Navigator.pop(sheetContext, 'save'),
             ),
             ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(t('导入参考序列'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'ref'),
+            ),
+            ListTile(
               leading: const Icon(Icons.folder_open),
               title: Text(t('打开工程'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'open'),
@@ -239,7 +246,9 @@ class _AnimationScreenState extends State<AnimationScreen> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'open') {
+    if (action == 'ref') {
+      await _importReference();
+    } else if (action == 'open') {
       await _openProject();
     } else if (action == 'save') {
       if (!AnimationStore.canSaveToDisk) {
@@ -261,6 +270,30 @@ class _AnimationScreenState extends State<AnimationScreen> {
           ],
         ),
       );
+    }
+  }
+
+  Future<void> _importReference() async {
+    try {
+      final files = await FilePicker.pickFiles(type: FileType.image);
+      if (files.isEmpty) return;
+      final sorted = files.toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      final images = <ui.Image>[];
+      for (final file in sorted) {
+        final bytes = await file.readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        images.add(frame.image);
+      }
+      _project.setReferenceImages(images);
+      _project.fitFramesToReference();
+      if (mounted) {
+        setState(() {});
+        _toast(t('已导入 {n} 帧参考', {'n': '${images.length}'}));
+      }
+    } catch (error) {
+      if (mounted) _toast(t('打开失败：{error}', {'error': '$error'}));
     }
   }
 

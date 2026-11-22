@@ -18,7 +18,30 @@ class AnimationProject extends ChangeNotifier {
   final Size canvasSize;
   int fps;
   final List<PaintController> _frames;
+  final List<Image> _referenceImages = [];
   int _active = 0;
+
+  List<Image> get referenceImages => List.unmodifiable(_referenceImages);
+  Image? get activeReference =>
+      _active < _referenceImages.length ? _referenceImages[_active] : null;
+
+  void setReferenceImages(List<Image> images) {
+    for (final image in _referenceImages) {
+      image.dispose();
+    }
+    _referenceImages
+      ..clear()
+      ..addAll(images);
+    notifyListeners();
+  }
+
+  /// 按参考序列长度补帧，已有内容保留。
+  void fitFramesToReference() {
+    while (_frames.length < _referenceImages.length) {
+      _frames.add(PaintController(canvasSize: canvasSize));
+    }
+    notifyListeners();
+  }
 
   List<PaintController> get frames => List.unmodifiable(_frames);
   int get frameCount => _frames.length;
@@ -72,6 +95,9 @@ class AnimationProject extends ChangeNotifier {
   void dispose() {
     for (final frame in _frames) {
       frame.dispose();
+    }
+    for (final image in _referenceImages) {
+      image.dispose();
     }
     super.dispose();
   }

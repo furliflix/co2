@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, ImageShader;
-import 'dart:ui' as ui show Gradient, Shader;
+import 'dart:ui' as ui show Gradient, Image, Shader;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -29,6 +29,7 @@ class CanvasView extends StatefulWidget {
     required this.tool,
     this.fitBottomInset = 0,
     this.onion = const [],
+    this.referenceImage,
   });
 
   final PaintController controller;
@@ -37,6 +38,8 @@ class CanvasView extends StatefulWidget {
 
   /// 洋葱皮：在当前内容下方以低透明度画出的相邻帧。
   final List<({PaintController controller, Color tint})> onion;
+  /// 描改参考：画在当前帧内容下方的半透明底图。
+  final ui.Image? referenceImage;
 
   /// 浮动参数条占掉的高度，居中时要从视口里扣掉。
   final double fitBottomInset;
@@ -121,6 +124,7 @@ class _CanvasViewState extends State<CanvasView> {
                 controller: widget.controller,
                 viewport: widget.viewport,
                 onion: widget.onion,
+                referenceImage: widget.referenceImage,
               ),
             ),
           ),
@@ -519,11 +523,15 @@ class _DocumentPainter extends CustomPainter {
     required this.controller,
     required this.viewport,
     this.onion = const [],
+    this.referenceImage,
   }) : super(repaint: Listenable.merge([controller, viewport]));
 
   final PaintController controller;
   final CanvasViewport viewport;
   final List<({PaintController controller, Color tint})> onion;
+
+  /// 描改参考：画在当前帧内容下方的半透明底图。
+  final ui.Image? referenceImage;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -569,6 +577,27 @@ class _DocumentPainter extends CustomPainter {
         if (!layer.visible || layer.isBackground || layer.isEmpty) continue;
         canvas.drawPicture(layer.picture(document));
       }
+      canvas.restore();
+    }
+
+    final reference = referenceImage;
+    if (reference != null) {
+      canvas.saveLayer(
+        Offset.zero & document,
+        Paint()..color = Color.fromRGBO(255, 255, 255, 0.38),
+      );
+      final src = Rect.fromLTWH(
+        0,
+        0,
+        reference.width.toDouble(),
+        reference.height.toDouble(),
+      );
+      canvas.drawImageRect(
+        reference,
+        src,
+        Offset.zero & document,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
       canvas.restore();
     }
 
@@ -840,7 +869,8 @@ class _DocumentPainter extends CustomPainter {
   bool shouldRepaint(covariant _DocumentPainter oldDelegate) {
     if (oldDelegate.controller != controller ||
         oldDelegate.viewport != viewport ||
-        oldDelegate.onion.length != onion.length) {
+        oldDelegate.onion.length != onion.length ||
+        oldDelegate.referenceImage != referenceImage) {
       return true;
     }
     for (var i = 0; i < onion.length; i++) {

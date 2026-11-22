@@ -99,6 +99,8 @@ const Map<String, Map<String, String>> translations = {
   '已保存：{path}': {'en': 'Saved: {path}', 'ja': '保存しました：{path}', 'ko': '저장됨: {path}', 'es': 'Guardado: {path}'},
   '洋葱皮': {'en': 'Onion skin', 'ja': 'オニオンスキン', 'ko': '어니언 스킨', 'es': 'Papel cebolla'},
   '打开工程': {'en': 'Open project', 'ja': 'プロジェクトを開く', 'ko': '프로젝트 열기', 'es': 'Abrir proyecto'},
+  '导入参考序列': {'en': 'Import reference frames', 'ja': '参考連番を読み込む', 'ko': '참고 시퀀스 가져오기', 'es': 'Importar secuencia de referencia'},
+  '已导入 {n} 帧参考': {'en': 'Imported {n} reference frames', 'ja': '参考を {n} フレーム読み込みました', 'ko': '참고 {n}프레임 가져옴', 'es': 'Se importaron {n} fotogramas de referencia'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},
