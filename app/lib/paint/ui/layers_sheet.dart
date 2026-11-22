@@ -39,6 +39,7 @@ class _LayersSheetState extends State<_LayersSheet> {
   final TextEditingController _query = TextEditingController();
 
   PaintController get controller => widget.controller;
+  bool _moreOpen = false;
 
   @override
   void dispose() {
@@ -204,7 +205,7 @@ class _LayersSheetState extends State<_LayersSheet> {
                 ],
               ),
             ),
-            if (active != null && active.canDraw)
+            if (_moreOpen && active != null && active.canDraw)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: Row(
@@ -262,6 +263,25 @@ class _LayersSheetState extends State<_LayersSheet> {
                 ),
               ),
             if (active != null && active.canDraw)
+              PressScale(
+                onTap: () => setState(() => _moreOpen = !_moreOpen),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Row(
+                    children: [
+                      Text(t('更多属性'),
+                          style: T.caption.copyWith(color: C.muted)),
+                      const Spacer(),
+                      Icon(
+                        _moreOpen ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                        color: C.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (_moreOpen && active != null && active.canDraw)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: Row(
@@ -288,7 +308,7 @@ class _LayersSheetState extends State<_LayersSheet> {
                   ],
                 ),
               ),
-            if (active != null && active.canDraw)
+            if (_moreOpen && active != null && active.canDraw)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
                 child: Row(
@@ -304,7 +324,7 @@ class _LayersSheetState extends State<_LayersSheet> {
                   ],
                 ),
               ),
-            if (active != null && active.canDraw)
+            if (_moreOpen && active != null && active.canDraw)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
                 child: Row(

@@ -334,6 +334,7 @@ class _CreateSheet extends StatefulWidget {
 
 class _CreateSheetState extends State<_CreateSheet> {
   bool _landscape = false;
+  int _tab = 0;
 
   /// 纸张按 300dpi 换算；A3/A2 降低 dpi 把像素量压在手机能承受的范围内。
   List<({String name, String mm, int w, int h, int dpi})> get _papers => [
@@ -398,93 +399,133 @@ class _CreateSheetState extends State<_CreateSheet> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Row(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Co2Chip(
+                    label: [t('画布'), t('动画'), t('自定义')][i],
+                    active: _tab == i,
+                    onTap: () => setState(() => _tab = i),
+                  ),
+                ],
+              ],
+            ),
+          ),
           Flexible(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                _ScreenCanvasCard(
-                  size: screenSize,
-                  onTap: () => Navigator.pop(
-                    context,
-                    _CanvasChoice(screenSize, t('屏幕画布')),
-                  ),
-                ),
-                const SizedBox(height: M.md),
-                _AnimationCard(
-                  onTap: () {
-                    final size = screenSize;
-                    Navigator.pop(context);
-                    widget.onAnimation(size);
-                  },
-                ),
-                const SizedBox(height: M.md),
-                Row(
-                  children: [
-                    Expanded(child: _SectionLabel(t('纸张'))),
-                    _OrientationToggle(
-                      landscape: _landscape,
-                      onChanged: (value) => setState(() => _landscape = value),
+                if (_tab == 0) ...[
+                  _ScreenCanvasCard(
+                    size: screenSize,
+                    onTap: () => Navigator.pop(
+                      context,
+                      _CanvasChoice(screenSize, t('屏幕画布')),
                     ),
-                  ],
-                ),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 2.05,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  children: [
-                    for (final paper in _papers)
-                      _PaperCard(
-                        name: paper.name,
-                        mm: paper.mm,
-                        dpi: paper.dpi,
-                        size: _size(paper.w, paper.h),
-                        onTap: () => Navigator.pop(
-                          context,
-                          _CanvasChoice(
-                            _size(paper.w, paper.h),
-                            paper.name,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: M.lg),
-                _SectionLabel(t('数字')),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.45,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  children: [
-                    for (final item in _digital)
-                      _DigitalCard(
-                        name: item.name,
-                        aspect: item.aspect,
-                        size: Size(item.w.toDouble(), item.h.toDouble()),
-                        onTap: () => Navigator.pop(
-                          context,
-                          _CanvasChoice(
-                            Size(item.w.toDouble(), item.h.toDouble()),
-                            item.name,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: M.lg),
-                _SectionLabel(t('像素')),
-                _PixelCard(
-                  onTap: () => Navigator.pop(
-                    context,
-                    const _CanvasChoice(Size(64, 64), '', pixel: true),
                   ),
-                ),
-
+                  const SizedBox(height: M.md),
+                  Row(
+                    children: [
+                      Expanded(child: _SectionLabel(t('纸张'))),
+                      _OrientationToggle(
+                        landscape: _landscape,
+                        onChanged: (value) => setState(() => _landscape = value),
+                      ),
+                    ],
+                  ),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: 2.05,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    children: [
+                      for (final paper in _papers)
+                        _PaperCard(
+                          name: paper.name,
+                          mm: paper.mm,
+                          dpi: paper.dpi,
+                          size: _size(paper.w, paper.h),
+                          onTap: () => Navigator.pop(
+                            context,
+                            _CanvasChoice(
+                              _size(paper.w, paper.h),
+                              paper.name,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: M.lg),
+                  _SectionLabel(t('数字')),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: 1.45,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    children: [
+                      for (final item in _digital)
+                        _DigitalCard(
+                          name: item.name,
+                          aspect: item.aspect,
+                          size: Size(item.w.toDouble(), item.h.toDouble()),
+                          onTap: () => Navigator.pop(
+                            context,
+                            _CanvasChoice(
+                              Size(item.w.toDouble(), item.h.toDouble()),
+                              item.name,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                if (_tab == 1) ...[
+                  _AnimationCard(
+                    onTap: () {
+                      final size = screenSize;
+                      Navigator.pop(context);
+                      widget.onAnimation(size);
+                    },
+                  ),
+                ],
+                if (_tab == 2) ...[
+                  _SectionLabel(t('自选尺寸')),
+                  _PixelCard(
+                    onTap: () => Navigator.pop(
+                      context,
+                      const _CanvasChoice(Size(64, 64), '', pixel: true),
+                    ),
+                  ),
+                  const SizedBox(height: M.md),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final size in const [
+                        Size(1024, 1024),
+                        Size(2048, 2048),
+                        Size(1920, 1080),
+                        Size(1080, 1920),
+                        Size(3840, 2160),
+                      ])
+                        Co2Chip(
+                          label: '${size.width.round()} × ${size.height.round()}',
+                          active: false,
+                          onTap: () => Navigator.pop(
+                            context,
+                            _CanvasChoice(size, t('自选尺寸')),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

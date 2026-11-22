@@ -148,6 +148,8 @@ const Map<String, Map<String, String>> translations = {
   '效果': {'en': 'Effects', 'ja': 'エフェクト', 'ko': '효과', 'es': 'Efectos'},
   '视图': {'en': 'View', 'ja': '表示', 'ko': '보기', 'es': 'Vista'},
   '画布': {'en': 'Canvas', 'ja': 'キャンバス', 'ko': '캔버스', 'es': 'Lienzo'},
+  '自定义': {'en': 'Custom', 'ja': 'カスタム', 'ko': '사용자 지정', 'es': 'Personalizado'},
+  '更多属性': {'en': 'More properties', 'ja': 'その他のプロパティ', 'ko': '추가 속성', 'es': 'Más propiedades'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},
