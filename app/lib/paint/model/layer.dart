@@ -57,6 +57,15 @@ class PaintLayer {
     _dirty = true;
   }
 
+  /// 整体替换操作序列（液化把本层栅格化时用）。
+  void replaceOps(List<LayerOp> next) {
+    ops
+      ..clear()
+      ..addAll(next);
+    _recomputeEraser();
+    _dirty = true;
+  }
+
   void invalidate() {
     _dirty = true;
   }

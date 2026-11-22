@@ -53,6 +53,7 @@ class _CanvasViewState extends State<CanvasView> {
   int? _fillPointer;
   Offset? _pendingFill;
   int? _panPointer;
+  int? _liquifyPointer;
   Offset _lastPan = Offset.zero;
   Offset? _strokeStart;
   Offset? _snapDir;
@@ -153,6 +154,14 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
 
+    if (_pointers.length == 1 && widget.controller.liquifyActive) {
+      _liquifyPointer = event.pointer;
+      widget.controller.beginLiquify(
+        widget.viewport.toDocument(event.localPosition),
+      );
+      return;
+    }
+
     if (_pointers.length == 1) {
       switch (widget.tool) {
         case PaintTool.brush:
@@ -187,6 +196,10 @@ class _CanvasViewState extends State<CanvasView> {
 
   void _cancelToolAction() {
     _discardStroke();
+    if (_liquifyPointer != null) {
+      _liquifyPointer = null;
+      widget.controller.cancelLiquify();
+    }
     _pendingFill = null;
     _fillPointer = null;
     _pickPointer = null;
@@ -201,6 +214,12 @@ class _CanvasViewState extends State<CanvasView> {
 
     if (_transformIds.isNotEmpty) {
       _applyTransform();
+      return;
+    }
+    if (_liquifyPointer == event.pointer) {
+      widget.controller.liquifyTo(
+        widget.viewport.toDocument(event.localPosition),
+      );
       return;
     }
     if (_pickPointer == event.pointer) {
@@ -242,6 +261,10 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
 
+    if (_liquifyPointer == event.pointer) {
+      _liquifyPointer = null;
+      widget.controller.endLiquify();
+    }
     if (_drawPointer == event.pointer) {
       _endStroke();
     }
@@ -250,6 +273,12 @@ class _CanvasViewState extends State<CanvasView> {
       _pendingFill = null;
       _fillPointer = null;
       if (target != null) _fill(target);
+    }
+    if (_liquifyPointer == event.pointer) {
+      widget.controller.liquifyTo(
+        widget.viewport.toDocument(event.localPosition),
+      );
+      return;
     }
     if (_pickPointer == event.pointer) {
       _pickPointer = null;

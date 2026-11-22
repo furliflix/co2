@@ -15,9 +15,12 @@ import 'abr/abr_parser.dart';
 import 'engine/canvas_viewport.dart';
 import 'engine/paint_controller.dart';
 import 'model/brush.dart';
+import 'model/liquify.dart';
 import 'model/paint_tool.dart';
 import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
+import 'ui/co2_chip.dart';
+import 'ui/co2_slider.dart';
 import 'ui/brush_drawer.dart';
 import 'ui/brush_settings_sheet.dart';
 import 'ui/canvas_view.dart';
@@ -231,13 +234,16 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openMore() => showMoreSheet(
-        context,
-        _controller,
-        onSave: () => _save(),
-        onOpen: _openDocument,
-        onEffects: () => showEffectsSheet(context, _controller),
-      );
+  Future<void> _openMore() async {
+    await showMoreSheet(
+      context,
+      _controller,
+      onSave: () => _save(),
+      onOpen: _openDocument,
+      onEffects: () => showEffectsSheet(context, _controller),
+    );
+    if (mounted) setState(() {});
+  }
 
   Future<void> _openColor() async {
     final picked = await showColorSheet(
@@ -285,8 +291,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) => ScreenScope(builder: _build);
 
   Widget _build(BuildContext context) {
-    final showBrushDock =
-        _tool == PaintTool.brush || _tool == PaintTool.eraser;
+    final liquify = _controller.liquifyActive;
+    final showBrushDock = !liquify &&
+        (_tool == PaintTool.brush || _tool == PaintTool.eraser);
 
     return PopScope(
       canPop: _canPop,
@@ -338,17 +345,19 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 520),
                             child: BrushDock(
-                          controller: _controller,
-                          onOpenLibrary: () =>
-                              setState(() => _libraryOpen = true),
-                          onOpenSettings: () =>
-                              showBrushSettingsSheet(context, _controller),
-                          showBrushButton: _tool == PaintTool.brush,
-                        ),
+                              controller: _controller,
+                              onOpenLibrary: () =>
+                                  setState(() => _libraryOpen = true),
+                              onOpenSettings: () => showBrushSettingsSheet(
+                                context,
+                                _controller,
+                              ),
+                              showBrushButton: _tool == PaintTool.brush,
+                            ),
                           ),
                         ),
                       ),
-                    if (_tool == PaintTool.fill)
+                    if (_tool == PaintTool.fill && !liquify)
                       Positioned(
                         left: 12,
                         right: 12,
@@ -393,19 +402,115 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
               ),
               AnimatedBuilder(
                 animation: _controller,
-                builder: (context, _) => ToolBar(
-                  tool: _tool,
-                  color: _controller.brush.color,
-                  onTool: _selectTool,
-                  onColor: _openColor,
-                  onAssist: _openAssist,
-                ),
+                builder: (context, _) => _controller.liquifyActive
+                    ? _LiquifyDock(
+                        controller: _controller,
+                        onDone: () {
+                          _controller.exitLiquify();
+                          setState(() {});
+                        },
+                      )
+                    : ToolBar(
+                        tool: _tool,
+                        color: _controller.brush.color,
+                        onTool: _selectTool,
+                        onColor: _openColor,
+                        onAssist: _openAssist,
+                      ),
               ),
             ],
           ),
         ),
       ),
     ),
+    );
+  }
+}
+
+/// 液化模式的底部控制条：四种形变、笔刷大小、强度、完成。
+class _LiquifyDock extends StatelessWidget {
+  const _LiquifyDock({required this.controller, required this.onDone});
+
+  final PaintController controller;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(
+        color: C.panel,
+        border: Border(top: BorderSide(color: C.hairline, width: 1)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(t('液化'), style: T.label),
+              const Spacer(),
+              Co2Chip(label: t('完成'), active: true, onTap: onDone),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final mode in LiquifyMode.values)
+                Co2Chip(
+                  label: mode.label,
+                  active: controller.liquifyMode == mode,
+                  onTap: () => controller.setLiquifyMode(mode),
+                ),
+            ],
+          ),
+          Row(
+            children: [
+              SizedBox(width: 44, child: Text(t('大小'), style: T.caption)),
+              Expanded(
+                child: Co2Slider(
+                  value: controller.liquifySize,
+                  min: 20,
+                  max: 400,
+                  height: 34,
+                  onChanged: controller.setLiquifySize,
+                ),
+              ),
+              SizedBox(
+                width: 48,
+                child: Text(
+                  '${controller.liquifySize.round()}',
+                  style: T.value,
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              SizedBox(width: 44, child: Text(t('强度'), style: T.caption)),
+              Expanded(
+                child: Co2Slider(
+                  value: controller.liquifyStrength,
+                  min: 0.05,
+                  max: 1,
+                  height: 34,
+                  onChanged: controller.setLiquifyStrength,
+                ),
+              ),
+              SizedBox(
+                width: 48,
+                child: Text(
+                  '${(controller.liquifyStrength * 100).round()}%',
+                  style: T.value,
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

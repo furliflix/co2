@@ -83,6 +83,15 @@ class _MoreSheet extends StatelessWidget {
               },
             ),
           _ActionRow(
+            icon: Icons.water_drop_outlined,
+            title: t('液化'),
+            subtitle: t('局部推挤、旋转、膨胀，作用于当前图层'),
+            onTap: () {
+              Navigator.pop(context);
+              controller.enterLiquify();
+            },
+          ),
+          _ActionRow(
             icon: Icons.layers_clear,
             title: t('清空当前图层'),
             subtitle: t('只清这一层，可以撤销'),

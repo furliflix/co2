@@ -13,6 +13,7 @@ import '../model/document_effects.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
 import '../model/layer_op.dart';
+import '../model/liquify.dart';
 import '../model/perspective.dart';
 import '../model/stroke.dart';
 import '../model/symmetry.dart';
@@ -182,6 +183,221 @@ class PaintController extends ChangeNotifier {
   void addTips(List<BrushTip> tips) {
     if (tips.isEmpty) return;
     _tips.addAll(tips);
+    _bump();
+  }
+
+  // ---------------------------------------------------------------- 液化
+
+  bool _liquifyActive = false;
+  LiquifyMode _liquifyMode = LiquifyMode.push;
+  double _liquifySize = 140;
+  double _liquifyStrength = 0.5;
+  String? _liquifyLayerId;
+  List<LayerOp>? _liquifyOriginalOps;
+  Uint8List? _liquifyPixels;
+  Image? _liquifyPreview;
+  Offset? _liquifyLast;
+  Timer? _liquifyTimer;
+  bool _liquifyChanged = false;
+  int _liquifyWidth = 0;
+  int _liquifyHeight = 0;
+
+  bool get liquifyActive => _liquifyActive;
+  LiquifyMode get liquifyMode => _liquifyMode;
+  double get liquifySize => _liquifySize;
+  double get liquifyStrength => _liquifyStrength;
+
+  void enterLiquify() {
+    if (_maskLayerId != null) exitMaskEditing();
+    _liquifyActive = true;
+    _bump();
+  }
+
+  void exitLiquify() {
+    cancelLiquify();
+    _liquifyActive = false;
+    _bump();
+  }
+
+  void setLiquifyMode(LiquifyMode mode) {
+    _liquifyMode = mode;
+    _bump();
+  }
+
+  void setLiquifySize(double value) {
+    _liquifySize = value.clamp(20.0, 400.0);
+    _bump();
+  }
+
+  void setLiquifyStrength(double value) {
+    _liquifyStrength = value.clamp(0.05, 1.0);
+    _bump();
+  }
+
+  /// 起手：把当前图层栅格化，保留原矢量操作用于撤销。
+  Future<void> beginLiquify(Offset point) async {
+    final layer = activeLayer;
+    if (!_liquifyActive ||
+        layer == null ||
+        layer.isEmpty ||
+        !layer.canDraw ||
+        !layer.visible ||
+        _liquifyPixels != null) {
+      return;
+    }
+
+    _liquifyLayerId = layer.id;
+    _liquifyOriginalOps = List<LayerOp>.of(layer.ops);
+    _liquifyWidth = canvasSize.width.round();
+    _liquifyHeight = canvasSize.height.round();
+
+    final picture = layer.picture(canvasSize);
+    final base = picture.toImageSync(_liquifyWidth, _liquifyHeight);
+    final data = await base.toByteData(format: ImageByteFormat.rawRgba);
+    base.dispose();
+    if (data == null) {
+      _liquifyOriginalOps = null;
+      _liquifyLayerId = null;
+      return;
+    }
+
+    _liquifyPixels = data.buffer.asUint8List();
+    _liquifyLast = point;
+    _liquifyChanged = false;
+
+    final preview = await _decodeLiquifyPixels();
+    if (_liquifyPixels == null || !_liquifyActive) {
+      preview.dispose();
+      return;
+    }
+    _presentLiquify(preview);
+  }
+
+  /// 拖动采样：只重映射笔刷半径内的像素，预览按 ~60ms 节流。
+  void liquifyTo(Offset point) {
+    final pixels = _liquifyPixels;
+    if (pixels == null) return;
+    final last = _liquifyLast ?? point;
+    final delta = point - last;
+    _liquifyLast = point;
+    LiquifyWarp.apply(
+      pixels,
+      _liquifyWidth,
+      _liquifyHeight,
+      center: point,
+      radius: _liquifySize / 2,
+      strength: _liquifyStrength,
+      mode: _liquifyMode,
+      delta: delta,
+    );
+    _liquifyChanged = true;
+    _scheduleLiquifyPreview();
+  }
+
+  /// 抬笔：把结果写成一张位图操作，历史里保留原来的矢量操作。
+  Future<void> endLiquify() async {
+    _liquifyTimer?.cancel();
+    _liquifyTimer = null;
+    final layer = layerById(_liquifyLayerId ?? '');
+    final original = _liquifyOriginalOps;
+    if (layer == null || original == null || _liquifyPixels == null) {
+      _resetLiquify(restore: false);
+      return;
+    }
+    if (!_liquifyChanged) {
+      _resetLiquify(restore: true);
+      return;
+    }
+
+    final image = await _decodeLiquifyPixels();
+    final previous = _liquifyPreview;
+    layer.replaceOps([ImageOp(image)]);
+    _liquifyPreview = image;
+    previous?.dispose();
+
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.replaceOps(original),
+      redo: () => layer.replaceOps([ImageOp(image)]),
+      dispose: () {
+        // 结果图还挂在图层上时不能释放（撤销栈满了被丢弃的情况）。
+        final stillUsed = layer.ops.any(
+          (op) => op is ImageOp && identical(op.image, image),
+        );
+        if (!stillUsed) image.dispose();
+      },
+    ));
+
+    _liquifyPixels = null;
+    _liquifyOriginalOps = null;
+    _liquifyLast = null;
+    _liquifyPreview = null;
+    _liquifyLayerId = null;
+    _liquifyChanged = false;
+    _bump();
+  }
+
+  void cancelLiquify() {
+    if (_liquifyPixels == null && _liquifyPreview == null) return;
+    _resetLiquify(restore: true);
+  }
+
+  void _resetLiquify({required bool restore}) {
+    _liquifyTimer?.cancel();
+    _liquifyTimer = null;
+    final layer = layerById(_liquifyLayerId ?? '');
+    final original = _liquifyOriginalOps;
+    if (restore && layer != null && original != null) {
+      layer.replaceOps(original);
+    }
+    _liquifyPreview?.dispose();
+    _liquifyPreview = null;
+    _liquifyPixels = null;
+    _liquifyOriginalOps = null;
+    _liquifyLast = null;
+    _liquifyLayerId = null;
+    _liquifyChanged = false;
+    _bump();
+  }
+
+  void _scheduleLiquifyPreview() {
+    if (_liquifyTimer != null) return;
+    _liquifyTimer = Timer(const Duration(milliseconds: 60), () async {
+      _liquifyTimer = null;
+      if (!_liquifyActive || _liquifyPixels == null) return;
+      final image = await _decodeLiquifyPixels();
+      if (!_liquifyActive || _liquifyPixels == null) {
+        image.dispose();
+        return;
+      }
+      _presentLiquify(image);
+    });
+  }
+
+  Future<Image> _decodeLiquifyPixels() {
+    final pixels = _liquifyPixels!;
+    final completer = Completer<Image>();
+    decodeImageFromPixels(
+      pixels,
+      _liquifyWidth,
+      _liquifyHeight,
+      PixelFormat.rgba8888,
+      completer.complete,
+    );
+    return completer.future;
+  }
+
+  void _presentLiquify(Image image) {
+    final layer = layerById(_liquifyLayerId ?? '');
+    if (layer == null) {
+      image.dispose();
+      return;
+    }
+    final previous = _liquifyPreview;
+    layer.replaceOps([ImageOp(image)]);
+    _liquifyPreview = image;
+    if (previous != null && !identical(previous, image)) previous.dispose();
     _bump();
   }
 
@@ -611,6 +827,7 @@ class PaintController extends ChangeNotifier {
 
   void selectLayer(String id) {
     if (_activeId == id) return;
+    if (_liquifyPixels != null) cancelLiquify();
     final layer = layerById(id);
     if (layer == null || !layer.canDraw) return;
     _activeId = id;
@@ -784,6 +1001,10 @@ class PaintController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _liquifyTimer?.cancel();
+    _liquifyTimer = null;
+    _liquifyPreview?.dispose();
+    _liquifyPreview = null;
     _disposed = true;
     final liveMasks = <Image>{
       for (final layer in _layers)
