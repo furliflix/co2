@@ -110,6 +110,7 @@ const Map<String, Map<String, String>> translations = {
   '笔迹压缩': {'en': 'Stroke compression', 'ja': 'ストローク圧縮', 'ko': '획 압축', 'es': 'Compresión de trazos'},
   '轻': {'en': 'Light', 'ja': '軽', 'ko': '약', 'es': 'Ligera'},
   '强': {'en': 'Strong', 'ja': '強', 'ko': '강', 'es': 'Fuerte'},
+  '撤销步数': {'en': 'Undo steps', 'ja': '元に戻す回数', 'ko': '실행 취소 횟수', 'es': 'Pasos de deshacer'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

@@ -48,8 +48,9 @@ class _HistoryEntry {
 /// 图层内容是操作序列：笔迹保留为矢量，填充/导入保留为位图。
 /// 撤销只摘掉操作，不需要每步存一张 6MB 的整层快照。
 class PaintController extends ChangeNotifier {
-  PaintController.fromDecoded(DecodedDocument document, {this.undoLimit = 30})
-      : canvasSize = document.canvasSize,
+  PaintController.fromDecoded(DecodedDocument document, {int? undoLimit})
+      : undoLimit = undoLimit ?? PerformancePrefs.undoLimit.value,
+        canvasSize = document.canvasSize,
         _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
     _layers.addAll(document.layers);
     _tips.addAll(document.tips);
@@ -60,8 +61,9 @@ class PaintController extends ChangeNotifier {
     }
   }
 
-  PaintController({required this.canvasSize, this.undoLimit = 30})
-      : _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
+  PaintController({required this.canvasSize, int? undoLimit})
+      : undoLimit = undoLimit ?? PerformancePrefs.undoLimit.value,
+        _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
     _layers.addAll([
       PaintLayer(id: 'background', name: t('背景'), isBackground: true),
       PaintLayer(id: _nextId(), name: t('图层 1')),

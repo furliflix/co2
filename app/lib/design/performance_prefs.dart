@@ -20,7 +20,7 @@ extension StrokeCompressionInfo on StrokeCompression {
   double get tolerance => switch (this) {
         StrokeCompression.off => 0,
         StrokeCompression.light => 0.6,
-        StrokeCompression.strong => 1.6,
+        StrokeCompression.strong => 1.2,
       };
 }
 
@@ -34,6 +34,7 @@ class PerformancePrefs {
       ValueNotifier(false);
   static final ValueNotifier<StrokeCompression> strokeCompression =
       ValueNotifier(StrokeCompression.off);
+  static final ValueNotifier<int> undoLimit = ValueNotifier(30);
 
   static double get simplifyTolerance => strokeCompression.value.tolerance;
 
@@ -58,6 +59,7 @@ class PerformancePrefs {
       for (final value in StrokeCompression.values) {
         if (value.name == raw['compression']) strokeCompression.value = value;
       }
+      undoLimit.value = (raw['undoLimit'] as num?)?.toInt() ?? 30;
     } catch (_) {
       // 读不到就用默认。
     }
@@ -68,6 +70,7 @@ class PerformancePrefs {
       'sleepHidden': sleepHiddenLayers.value,
       'pauseEffects': pauseEffectsWhileDrawing.value,
       'compression': strokeCompression.value.name,
+      'undoLimit': undoLimit.value,
     });
     try {
       if (kIsWeb) {

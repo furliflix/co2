@@ -210,6 +210,7 @@ class _PerformancePage extends StatelessWidget {
         PerformancePrefs.sleepHiddenLayers,
         PerformancePrefs.pauseEffectsWhileDrawing,
         PerformancePrefs.strokeCompression,
+        PerformancePrefs.undoLimit,
       ]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,6 +233,22 @@ class _PerformancePage extends StatelessWidget {
                   PerformancePrefs.save();
                 },
               ),
+            ],
+          ),
+          const SizedBox(height: M.lg),
+          Text(t('撤销步数'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          _Group(
+            children: [
+              for (final steps in const [20, 30, 60, 120])
+                _ChoiceRow(
+                  label: '$steps',
+                  selected: PerformancePrefs.undoLimit.value == steps,
+                  onTap: () {
+                    PerformancePrefs.undoLimit.value = steps;
+                    PerformancePrefs.save();
+                  },
+                ),
             ],
           ),
           const SizedBox(height: M.lg),

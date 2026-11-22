@@ -74,6 +74,12 @@ class Stroke {
     }
 
     simplifyRange(0, _points.length - 1);
+    // 压感变化明显的点强制保留，避免收锋/顿笔被抹平。
+    for (var i = 1; i < _points.length; i++) {
+      if ((_points[i].pressure - _points[i - 1].pressure).abs() > 0.2) {
+        keep[i] = true;
+      }
+    }
     final result = Stroke(brush: brush);
     for (var i = 0; i < _points.length; i++) {
       if (keep[i]) result._points.add(_points[i]);
