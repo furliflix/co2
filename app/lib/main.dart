@@ -4,6 +4,7 @@ import 'package:co2/ui_kit.dart';
 import 'design/appearance.dart';
 import 'design/co2_colors.dart';
 import 'design/co2_theme.dart';
+import 'design/layout_prefs.dart';
 import 'home_screen.dart';
 import 'i18n/i18n.dart';
 import 'paint/color_memory.dart';
@@ -15,6 +16,7 @@ Future<void> main() async {
   Appearance.load();
   I18n.load();
   ColorMemory.load();
+  LayoutPrefs.load();
   await GrainTexture.ensure();
   runApp(const Co2App());
 }
@@ -45,7 +47,11 @@ class _Co2AppState extends State<Co2App> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Appearance.mode, I18n.language]),
+      listenable: Listenable.merge([
+        Appearance.mode,
+        I18n.language,
+        LayoutPrefs.mode,
+      ]),
       builder: (context, _) {
         final platform =
             WidgetsBinding.instance.platformDispatcher.platformBrightness;

@@ -144,10 +144,27 @@ class _ColorSheetState extends State<_ColorSheet> {
               child: Text(t('颜色'), style: T.title),
             ),
             const SizedBox(height: M.xs),
-            _InputField(
-              controller: _input,
-              error: _error,
-              onSubmit: _submitInput,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _InputField(
+                    controller: _input,
+                    error: _error,
+                    onSubmit: _submitInput,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(M.rMd),
+                    border: Border.all(color: C.hairline, width: 1),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: M.sm),
             Flexible(
@@ -204,23 +221,23 @@ class _ColorSheetState extends State<_ColorSheet> {
                         setState(() => _pantoneOpen = !_pantoneOpen),
                     onPick: (c) => _apply(HSVColor.fromColor(c)),
                   ),
-                  const SizedBox(height: M.md),
-                  PressScale(
-                    onTap: () => Navigator.pop(context, color),
-                    child: Container(
-                      height: 48,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: C.accent,
-                        borderRadius: BorderRadius.circular(M.rPill),
-                      ),
-                      child: Text(
-                        t('完成'),
-                        style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
-                      ),
-                    ),
-                  ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            PressScale(
+              onTap: () => Navigator.pop(context, color),
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: C.accent,
+                  borderRadius: BorderRadius.circular(M.rPill),
+                ),
+                child: Text(
+                  t('完成'),
+                  style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
+                ),
               ),
             ),
           ],

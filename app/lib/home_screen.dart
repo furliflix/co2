@@ -57,7 +57,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: C.ground,
       body: SafeArea(
-        child: ListView(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
           children: [
             Row(
@@ -120,6 +123,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ],
           ],
+            ),
+          ),
         ),
       ),
     );
@@ -129,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final choice = await showModalBottomSheet<_CanvasChoice>(
       context: context,
       isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 640),
       backgroundColor: C.panel,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

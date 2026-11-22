@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'design/appearance.dart';
+import 'design/layout_prefs.dart';
 import 'i18n/i18n.dart';
 
 /// 屏幕级重建：外观或语言一变，整棵子树重新构建。
@@ -16,7 +17,11 @@ class ScreenScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Appearance.mode, I18n.language]),
+      listenable: Listenable.merge([
+        Appearance.mode,
+        I18n.language,
+        LayoutPrefs.mode,
+      ]),
       builder: (context, _) => builder(context),
     );
   }

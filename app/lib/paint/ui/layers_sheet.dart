@@ -10,6 +10,7 @@ import '../engine/paint_controller.dart';
 import '../model/layer.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
+import 'pill_switch.dart';
 import 'press_scale.dart';
 
 Future<void> showLayersSheet(BuildContext context, PaintController controller) {
@@ -132,13 +133,9 @@ class _LayersSheet extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Co2Chip(
-                      label: active.alphaLock ? t('已开启') : t('开启'),
-                      active: active.alphaLock,
-                      onTap: () => controller.setAlphaLock(
-                        active.id,
-                        !active.alphaLock,
-                      ),
+                    PillSwitch(
+                      value: active.alphaLock,
+                      onChanged: (v) => controller.setAlphaLock(active.id, v),
                     ),
                   ],
                 ),

@@ -5,6 +5,7 @@ import 'package:co2/ui_kit.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../design/co2_colors.dart';
+import '../design/layout_prefs.dart';
 import '../ui_scope.dart';
 import 'document/document_codec.dart';
 import 'document/document_store.dart';
@@ -22,6 +23,7 @@ import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
 import 'ui/co2_chip.dart';
 import 'ui/co2_slider.dart';
+import 'ui/eraser_icon.dart';
 import 'ui/brush_drawer.dart';
 import 'ui/brush_settings_sheet.dart';
 import 'ui/canvas_view.dart';
@@ -218,6 +220,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   }
 
   void _selectTool(PaintTool tool) {
+    if (_controller.liquifyActive) _controller.exitLiquify();
     setState(() {
       _tool = tool;
       _libraryOpen = false;
@@ -338,6 +341,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     final liquify = _controller.liquifyActive;
     final showBrushDock = !liquify &&
         (_tool == PaintTool.brush || _tool == PaintTool.eraser);
+    final tablet = LayoutPrefs.isTabletOf(context);
 
     return PopScope(
       canPop: _canPop,
@@ -346,129 +350,186 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
         _close();
       },
       child: Scaffold(
-      backgroundColor: C.ground,
-      body: ColoredBox(
-        // 状态栏与导航栏区域延续面板色，和上下栏连成一体。
-        color: C.panel,
-        child: SafeArea(
-          child: Column(
-            children: [
-              AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) => TopBar(
-                  title: '${t(_documentName)} · '
-                      '${widget.canvasSize.width.round()} × '
-                      '${widget.canvasSize.height.round()}',
-                  canUndo: _controller.canUndo,
-                  canRedo: _controller.canRedo,
-                  onUndo: _controller.undo,
-                  onRedo: _controller.redo,
-                  onLayers: _openLayers,
-                  onExport: _export,
-                  onMore: _openMore,
-                  onBack: _close,
-                ),
-              ),
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: CanvasView(
+        backgroundColor: C.ground,
+        body: ColoredBox(
+          // 状态栏与导航栏区域延续面板色，和栏位连成一体。
+          color: C.panel,
+          child: SafeArea(
+            child: tablet
+                ? Row(
+                    children: [
+                      _ToolRail(
                         controller: _controller,
-                        viewport: _viewport,
                         tool: _tool,
-                        fitBottomInset: _dockInset,
-                      ),
-                    ),
-                    if (showBrushDock)
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 12,
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 520),
-                            child: BrushDock(
-                              controller: _controller,
-                              onOpenLibrary: () =>
-                                  setState(() => _libraryOpen = true),
-                              onOpenSettings: () => showBrushSettingsSheet(
-                                context,
-                                _controller,
-                              ),
-                              showBrushButton: _tool == PaintTool.brush,
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (_tool == PaintTool.fill && !liquify)
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 12,
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 520),
-                            child: FillDock(controller: _controller),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      top: 10,
-                      left: 12,
-                      right: 12,
-                      child: AnimatedBuilder(
-                        animation: _controller,
-                        builder: (context, _) {
-                          if (!_controller.maskEditing) {
-                            return const SizedBox.shrink();
-                          }
-                          return _MaskBanner(
-                            layerName: _controller.maskLayer?.name ?? '',
-                            onExit: _controller.exitMaskEditing,
-                          );
-                        },
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: BrushDrawer(
-                        controller: _controller,
-                        open: _libraryOpen,
-                        onClose: () => setState(() => _libraryOpen = false),
-                        onImport: _importAbr,
-                        importing: _importing,
-                        onTypeSelected: _selectBrushType,
-                        onTipSelected: _selectTip,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) => _controller.liquifyActive
-                    ? _LiquifyDock(
-                        controller: _controller,
-                        onDone: () {
-                          _controller.exitLiquify();
-                          setState(() {});
-                        },
-                      )
-                    : ToolBar(
-                        tool: _tool,
-                        color: _controller.brush.color,
                         onTool: _selectTool,
                         onColor: _openColor,
                         onAssist: _openAssist,
                       ),
-              ),
-            ],
+                      Expanded(
+                        child: _canvasArea(
+                          context,
+                          liquify: liquify,
+                          showBrushDock: showBrushDock,
+                          tablet: true,
+                        ),
+                      ),
+                      _ActionRail(
+                        controller: _controller,
+                        onBack: _close,
+                        onUndo: _controller.undo,
+                        onRedo: _controller.redo,
+                        onLayers: _openLayers,
+                        onExport: _export,
+                        onMore: _openMore,
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, _) => TopBar(
+                          title: '${t(_documentName)} · '
+                              '${widget.canvasSize.width.round()} × '
+                              '${widget.canvasSize.height.round()}',
+                          canUndo: _controller.canUndo,
+                          canRedo: _controller.canRedo,
+                          onUndo: _controller.undo,
+                          onRedo: _controller.redo,
+                          onLayers: _openLayers,
+                          onExport: _export,
+                          onMore: _openMore,
+                          onBack: _close,
+                        ),
+                      ),
+                      Expanded(
+                        child: _canvasArea(
+                          context,
+                          liquify: liquify,
+                          showBrushDock: showBrushDock,
+                          tablet: false,
+                        ),
+                      ),
+                      AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, _) => liquify
+                            ? _liquifyDock()
+                            : ToolBar(
+                                tool: _tool,
+                                color: _controller.brush.color,
+                                onTool: _selectTool,
+                                onColor: _openColor,
+                                onAssist: _openAssist,
+                              ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
-    ),
     );
   }
+
+  Widget _liquifyDock() => _LiquifyDock(
+        controller: _controller,
+        onDone: () {
+          _controller.exitLiquify();
+          setState(() {});
+        },
+      );
+
+  Widget _canvasArea(
+    BuildContext context, {
+    required bool liquify,
+    required bool showBrushDock,
+    required bool tablet,
+  }) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CanvasView(
+            controller: _controller,
+            viewport: _viewport,
+            tool: _tool,
+            fitBottomInset: _dockInset,
+          ),
+        ),
+        if (showBrushDock)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: BrushDock(
+                  controller: _controller,
+                  onOpenLibrary: () => setState(() => _libraryOpen = true),
+                  onOpenSettings: () => showBrushSettingsSheet(
+                    context,
+                    _controller,
+                  ),
+                  showBrushButton: _tool == PaintTool.brush,
+                ),
+              ),
+            ),
+          ),
+        if (_tool == PaintTool.fill && !liquify)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: FillDock(controller: _controller),
+              ),
+            ),
+          ),
+        if (liquify && tablet)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: _liquifyDock(),
+              ),
+            ),
+          ),
+        Positioned(
+          top: 10,
+          left: 12,
+          right: 12,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              if (!_controller.maskEditing) {
+                return const SizedBox.shrink();
+              }
+              return _MaskBanner(
+                layerName: _controller.maskLayer?.name ?? '',
+                onExit: _controller.exitMaskEditing,
+              );
+            },
+          ),
+        ),
+        Positioned.fill(
+          child: BrushDrawer(
+            controller: _controller,
+            open: _libraryOpen,
+            onClose: () => setState(() => _libraryOpen = false),
+            onImport: _importAbr,
+            importing: _importing,
+            onTypeSelected: _selectBrushType,
+            onTipSelected: _selectTip,
+          ),
+        ),
+      ],
+    );
+  }
+
 }
 
 /// 液化模式的底部控制条：四种形变、笔刷大小、强度、完成。
@@ -607,6 +668,252 @@ class _MaskBanner extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 平板左侧工具栏：只留图标，一列到底。
+class _ToolRail extends StatelessWidget {
+  const _ToolRail({
+    required this.controller,
+    required this.tool,
+    required this.onTool,
+    required this.onColor,
+    required this.onAssist,
+  });
+
+  final PaintController controller;
+  final PaintTool tool;
+  final ValueChanged<PaintTool> onTool;
+  final VoidCallback onColor;
+  final VoidCallback onAssist;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final color = controller.brush.color;
+        Widget icon(IconData data, bool active) => Icon(
+              data,
+              size: 22,
+              color: active ? C.accent : C.muted,
+            );
+        return Container(
+          width: 60,
+          decoration: BoxDecoration(
+            color: C.panel,
+            border: Border(
+              right: BorderSide(color: C.hairline, width: 1),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              _RailButton(
+                label: t('画笔'),
+                active: tool == PaintTool.brush,
+                onTap: () => onTool(PaintTool.brush),
+                child: icon(Icons.brush_outlined, tool == PaintTool.brush),
+              ),
+              _RailButton(
+                label: t('橡皮'),
+                active: tool == PaintTool.eraser,
+                onTap: () => onTool(PaintTool.eraser),
+                child: EraserIcon(
+                  color: tool == PaintTool.eraser ? C.accent : C.muted,
+                ),
+              ),
+              _RailButton(
+                label: t('填充'),
+                active: tool == PaintTool.fill,
+                onTap: () => onTool(PaintTool.fill),
+                child: icon(Icons.format_color_fill, tool == PaintTool.fill),
+              ),
+              _RailButton(
+                label: t('吸管'),
+                active: tool == PaintTool.eyedropper,
+                onTap: () => onTool(PaintTool.eyedropper),
+                child: icon(Icons.colorize, tool == PaintTool.eyedropper),
+              ),
+              _RailButton(
+                label: t('移动'),
+                active: tool == PaintTool.pan,
+                onTap: () => onTool(PaintTool.pan),
+                child: icon(Icons.pan_tool_outlined, tool == PaintTool.pan),
+              ),
+              _RailButton(
+                label: t('颜色'),
+                active: false,
+                onTap: onColor,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: C.field,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Container(
+                    width: 15,
+                    height: 15,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0x33000000),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _RailButton(
+                label: t('辅助'),
+                active: false,
+                onTap: onAssist,
+                child: icon(Icons.straighten, false),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 平板右侧动作栏：返回、撤销重做、图层、导出、更多。
+class _ActionRail extends StatelessWidget {
+  const _ActionRail({
+    required this.controller,
+    required this.onBack,
+    required this.onUndo,
+    required this.onRedo,
+    required this.onLayers,
+    required this.onExport,
+    required this.onMore,
+  });
+
+  final PaintController controller;
+  final VoidCallback onBack;
+  final VoidCallback onUndo;
+  final VoidCallback onRedo;
+  final VoidCallback onLayers;
+  final VoidCallback onExport;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) => Container(
+        width: 60,
+        decoration: BoxDecoration(
+          color: C.panel,
+          border: Border(
+            left: BorderSide(color: C.hairline, width: 1),
+          ),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            _RailButton(
+              label: t('返回'),
+              active: false,
+              onTap: onBack,
+              child: Icon(Icons.arrow_back, size: 22, color: C.ink),
+            ),
+            const SizedBox(height: 6),
+            _RailButton(
+              label: t('撤销'),
+              active: false,
+              onTap: controller.canUndo ? onUndo : null,
+              child: Icon(
+                Icons.undo,
+                size: 22,
+                color: controller.canUndo ? C.muted : C.disabled,
+              ),
+            ),
+            _RailButton(
+              label: t('重做'),
+              active: false,
+              onTap: controller.canRedo ? onRedo : null,
+              child: Icon(
+                Icons.redo,
+                size: 22,
+                color: controller.canRedo ? C.muted : C.disabled,
+              ),
+            ),
+            _RailButton(
+              label: t('图层'),
+              active: false,
+              onTap: onLayers,
+              child: Icon(
+                Icons.layers_outlined,
+                size: 22,
+                color: C.muted,
+              ),
+            ),
+            _RailButton(
+              label: t('导出'),
+              active: false,
+              onTap: onExport,
+              child: Icon(
+                Icons.share_outlined,
+                size: 22,
+                color: C.muted,
+              ),
+            ),
+            const Spacer(),
+            _RailButton(
+              label: t('更多'),
+              active: false,
+              onTap: onMore,
+              child: Icon(Icons.more_vert, size: 22, color: C.muted),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RailButton extends StatelessWidget {
+  const _RailButton({
+    required this.label,
+    required this.child,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final Widget child;
+  final bool active;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: label,
+      button: true,
+      selected: active,
+      enabled: onTap != null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+        child: PressScale(
+          onTap: onTap,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: active ? C.field : Colors.transparent,
+              borderRadius: BorderRadius.circular(M.rMd),
+            ),
+            child: Center(child: child),
+          ),
+        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/document_effects.dart';
 import 'co2_chip.dart';
+import 'pill_switch.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
 
@@ -179,10 +180,9 @@ class _EffectsSheet extends StatelessWidget {
                       Expanded(
                         child: Text(t('反转色'), style: T.caption),
                       ),
-                      Co2Chip(
-                        label: e.invert ? t('已开启') : t('关闭'),
-                        active: e.invert,
-                        onTap: () => update(e.copyWith(invert: !e.invert)),
+                      PillSwitch(
+                        value: e.invert,
+                        onChanged: (v) => update(e.copyWith(invert: v)),
                       ),
                     ],
                   ),
@@ -191,10 +191,9 @@ class _EffectsSheet extends StatelessWidget {
                     children: [
                       _SectionTitle(t('光影')),
                       const Spacer(),
-                      Co2Chip(
-                        label: e.lightOn ? t('已开启') : t('关闭'),
-                        active: e.lightOn,
-                        onTap: () => update(e.copyWith(lightOn: !e.lightOn)),
+                      PillSwitch(
+                        value: e.lightOn,
+                        onChanged: (v) => update(e.copyWith(lightOn: v)),
                       ),
                     ],
                   ),

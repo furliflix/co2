@@ -3,6 +3,7 @@ import 'package:co2/ui_kit.dart';
 import 'app_info.dart';
 import 'design/appearance.dart';
 import 'design/co2_colors.dart';
+import 'design/layout_prefs.dart';
 import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
@@ -36,6 +37,12 @@ class SettingsScreen extends StatelessWidget {
                         title: t('外观'),
                         value: t(Appearance.mode.value.label),
                         onTap: () => _push(context, '外观', () => _AppearancePage()),
+                      ),
+                      _SettingRow(
+                        icon: Icons.devices_outlined,
+                        title: t('布局'),
+                        value: t(LayoutPrefs.mode.value.labelKey),
+                        onTap: () => _push(context, '布局', () => _LayoutPage()),
                       ),
                       _SettingRow(
                         icon: Icons.translate,
@@ -181,6 +188,22 @@ class _AppearancePage extends StatelessWidget {
             label: t(mode.label),
             selected: Appearance.mode.value == mode,
             onTap: () => Appearance.setMode(mode),
+          ),
+      ],
+    );
+  }
+}
+
+class _LayoutPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return _Group(
+      children: [
+        for (final mode in LayoutMode.values)
+          _ChoiceRow(
+            label: t(mode.labelKey),
+            selected: LayoutPrefs.mode.value == mode,
+            onTap: () => LayoutPrefs.setMode(mode),
           ),
       ],
     );
