@@ -17,6 +17,7 @@ import 'model/paint_tool.dart';
 import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
 import 'ui/brush_drawer.dart';
+import 'ui/brush_settings_sheet.dart';
 import 'ui/canvas_view.dart';
 import 'ui/color_sheet.dart';
 import 'ui/effects_sheet.dart';
@@ -336,6 +337,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                           controller: _controller,
                           onOpenLibrary: () =>
                               setState(() => _libraryOpen = true),
+                          onOpenSettings: () =>
+                              showBrushSettingsSheet(context, _controller),
                           showBrushButton: _tool == PaintTool.brush,
                         ),
                           ),

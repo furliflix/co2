@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/brush.dart';
+import 'package:co2/paint/model/brush_settings.dart';
 import 'package:co2/paint/model/stroke.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -303,5 +304,37 @@ void main() {
     final middle = inkHeight(60);
     expect(inkHeight(25), lessThan(middle), reason: '起笔应收细');
     expect(inkHeight(96), lessThan(middle), reason: '收笔应收细');
+  });
+
+  testWidgets('收笔强度可调：0 基本不收，1 明显收细', (tester) async {
+    Stroke make(double taper) {
+      final stroke = Stroke(
+        brush: Brush(
+          type: BrushType.pen,
+          size: 24,
+          settings: BrushSettings(hardness: 1, taper: taper),
+        ),
+      );
+      for (var x = 20.0; x <= 100; x += 2) {
+        stroke.add(Offset(x, 40), 1);
+      }
+      return stroke;
+    }
+
+    final flat = (await tester.runAsync(() => _render(make(0))))!;
+    final sharp = (await tester.runAsync(() => _render(make(1))))!;
+
+    int inkHeight(Uint8List px, int x) {
+      var count = 0;
+      for (var y = 0; y < 80; y++) {
+        if (_luminance(px, 120, x, y) < 128) count++;
+      }
+      return count;
+    }
+
+    expect(inkHeight(sharp, 96), lessThan(inkHeight(sharp, 60) - 3),
+        reason: 'taper=1 时末端应明显细');
+    expect(inkHeight(flat, 96), closeTo(inkHeight(flat, 60), 2),
+        reason: 'taper=0 时末端应与中段同宽');
   });
 }

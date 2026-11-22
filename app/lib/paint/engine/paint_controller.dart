@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import '../../design/co2_colors.dart';
 import '../model/brush.dart';
+import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/export_format.dart';
 import '../model/layer.dart';
@@ -41,7 +42,7 @@ class _HistoryEntry {
 class PaintController extends ChangeNotifier {
   PaintController.fromDecoded(DecodedDocument document, {this.undoLimit = 30})
       : canvasSize = document.canvasSize,
-        _brush = const Brush() {
+        _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
     _layers.addAll(document.layers);
     _tips.addAll(document.tips);
     _activeId = document.activeLayerId;
@@ -52,7 +53,7 @@ class PaintController extends ChangeNotifier {
   }
 
   PaintController({required this.canvasSize, this.undoLimit = 30})
-      : _brush = const Brush() {
+      : _brush = const Brush(settings: BrushSettings(hardness: 1.0, taper: 0.7)) {
     _layers.addAll([
       PaintLayer(id: 'background', name: '背景', isBackground: true),
       PaintLayer(id: _nextId(), name: '图层 1'),
@@ -67,6 +68,9 @@ class PaintController extends ChangeNotifier {
   final List<_HistoryEntry> _undo = [];
   final List<_HistoryEntry> _redo = [];
   final List<BrushTip> _tips = [];
+
+  /// 每种笔尖各自记住自己的手感参数。
+  final Map<BrushType, BrushSettings> _settingsByType = {};
 
   /// 所有创建过的蒙版图。蒙版快照会在多个历史记录之间共享，
   /// 逐个记录去释放必然重复释放，所以统一登记、退出时按存活判断释放一次。
@@ -122,12 +126,25 @@ class PaintController extends ChangeNotifier {
 
   void setType(BrushType type) {
     if (type == BrushType.custom && _brush.tip == null) return;
-    _brush = _brush.copyWith(type: type);
+    _brush = _brush.copyWith(type: type, settings: settingsFor(type));
+    _bump();
+  }
+
+  BrushSettings settingsFor(BrushType type) =>
+      _settingsByType[type] ?? BrushSettings.defaultsFor(type);
+
+  void setSettings(BrushSettings settings) {
+    _settingsByType[_brush.type] = settings;
+    _brush = _brush.copyWith(settings: settings);
     _bump();
   }
 
   void setTip(BrushTip tip) {
-    _brush = _brush.copyWith(type: BrushType.custom, tip: tip);
+    _brush = _brush.copyWith(
+      type: BrushType.custom,
+      tip: tip,
+      settings: settingsFor(BrushType.custom),
+    );
     _bump();
   }
 

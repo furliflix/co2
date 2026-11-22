@@ -18,11 +18,13 @@ class BrushDock extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onOpenLibrary,
+    required this.onOpenSettings,
     this.showBrushButton = true,
   });
 
   final PaintController controller;
   final VoidCallback onOpenLibrary;
+  final VoidCallback onOpenSettings;
 
   /// 橡皮没有笔尖可选，隐藏笔刷库入口。
   final bool showBrushButton;
@@ -79,7 +81,27 @@ class BrushDock extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Icon(Icons.grid_view, size: 16, color: C.muted),
+                        SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: PressScale(
+                            onTap: onOpenSettings,
+                            child: Center(
+                              child: Icon(Icons.tune, size: 16, color: C.muted),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: PressScale(
+                            onTap: onOpenLibrary,
+                            child: Center(
+                              child:
+                                  Icon(Icons.grid_view, size: 16, color: C.muted),
+                            ),
+                          ),
+                        ),
                         const SizedBox(width: 2),
                       ],
                     ),

@@ -98,23 +98,27 @@ class BrushRenderer {
 
   // -------------------------------------------------------------- 收笔锥形
 
-  /// 两端按弧长收细，收到 45%。对应 Photoshop 的 Fade。
+  /// 两端按弧长收细。对应 Photoshop 的 Fade，强度由笔刷参数控制。
   ///
-  /// 收得太狠（30% 以下）会让每一笔都像矛头；45% 加平滑曲线更像真实的
-  /// 起笔和收笔，鼠标画出来也不僵硬。
+  /// taper = 0 完全不收（适合勾线），1 最尖（适合书法/速写）。
   static double _taperFactor(
     double travelled,
     double total,
     double size,
+    double taper,
   ) {
-    if (total <= 1) return 1.0;
-    final fade = math.min(total * 0.22, size * 2.2);
+    if (taper <= 0.02 || total <= 1) return 1.0;
+    final fade = math.min(
+      total * (0.10 + 0.20 * taper),
+      size * (0.8 + 1.8 * taper),
+    );
     if (fade <= 0.5) return 1.0;
     final head = (travelled / fade).clamp(0.0, 1.0);
     final tail = ((total - travelled) / fade).clamp(0.0, 1.0);
     final t = math.min(head, tail);
     final smooth = t * t * (3 - 2 * t);
-    return 0.45 + 0.55 * smooth;
+    final endWidth = 0.75 - 0.35 * taper;
+    return endWidth + (1 - endWidth) * smooth;
   }
 
   // ---------------------------------------------------------------- 钢笔
@@ -137,7 +141,8 @@ class BrushRenderer {
     double radiusAt(int index) {
       final base = brush.size * (0.35 + 0.65 * points[index].pressure) / 2;
       if (cumulative == null) return base;
-      return base * _taperFactor(cumulative[index], total, brush.size);
+      return base *
+          _taperFactor(cumulative[index], total, brush.size, brush.settings.taper);
     }
 
     if (points.length == 1) {
@@ -206,7 +211,10 @@ class BrushRenderer {
     double alpha,
     List<double>? cumulative,
   ) {
-    final stamps = _resample(points, math.max(0.7, brush.size * 0.09));
+    final stamps = _resample(
+      points,
+      math.max(0.7, brush.size * 0.09 * brush.settings.spacing),
+    );
     final total = _totalTravelled(stamps);
 
     for (var i = 0; i < stamps.length; i++) {
@@ -216,7 +224,7 @@ class BrushRenderer {
       final n3 = _noise(i, 3);
       final taper = cumulative == null
           ? 1.0
-          : _taperFactor(stamp.travelled, total, brush.size);
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final radius = brush.size * (0.38 + 0.62 * stamp.pressure) / 2 * taper;
       final offset = Offset(
         (n1 - 0.5) * brush.size * 0.10,
@@ -243,7 +251,10 @@ class BrushRenderer {
     List<double>? cumulative,
   ) {
     paint.color = color.withValues(alpha: alpha);
-    final stamps = _resample(points, math.max(0.8, brush.size * 0.05));
+    final stamps = _resample(
+      points,
+      math.max(0.8, brush.size * 0.05 * brush.settings.spacing),
+    );
     final total = _totalTravelled(stamps);
     const nibAngle = -math.pi / 4;
     final thickness = math.max(1.2, brush.size * 0.11);
@@ -251,7 +262,7 @@ class BrushRenderer {
     for (final stamp in stamps) {
       final taper = cumulative == null
           ? 1.0
-          : _taperFactor(stamp.travelled, total, brush.size);
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final length = brush.size * (0.45 + 0.55 * stamp.pressure) * taper;
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
@@ -282,19 +293,22 @@ class BrushRenderer {
     double alpha,
     List<double>? cumulative,
   ) {
-    final stamps = _resample(points, math.max(0.6, brush.size * 0.06));
+    final stamps = _resample(
+      points,
+      math.max(0.6, brush.size * 0.06 * brush.settings.spacing),
+    );
     final total = _totalTravelled(stamps);
     paint.shader = Gradient.radial(
       Offset.zero,
       1.0,
       [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
-      const [0.35, 1.0],
+      [brush.settings.hardness.clamp(0.02, 0.98), 1.0],
     );
 
     for (final stamp in stamps) {
       final taper = cumulative == null
           ? 1.0
-          : _taperFactor(stamp.travelled, total, brush.size);
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final radius = math.max(
         0.5,
         brush.size * (0.25 + 0.75 * stamp.pressure) / 2 * taper,
@@ -318,14 +332,16 @@ class BrushRenderer {
     double alpha,
     List<double>? cumulative,
   ) {
-    final spacing = math.max(0.8, brush.size * 0.07);
+    final spacing =
+        math.max(0.8, brush.size * 0.07 * brush.settings.spacing);
     final stamps = _resample(points, spacing);
     final total = _totalTravelled(stamps);
     final radius = brush.size / 2;
     // 相邻印章重叠十几次，单章直接给满 alpha 会立刻叠成全黑。
     // 按重叠次数反推：整笔一遍之后的浓度 ≈ 设定的不透明度。
     final overlap = math.max(1.0, 2 * radius / spacing);
-    final perStamp = (1 - math.pow(1 - alpha, 1 / overlap)).toDouble();
+    final perStamp =
+        (1 - math.pow(1 - alpha, 1 / overlap)).toDouble() * brush.settings.flow;
     paint.shader = Gradient.radial(
       Offset.zero,
       1.0,
@@ -334,13 +350,13 @@ class BrushRenderer {
         color.withValues(alpha: perStamp),
         color.withValues(alpha: 0),
       ],
-      const [0.0, 0.84, 1.0],
+      [0.0, (0.5 + brush.settings.hardness * 0.45).clamp(0.5, 0.98), 1.0],
     );
 
     for (final stamp in stamps) {
       final taper = cumulative == null
           ? 1.0
-          : _taperFactor(stamp.travelled, total, brush.size);
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final r = math.max(
         0.5,
         brush.size * (0.9 + 0.1 * stamp.pressure) / 2 * taper,
@@ -366,15 +382,19 @@ class BrushRenderer {
     double alpha,
     List<double>? cumulative,
   ) {
-    final stamps = _resample(points, math.max(0.8, brush.size * 0.06));
+    final stamps = _resample(
+      points,
+      math.max(0.8, brush.size * 0.06 * brush.settings.spacing),
+    );
     final total = _totalTravelled(stamps);
+    final flow = brush.settings.flow;
     paint.shader = Gradient.radial(
       Offset.zero,
       1.0,
       [
-        color.withValues(alpha: alpha * 0.030),
-        color.withValues(alpha: alpha * 0.024),
-        color.withValues(alpha: alpha * 0.052),
+        color.withValues(alpha: alpha * 0.030 * flow),
+        color.withValues(alpha: alpha * 0.024 * flow),
+        color.withValues(alpha: alpha * 0.052 * flow),
         color.withValues(alpha: 0),
       ],
       const [0.0, 0.55, 0.9, 1.0],
@@ -384,7 +404,7 @@ class BrushRenderer {
       final stamp = stamps[i];
       final taper = cumulative == null
           ? 1.0
-          : _taperFactor(stamp.travelled, total, brush.size);
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final radius = math.max(
         1.0,
         brush.size * (0.35 + 0.65 * stamp.pressure) / 2 * taper,
@@ -421,7 +441,10 @@ class BrushRenderer {
       return;
     }
 
-    final stamps = _resample(points, math.max(0.5, brush.size * tip.spacing));
+    final stamps = _resample(
+      points,
+      math.max(0.5, brush.size * tip.spacing * brush.settings.spacing),
+    );
     final total = _totalTravelled(stamps);
     final baseScale = brush.size / tip.sourceSize;
     paint.colorFilter = ColorFilter.mode(
@@ -434,7 +457,7 @@ class BrushRenderer {
     for (final stamp in stamps) {
       final taper = cumulative == null
           ? 1.0
-          : _taperFactor(stamp.travelled, total, brush.size);
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final scale = baseScale * (0.8 + 0.2 * stamp.pressure) * taper;
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);

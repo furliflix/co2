@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 
 import '../engine/paint_controller.dart';
 import '../model/brush.dart';
+import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/layer.dart';
 import '../model/layer_op.dart';
@@ -245,6 +246,7 @@ class DocumentCodec {
         'opacity': brush.opacity,
         'erase': brush.erase,
         if (brush.tip != null) 'tip': brush.tip!.id,
+        'settings': brush.settings.toJson(),
       };
 
   static Brush _decodeBrush(
@@ -259,6 +261,7 @@ class DocumentCodec {
       opacity: (raw['opacity'] as num).toDouble(),
       erase: raw['erase'] as bool? ?? false,
       tip: tipId == null ? null : tips[tipId],
+      settings: BrushSettings.fromJson(raw['settings'] as Map<String, dynamic>?),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../design/co2_colors.dart';
+import 'brush_settings.dart';
 
 /// 笔尖种类。custom 表示从 .abr 导入的位图笔尖。
 enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, custom }
@@ -59,6 +60,7 @@ class Brush {
     this.opacity = 1.0,
     this.erase = false,
     this.tip,
+    this.settings = const BrushSettings(),
   });
 
   final BrushType type;
@@ -73,6 +75,9 @@ class Brush {
 
   /// 仅 [BrushType.custom] 使用。
   final BrushTip? tip;
+
+  /// 手感参数：间距、硬度、流量、收笔强度。
+  final BrushSettings settings;
 
   /// 显示名：导入笔尖用笔尖名，其余用类型名。
   String get displayName =>
@@ -90,6 +95,7 @@ class Brush {
     double? opacity,
     bool? erase,
     BrushTip? tip,
+    BrushSettings? settings,
   }) {
     return Brush(
       type: type ?? this.type,
@@ -98,6 +104,7 @@ class Brush {
       opacity: opacity ?? this.opacity,
       erase: erase ?? this.erase,
       tip: tip ?? this.tip,
+      settings: settings ?? this.settings,
     );
   }
 }
