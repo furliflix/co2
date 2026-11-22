@@ -102,6 +102,20 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  void renameGroup(String id, String name) {
+    final group = groupById(id);
+    if (group == null) return;
+    group.name = name;
+    _bump();
+  }
+
+  void moveLayerToGroup(String layerId, String? groupId) {
+    final layer = layerById(layerId);
+    if (layer == null || layer.isBackground) return;
+    layer.groupId = groupId;
+    _bump();
+  }
+
   void setGroupVisible(String id, bool value) {
     final group = groupById(id);
     if (group == null) return;

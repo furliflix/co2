@@ -46,6 +46,54 @@ class _LayersSheetState extends State<_LayersSheet> {
     super.dispose();
   }
 
+  Future<void> _renameGroup(BuildContext context, LayerGroup group) async {
+    final input = TextEditingController(text: group.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t('重命名组'), style: T.title),
+        content: TextField(controller: input, autofocus: true, style: T.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, input.text),
+            child: Text(t('保存'), style: T.label.copyWith(color: C.accent)),
+          ),
+        ],
+      ),
+    );
+    input.dispose();
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isNotEmpty) controller.renameGroup(group.id, trimmed);
+  }
+
+  Future<void> _moveLayer(BuildContext context, PaintLayer layer) async {
+    final choice = await showModalBottomSheet<String?>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(t('移出组'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, ''),
+            ),
+            for (final group in controller.groups)
+              ListTile(
+                title: Text(group.name, style: T.body),
+                onTap: () => Navigator.pop(sheetContext, group.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null) return;
+    controller.moveLayerToGroup(layer.id, choice.isEmpty ? null : choice);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -252,6 +300,7 @@ class _LayersSheetState extends State<_LayersSheet> {
                           controller.setGroupVisible(item.id, !item.visible),
                       onToggleCollapse: () =>
                           controller.toggleGroupCollapsed(item.id),
+                      onRename: () => _renameGroup(context, item),
                       onOpacity: (v) =>
                           controller.setGroupOpacity(item.id, v),
                     );
@@ -267,6 +316,9 @@ class _LayersSheetState extends State<_LayersSheet> {
                     selected: layer.id == active?.id,
                     onTap: layer.canDraw
                         ? () => controller.selectLayer(layer.id)
+                        : null,
+                    onLongPress: layer.canDraw
+                        ? () => _moveLayer(context, layer)
                         : null,
                     onToggleVisibility: layer.isBackground
                         ? null
@@ -356,6 +408,7 @@ class _GroupRow extends StatelessWidget {
     required this.onToggleVisible,
     required this.onToggleCollapse,
     required this.onOpacity,
+    required this.onRename,
   });
 
   final LayerGroup group;
@@ -363,12 +416,15 @@ class _GroupRow extends StatelessWidget {
   final VoidCallback onToggleVisible;
   final VoidCallback onToggleCollapse;
   final ValueChanged<double> onOpacity;
+  final VoidCallback onRename;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      child: Container(
+      child: GestureDetector(
+        onLongPress: onRename,
+        child: Container(
         padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
         decoration: BoxDecoration(
           color: C.raised,
@@ -412,6 +468,7 @@ class _GroupRow extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -424,6 +481,7 @@ class _LayerRow extends StatelessWidget {
     required this.maskEditing,
     required this.selected,
     required this.onTap,
+    this.onLongPress,
     required this.onToggleVisibility,
   });
 
@@ -432,6 +490,7 @@ class _LayerRow extends StatelessWidget {
   final bool maskEditing;
   final bool selected;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onToggleVisibility;
 
   @override
@@ -441,6 +500,7 @@ class _LayerRow extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Container(
           height: 56,
           decoration: BoxDecoration(

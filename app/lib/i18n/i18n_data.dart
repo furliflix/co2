@@ -129,6 +129,8 @@ const Map<String, Map<String, String>> translations = {
   '搜索图层': {'en': 'Search layers', 'ja': 'レイヤー検索', 'ko': '레이어 검색', 'es': 'Buscar capas'},
   '新建组': {'en': 'New group', 'ja': '新しいグループ', 'ko': '새 그룹', 'es': 'Nuevo grupo'},
   '组 {n}': {'en': 'Group {n}', 'ja': 'グループ {n}', 'ko': '그룹 {n}', 'es': 'Grupo {n}'},
+  '重命名组': {'en': 'Rename group', 'ja': 'グループ名を変更', 'ko': '그룹 이름 변경', 'es': 'Renombrar grupo'},
+  '移出组': {'en': 'Remove from group', 'ja': 'グループから外す', 'ko': '그룹에서 제거', 'es': 'Quitar del grupo'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},
