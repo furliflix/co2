@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -17,6 +18,7 @@ import '../ui/layers_sheet.dart';
 import '../ui/press_scale.dart';
 import '../ui/tool_bar.dart';
 import 'animation_project.dart';
+import 'animation_store.dart';
 
 /// M1 手书动画编辑器：逐帧绘制、翻帧、播放。
 ///
@@ -97,6 +99,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                 setState(() {});
               },
               onLayers: () => _openLayers(context),
+              onMore: () => _openMore(context),
             ),
             Expanded(
               child: Stack(
@@ -187,6 +190,58 @@ class _AnimationScreenState extends State<AnimationScreen> {
 
   Future<void> _openLayers(BuildContext context) =>
       showLayersSheet(context, _project.controller);
+
+  Future<void> _openMore(BuildContext context) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.save_outlined),
+              title: Text(t('保存工程'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'save'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(t('导出序列帧'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'zip'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'save') {
+      if (!AnimationStore.canSaveToDisk) {
+        _toast(t('网页端暂不支持保存工程'));
+        return;
+      }
+      final path = await AnimationStore.save(_project, '动画');
+      if (mounted) _toast(t('已保存：{path}', {'path': path}));
+    } else {
+      final bytes = await AnimationStore.frameZip(_project);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: 'frames.zip',
+              mimeType: 'application/zip',
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message, style: T.body)),
+    );
+  }
 }
 
 class _Header extends StatelessWidget {
@@ -200,6 +255,7 @@ class _Header extends StatelessWidget {
     required this.onUndo,
     required this.onRedo,
     required this.onLayers,
+    required this.onMore,
   });
 
   final int fps;
@@ -211,6 +267,7 @@ class _Header extends StatelessWidget {
   final VoidCallback onUndo;
   final VoidCallback onRedo;
   final VoidCallback onLayers;
+  final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -252,6 +309,7 @@ class _Header extends StatelessWidget {
             onTap: canRedo ? onRedo : null,
           ),
           _Action(icon: Icons.layers_outlined, label: t('图层'), onTap: onLayers),
+          _Action(icon: Icons.more_vert, label: t('更多'), onTap: onMore),
           const SizedBox(width: 2),
         ],
       ),
