@@ -45,6 +45,10 @@ class BrushSettings {
           const BrushSettings(hardness: 0.85, flow: 0.85, taper: 0.45),
         BrushType.watercolor =>
           const BrushSettings(hardness: 0.12, flow: 0.8, taper: 0.5),
+        BrushType.airbrush =>
+          const BrushSettings(spacing: 0.7, hardness: 0.05, flow: 0.5, taper: 0.6),
+        BrushType.chalk =>
+          const BrushSettings(spacing: 1.1, hardness: 0.95, flow: 0.9, taper: 0.35),
         BrushType.custom => const BrushSettings(hardness: 1.0, taper: 0.5),
       };
 

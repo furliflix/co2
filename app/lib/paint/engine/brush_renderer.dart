@@ -38,6 +38,7 @@ class BrushRenderer {
     Symmetry symmetry = const Symmetry(),
     Size? documentSize,
     List<double>? cumulative,
+    BlendMode? blendMode,
   }) {
     if (points.isEmpty) return;
     final document = documentSize ?? bounds.size;
@@ -51,18 +52,28 @@ class BrushRenderer {
       );
     }
 
-    if (brush.erase || brush.buildsUp || brush.opacity >= 0.999) {
+    final layerBounds = symmetry.active ? (Offset.zero & document) : bounds;
+    final needsOpacity =
+        !(brush.erase || brush.buildsUp || brush.opacity >= 0.999);
+    if (blendMode == null && !needsOpacity) {
       drawAll();
       return;
     }
-
-    final layerBounds = symmetry.active ? (Offset.zero & document) : bounds;
-    canvas.saveLayer(
-      layerBounds,
-      Paint()..color = Color.fromRGBO(255, 255, 255, brush.opacity),
-    );
-    drawAll();
-    canvas.restore();
+    // 整个笔迹先分组：外层负责 Alpha 锁定的合成方式，内层负责整笔透明度。
+    if (blendMode != null) {
+      canvas.saveLayer(layerBounds, Paint()..blendMode = blendMode);
+    }
+    if (needsOpacity) {
+      canvas.saveLayer(
+        layerBounds,
+        Paint()..color = Color.fromRGBO(255, 255, 255, brush.opacity),
+      );
+      drawAll();
+      canvas.restore();
+    } else {
+      drawAll();
+    }
+    if (blendMode != null) canvas.restore();
   }
 
   static void _body(
@@ -91,6 +102,10 @@ class BrushRenderer {
         _marker(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.watercolor:
         _watercolor(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.airbrush:
+        _airbrush(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.chalk:
+        _chalk(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.custom:
         _custom(canvas, points, brush, paint, color, alpha, cumulative);
     }
@@ -366,6 +381,107 @@ class BrushRenderer {
       canvas.scale(r);
       canvas.drawCircle(Offset.zero, 1, paint);
       canvas.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------- 喷枪
+
+  /// 柔和喷雾：极软的章、低单章浓度，来回喷会慢慢加深。
+  static void _airbrush(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final spacing =
+        math.max(0.6, brush.size * 0.05 * brush.settings.spacing);
+    final stamps = _resample(points, spacing);
+    final total = _totalTravelled(stamps);
+    final radius = brush.size / 2;
+    final overlap = math.max(1.0, 2 * radius / spacing);
+    final perStamp =
+        (1 - math.pow(1 - alpha, 1 / overlap)).toDouble() *
+            brush.settings.flow *
+            0.55;
+    paint.shader = Gradient.radial(
+      Offset.zero,
+      1.0,
+      [
+        color.withValues(alpha: perStamp),
+        color.withValues(alpha: perStamp * 0.7),
+        color.withValues(alpha: 0),
+      ],
+      const [0.0, 0.45, 1.0],
+    );
+
+    for (final stamp in stamps) {
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final r = math.max(
+        0.6,
+        brush.size * (0.55 + 0.45 * stamp.pressure) / 2 * taper,
+      );
+      canvas.save();
+      canvas.translate(stamp.position.dx, stamp.position.dy);
+      canvas.scale(r);
+      canvas.drawCircle(Offset.zero, 1, paint);
+      canvas.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------- 粉笔
+
+  /// 粉笔：硬边小印章 + 抖动散点，边缘有缺口、纸面有颗粒。
+  static void _chalk(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final spacing =
+        math.max(0.7, brush.size * 0.08 * brush.settings.spacing);
+    final stamps = _resample(points, spacing);
+    final total = _totalTravelled(stamps);
+
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final n1 = _noise(i, 5);
+      final n2 = _noise(i, 6);
+      final n3 = _noise(i, 7);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final radius =
+          brush.size * (0.34 + 0.66 * stamp.pressure) / 2 * taper;
+      final offset = Offset(
+        (n1 - 0.5) * brush.size * 0.16,
+        (n2 - 0.5) * brush.size * 0.16,
+      );
+      // 主印轻一点，再撒几颗大小不一的碎点，像粉笔在纸面上蹭出来的。
+      paint.color = color.withValues(alpha: alpha * (0.45 + 0.25 * n3));
+      canvas.drawCircle(stamp.position + offset, math.max(0.5, radius), paint);
+      for (var k = 0; k < 4; k++) {
+        final a = _noise(i * 5 + k, 9);
+        final b = _noise(i * 5 + k, 10);
+        final c = _noise(i * 5 + k, 11);
+        paint.color = color.withValues(alpha: alpha * (0.25 + 0.45 * c));
+        canvas.drawCircle(
+          stamp.position +
+              Offset(
+                (a - 0.5) * radius * 2.1,
+                (b - 0.5) * radius * 2.1,
+              ),
+          math.max(0.4, radius * (0.12 + 0.22 * a)),
+          paint,
+        );
+      }
     }
   }
 

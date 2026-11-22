@@ -22,6 +22,9 @@ class PaintLayer {
   double opacity;
   final bool isBackground;
 
+  /// 锁定透明度（Alpha）：之后的笔迹只作用于已有像素，不会画出新的 alpha。
+  bool alphaLock = false;
+
   final List<LayerOp> ops = [];
 
   /// 图层蒙版：alpha 通道即可见度（1 显示 / 0 隐藏）。null 表示没有蒙版。
@@ -58,6 +61,12 @@ class PaintLayer {
     _dirty = true;
   }
 
+  void setAlphaLock(bool value) {
+    if (alphaLock == value) return;
+    alphaLock = value;
+    _dirty = true;
+  }
+
   void _recomputeEraser() {
     _hasEraser = ops.any((op) => op is StrokeOp && op.stroke.brush.erase);
   }
@@ -72,13 +81,17 @@ class PaintLayer {
 
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
-    if (_hasEraser) {
+    // 擦除和 Alpha 锁定都要把本层隔离成组：dstOut/srcATop 只作用于组内。
+    final needsGroup = _hasEraser ||
+        alphaLock ||
+        ops.any((op) => op is StrokeOp && op.locked);
+    if (needsGroup) {
       canvas.saveLayer(ui.Offset.zero & documentSize, ui.Paint());
     }
     for (final op in ops) {
       op.paint(canvas, documentSize);
     }
-    if (_hasEraser) canvas.restore();
+    if (needsGroup) canvas.restore();
 
     final picture = recorder.endRecording();
     cached?.dispose();

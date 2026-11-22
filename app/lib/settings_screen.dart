@@ -7,13 +7,11 @@ import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
 import 'i18n/i18n.dart';
-import 'paint/ui/co2_chip.dart';
 import 'paint/ui/press_scale.dart';
 
 /// 设置：外观、语言、关于。
 ///
-/// 原来主界面右上角只放「深浅切换」，改成一个设置入口——语言和关于
-/// 也需要落点，不该再加第二个图标。
+/// 主界面只列条目，具体选项进各自的详情页——比把三组芯片挤在一屏里更好按。
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -26,14 +24,33 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            _TopBar(onBack: () => Navigator.of(context).maybePop()),
+            _TopBar(title: t('设置'), onBack: () => Navigator.of(context).maybePop()),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  _Section(title: t('外观'), child: _appearance()),
-                  _Section(title: t('语言'), child: _languages()),
-                  _Section(title: t('关于'), child: _about()),
+                  _Group(
+                    children: [
+                      _SettingRow(
+                        icon: Icons.brightness_6_outlined,
+                        title: t('外观'),
+                        value: t(Appearance.mode.value.label),
+                        onTap: () => _push(context, '外观', () => _AppearancePage()),
+                      ),
+                      _SettingRow(
+                        icon: Icons.translate,
+                        title: t('语言'),
+                        value: I18n.current.label,
+                        onTap: () => _push(context, '语言', () => _LanguagePage()),
+                      ),
+                      _SettingRow(
+                        icon: Icons.info_outline,
+                        title: t('关于'),
+                        value: '$appVersion ($appBuild)',
+                        onTap: () => _push(context, '关于', () => const _AboutPage()),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: M.lg),
                   Text(
                     '© 2026 $appOrganization',
@@ -48,43 +65,149 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _appearance() {
-    return AnimatedBuilder(
-      animation: Appearance.mode,
-      builder: (context, _) => Wrap(
-        spacing: 6,
-        runSpacing: 6,
+  void _push(BuildContext context, String title, Widget Function() page) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ScreenScope(
+          // 注意传 builder 而不是 widget：通知重建时如果 child 是同一个实例，
+          // Flutter 会整个跳过这棵子树，语言/外观看起来就没生效。
+          builder: (context) =>
+              _DetailScaffold(titleKey: title, child: page()),
+        ),
+      ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: C.panel,
+        borderRadius: BorderRadius.circular(M.rLg),
+        border: Border.all(color: C.hairlineSoft, width: 1),
+      ),
+      child: Column(
         children: [
-          for (final mode in AppearanceMode.values)
-            Co2Chip(
-              label: t(mode.label),
-              active: Appearance.mode.value == mode,
-              onTap: () => Appearance.setMode(mode),
-            ),
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 52),
+                child: Container(height: 1, color: C.hairlineSoft),
+              ),
+            children[i],
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _languages() {
-    return AnimatedBuilder(
-      animation: I18n.language,
-      builder: (context, _) => Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final language in AppLanguage.values)
-            Co2Chip(
-              label: language.label,
-              active: I18n.current == language,
-              onTap: () => I18n.setLanguage(language),
-            ),
-        ],
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: C.accent),
+            const SizedBox(width: 14),
+            Expanded(child: Text(title, style: T.value)),
+            const SizedBox(width: 12),
+            Text(value, style: T.caption.copyWith(color: C.muted)),
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right, size: 18, color: C.disabled),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _about() {
+class _DetailScaffold extends StatelessWidget {
+  const _DetailScaffold({required this.titleKey, required this.child});
+
+  final String titleKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: C.ground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _TopBar(title: t(titleKey), onBack: () => Navigator.of(context).maybePop()),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [child],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppearancePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return _Group(
+      children: [
+        for (final mode in AppearanceMode.values)
+          _ChoiceRow(
+            label: t(mode.label),
+            selected: Appearance.mode.value == mode,
+            onTap: () => Appearance.setMode(mode),
+          ),
+      ],
+    );
+  }
+}
+
+class _LanguagePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return _Group(
+      children: [
+        for (final language in AppLanguage.values)
+          _ChoiceRow(
+            label: language.label,
+            selected: I18n.current == language,
+            onTap: () => I18n.setLanguage(language),
+          ),
+      ],
+    );
+  }
+}
+
+class _AboutPage extends StatelessWidget {
+  const _AboutPage();
+
+  @override
+  Widget build(BuildContext context) {
     final rows = <({String label, String value})>[
       (label: t('版本'), value: '$appVersion ($appBuild)'),
       (label: t('开发组织'), value: appOrganization),
@@ -93,26 +216,80 @@ class SettingsScreen extends StatelessWidget {
       (label: t('网站'), value: appSite),
     ];
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(width: 88, child: Text(row.label, style: T.caption)),
-                Expanded(child: Text(row.value, style: T.value)),
-              ],
-            ),
-          ),
+        _Group(
+          children: [
+            for (var i = 0; i < rows.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      child: Text(rows[i].label, style: T.caption),
+                    ),
+                    Expanded(child: Text(rows[i].value, style: T.value)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: M.lg),
+        Text(
+          '© 2026 $appOrganization · Apache-2.0',
+          style: T.micro.copyWith(color: C.disabled),
+        ),
       ],
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack});
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: T.value.copyWith(
+                  color: selected ? C.accent : C.ink,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+            Icon(
+              selected ? Icons.check_circle : Icons.circle_outlined,
+              size: 20,
+              color: selected ? C.accent : C.disabled,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.title, required this.onBack});
+
+  final String title;
   final VoidCallback onBack;
 
   @override
@@ -136,29 +313,7 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          Text(t('设置'), style: T.label),
-        ],
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: M.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: T.micro.copyWith(color: C.disabled)),
-          const SizedBox(height: M.xs),
-          child,
+          Text(title, style: T.label),
         ],
       ),
     );

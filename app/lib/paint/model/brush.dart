@@ -5,7 +5,7 @@ import '../../design/co2_colors.dart';
 import 'brush_settings.dart';
 
 /// 笔尖种类。custom 表示从 .abr 导入的位图笔尖。
-enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, custom }
+enum BrushType { pen, pencil, calligraphy, brush, marker, watercolor, airbrush, chalk, custom }
 
 extension BrushTypeLabel on BrushType {
   String get label => switch (this) {
@@ -15,6 +15,8 @@ extension BrushTypeLabel on BrushType {
         BrushType.brush => t('刷子'),
         BrushType.marker => t('马克笔'),
         BrushType.watercolor => t('水彩'),
+        BrushType.airbrush => t('喷枪'),
+        BrushType.chalk => t('粉笔'),
         BrushType.custom => t('导入笔尖'),
       };
 
@@ -26,6 +28,8 @@ extension BrushTypeLabel on BrushType {
         BrushType.brush => t('软边、压感宽'),
         BrushType.marker => t('重叠加深'),
         BrushType.watercolor => t('半透明积色'),
+        BrushType.airbrush => t('柔和喷雾、逐渐加深'),
+        BrushType.chalk => t('粗糙颗粒、边缘碎'),
         BrushType.custom => t('位图笔尖'),
       };
 }
@@ -87,7 +91,9 @@ class Brush {
   /// 同一笔里相邻印章会叠加变深——马克笔和水彩要的就是这个，
   /// 其余笔尖反过来要被整笔透明度保护住。
   bool get buildsUp =>
-      type == BrushType.marker || type == BrushType.watercolor;
+      type == BrushType.marker ||
+      type == BrushType.watercolor ||
+      type == BrushType.airbrush;
 
   Brush copyWith({
     BrushType? type,

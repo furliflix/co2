@@ -22,7 +22,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _landscape = false;
   List<SavedFile> _recent = const [];
   String? _recentError;
 
@@ -50,24 +49,6 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
   }
-
-  /// 纸张按 300dpi 换算；A3/A2 降低 dpi 把像素量压在手机能承受的范围内。
-  List<({String name, String mm, int w, int h, int dpi})> get _papers => [
-    (name: 'A5', mm: '148 × 210', w: 1748, h: 2480, dpi: 300),
-    (name: 'A4', mm: '210 × 297', w: 2480, h: 3508, dpi: 300),
-    (name: 'A3', mm: '297 × 420', w: 2339, h: 3307, dpi: 200),
-    (name: 'A2', mm: '420 × 594', w: 2970, h: 4201, dpi: 150),
-  ];
-
-  List<({String name, String aspect, int w, int h})> get _digital => [
-    (name: t('插画'), aspect: '3:4', w: 1080, h: 1440),
-    (name: t('方图'), aspect: '1:1', w: 1600, h: 1600),
-    (name: t('屏幕'), aspect: '9:16', w: 1080, h: 1920),
-  ];
-
-  Size _size(int width, int height) => _landscape
-      ? Size(height.toDouble(), width.toDouble())
-      : Size(width.toDouble(), height.toDouble());
 
   @override
   Widget build(BuildContext context) => ScreenScope(builder: _build);
@@ -113,79 +94,21 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: M.xl),
-            Row(
-              children: [
-                Expanded(child: Text(t('新建画布'), style: T.title)),
-                const SizedBox(width: M.sm),
-                _OrientationToggle(
-                  landscape: _landscape,
-                  onChanged: (value) => setState(() => _landscape = value),
-                ),
-              ],
-            ),
-            const SizedBox(height: M.md),
-            _SectionLabel(t('纸张')),
-            LayoutBuilder(
-              builder: (context, constraints) => GridView.count(
-              crossAxisCount: constraints.maxWidth > 600 ? 4 : 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 2.05,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              children: [
-                for (final paper in _papers)
-                  _PaperCard(
-                    name: paper.name,
-                    mm: paper.mm,
-                    dpi: paper.dpi,
-                    size: _size(paper.w, paper.h),
-                    onTap: () => _open(_size(paper.w, paper.h), paper.name),
-                  ),
-              ],
-            ),
-            ),
+            _CreateButton(onTap: _showCreateSheet),
             const SizedBox(height: M.lg),
-            _SectionLabel(t('数字')),
-            SizedBox(
-              height: 132,
-              child: Row(
-                children: [
-                  for (var i = 0; i < _digital.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: _DigitalCard(
-                        name: _digital[i].name,
-                        aspect: _digital[i].aspect,
-                        size: _size(_digital[i].w, _digital[i].h),
-                        onTap: () => _open(
-                          _size(_digital[i].w, _digital[i].h),
-                          _digital[i].name,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: M.lg),
-            _SectionLabel(t('像素')),
-            _PixelCard(onTap: _openPixel),
-            const SizedBox(height: M.md),
-            Text(
-              t('纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。'),
-              style: T.micro.copyWith(color: C.disabled),
-            ),
             if (_recentError != null) ...[
-              const SizedBox(height: M.lg),
               _SectionLabel(t('最近')),
               Text(
                 t('读不到本地作品：{error}', {'error': '$_recentError'}),
                 style: T.caption.copyWith(color: C.danger),
               ),
-            ],
-            if (_recent.isNotEmpty) ...[
-              const SizedBox(height: M.lg),
+            ] else if (_recent.isEmpty) ...[
+              _SectionLabel(t('最近')),
+              Text(
+                t('还没有作品，点上面的「创作」开始第一幅。'),
+                style: T.caption.copyWith(color: C.disabled),
+              ),
+            ] else ...[
               _SectionLabel(t('最近')),
               for (final file in _recent) ...[
                 _RecentRow(
@@ -200,6 +123,24 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showCreateSheet() async {
+    final choice = await showModalBottomSheet<_CanvasChoice>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.panel,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => const _CreateSheet(),
+    );
+    if (choice == null || !mounted) return;
+    if (choice.pixel) {
+      await _openPixel();
+      return;
+    }
+    _open(choice.size, choice.name);
   }
 
   void _open(Size size, String title) {
@@ -265,6 +206,229 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _CanvasChoice {
+  const _CanvasChoice(this.size, this.name, {this.pixel = false});
+
+  final Size size;
+  final String name;
+  final bool pixel;
+}
+
+/// 首页的主入口：只放一个「创作」，画布选项都在弹层里。
+class _CreateButton extends StatelessWidget {
+  const _CreateButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        decoration: BoxDecoration(
+          color: C.accent,
+          borderRadius: BorderRadius.circular(M.rLg),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.add, size: 26, color: Colors.white),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t('创作'),
+                    style: T.title.copyWith(color: Colors.white),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    t('选择纸张、比例或像素尺寸'),
+                    style: T.micro.copyWith(
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              size: 22,
+              color: Colors.white.withValues(alpha: 0.9),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateSheet extends StatefulWidget {
+  const _CreateSheet();
+
+  @override
+  State<_CreateSheet> createState() => _CreateSheetState();
+}
+
+class _CreateSheetState extends State<_CreateSheet> {
+  bool _landscape = false;
+
+  /// 纸张按 300dpi 换算；A3/A2 降低 dpi 把像素量压在手机能承受的范围内。
+  List<({String name, String mm, int w, int h, int dpi})> get _papers => [
+        (name: 'A5', mm: '148 × 210', w: 1748, h: 2480, dpi: 300),
+        (name: 'A4', mm: '210 × 297', w: 2480, h: 3508, dpi: 300),
+        (name: 'A3', mm: '297 × 420', w: 2339, h: 3307, dpi: 200),
+        (name: 'A2', mm: '420 × 594', w: 2970, h: 4201, dpi: 150),
+        (name: t('明信片'), mm: '148 × 105', w: 1748, h: 1240, dpi: 300),
+        (name: t('美国信纸'), mm: '216 × 279', w: 2551, h: 3295, dpi: 300),
+        (name: t('水彩纸'), mm: '180 × 260', w: 2126, h: 3071, dpi: 300),
+      ];
+
+  List<({String name, String aspect, int w, int h})> get _digital => [
+        (name: t('插画'), aspect: '3:4', w: 1080, h: 1440),
+        (name: t('方图'), aspect: '1:1', w: 1600, h: 1600),
+        (name: t('屏幕'), aspect: '9:16', w: 1080, h: 1920),
+        (name: t('横插画'), aspect: '4:3', w: 1440, h: 1080),
+        (name: t('宽屏'), aspect: '16:9', w: 1920, h: 1080),
+      ];
+
+  Size _size(int width, int height) => _landscape
+      ? Size(height.toDouble(), width.toDouble())
+      : Size(width.toDouble(), height.toDouble());
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.of(context).size.height * 0.86;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 8),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: C.hairline,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+            child: Row(
+              children: [
+                Expanded(child: Text(t('新建画布'), style: T.title)),
+                _CloseButton(onTap: () => Navigator.pop(context)),
+              ],
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: _SectionLabel(t('纸张'))),
+                    _OrientationToggle(
+                      landscape: _landscape,
+                      onChanged: (value) => setState(() => _landscape = value),
+                    ),
+                  ],
+                ),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 2.05,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  children: [
+                    for (final paper in _papers)
+                      _PaperCard(
+                        name: paper.name,
+                        mm: paper.mm,
+                        dpi: paper.dpi,
+                        size: _size(paper.w, paper.h),
+                        onTap: () => Navigator.pop(
+                          context,
+                          _CanvasChoice(
+                            _size(paper.w, paper.h),
+                            paper.name,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: M.lg),
+                _SectionLabel(t('数字')),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 1.45,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  children: [
+                    for (final item in _digital)
+                      _DigitalCard(
+                        name: item.name,
+                        aspect: item.aspect,
+                        size: Size(item.w.toDouble(), item.h.toDouble()),
+                        onTap: () => Navigator.pop(
+                          context,
+                          _CanvasChoice(
+                            Size(item.w.toDouble(), item.h.toDouble()),
+                            item.name,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: M.lg),
+                _SectionLabel(t('像素')),
+                _PixelCard(
+                  onTap: () => Navigator.pop(
+                    context,
+                    const _CanvasChoice(Size(64, 64), '', pixel: true),
+                  ),
+                ),
+                const SizedBox(height: M.md),
+                Text(
+                  t('纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。'),
+                  style: T.micro.copyWith(color: C.disabled),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: C.field,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(Icons.close, size: 18, color: C.muted),
+      ),
+    );
+  }
+}
+
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
 
@@ -319,7 +483,7 @@ class _CardShell extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: C.panel,
+          color: C.field,
           borderRadius: BorderRadius.circular(M.rLg),
           border: Border.all(color: C.hairlineSoft, width: 1),
         ),
@@ -381,7 +545,7 @@ class _PaperCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: T.label),
+                Text(name, style: T.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text('$mm mm', style: T.micro),
                 Text(
                   '${size.width.round()} × ${size.height.round()}',
@@ -425,7 +589,7 @@ class _DigitalCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(name, style: T.label),
+          Text(name, style: T.label, maxLines: 1, overflow: TextOverflow.ellipsis),
           Text(
             '$aspect · ${size.width.round()}×${size.height.round()}',
             style: T.micro,
@@ -451,7 +615,7 @@ class _PixelCard extends StatelessWidget {
         height: 64,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: C.panel,
+          color: C.field,
           borderRadius: BorderRadius.circular(M.rLg),
           border: Border.all(color: C.hairlineSoft, width: 1),
         ),

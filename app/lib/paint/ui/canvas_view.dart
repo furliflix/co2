@@ -469,7 +469,14 @@ class _DocumentPainter extends CustomPainter {
         );
       }
       if (liveHere) {
-        live.paint(canvas, symmetry: symmetry, documentSize: document);
+        live.paint(
+          canvas,
+          symmetry: symmetry,
+          documentSize: document,
+          blendMode: layer.alphaLock && !live.brush.erase
+              ? BlendMode.srcATop
+              : null,
+        );
       }
       canvas.restore();
     }

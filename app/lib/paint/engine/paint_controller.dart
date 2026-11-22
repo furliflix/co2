@@ -199,7 +199,12 @@ class PaintController extends ChangeNotifier {
     }
 
     _clearRedo();
-    final op = StrokeOp(stroke: stroke, symmetry: _symmetry);
+    final op = StrokeOp(
+      stroke: stroke,
+      symmetry: _symmetry,
+      // 橡皮会改 alpha，不受锁定约束；画笔按落笔时的状态记下来。
+      locked: target.alphaLock && !stroke.brush.erase,
+    );
     target.addOp(op);
     _push(_HistoryEntry(
       layerId: target.id,
@@ -624,6 +629,13 @@ class PaintController extends ChangeNotifier {
     final layer = layerById(id);
     if (layer == null) return;
     layer.opacity = opacity.clamp(0.0, 1.0);
+    _bump();
+  }
+
+  void setAlphaLock(String id, bool value) {
+    final layer = layerById(id);
+    if (layer == null || !layer.canDraw) return;
+    layer.setAlphaLock(value);
     _bump();
   }
 

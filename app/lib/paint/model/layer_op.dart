@@ -14,10 +14,18 @@ sealed class LayerOp {
 }
 
 class StrokeOp extends LayerOp {
-  const StrokeOp({required this.stroke, this.symmetry = const Symmetry()});
+  const StrokeOp({
+    required this.stroke,
+    this.symmetry = const Symmetry(),
+    this.locked = false,
+  });
 
   final Stroke stroke;
   final Symmetry symmetry;
+
+  /// 落笔时图层是否开了 Alpha 锁定。锁定只影响之后的笔迹，所以记在操作上，
+  /// 而不是每帧看图层当前状态。
+  final bool locked;
 
   @override
   void paint(Canvas canvas, Size documentSize) {
@@ -25,6 +33,7 @@ class StrokeOp extends LayerOp {
       canvas,
       symmetry: symmetry,
       documentSize: documentSize,
+      blendMode: locked ? BlendMode.srcATop : null,
     );
   }
 }

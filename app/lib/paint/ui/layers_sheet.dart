@@ -115,6 +115,34 @@ class _LayersSheet extends StatelessWidget {
                   ],
                 ),
               ),
+            if (active != null && active.canDraw)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.opacity, size: 18, color: C.muted),
+                    const SizedBox(width: 8),
+                    Text(t('锁定透明度'), style: T.caption),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        active.alphaLock ? t('只画在已有像素上') : t('关闭'),
+                        style: T.micro.copyWith(
+                          color: active.alphaLock ? C.accent : C.disabled,
+                        ),
+                      ),
+                    ),
+                    Co2Chip(
+                      label: active.alphaLock ? t('已开启') : t('开启'),
+                      active: active.alphaLock,
+                      onTap: () => controller.setAlphaLock(
+                        active.id,
+                        !active.alphaLock,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const Divider(),
             Expanded(
               child: ListView.builder(

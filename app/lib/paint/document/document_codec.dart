@@ -77,6 +77,7 @@ class DocumentCodec {
                 'segments': op.symmetry.segments,
               },
               'points': _pointsJson(op.stroke.points),
+              if (op.locked) 'locked': true,
             });
           case ImageOp():
             ops.add({'type': 'image', 'asset': await addImage(op.image)});
@@ -89,6 +90,7 @@ class DocumentCodec {
         'visible': layer.visible,
         'opacity': layer.opacity,
         'isBackground': layer.isBackground,
+        'alphaLock': layer.alphaLock,
         'mask': layer.mask == null ? null : await addImage(layer.mask!),
         'ops': ops,
       });
@@ -174,7 +176,7 @@ class DocumentCodec {
         visible: raw['visible'] as bool,
         opacity: (raw['opacity'] as num).toDouble(),
         isBackground: raw['isBackground'] as bool,
-      );
+      )..alphaLock = raw['alphaLock'] as bool? ?? false;
 
       final maskAsset = raw['mask'] as String?;
       if (maskAsset != null) layer.mask = await image(maskAsset);
@@ -196,6 +198,7 @@ class DocumentCodec {
                   mode: SymmetryMode.values.byName(symmetryRaw['mode'] as String),
                   segments: (symmetryRaw['segments'] as num).toInt(),
                 ),
+          locked: opRaw['locked'] as bool? ?? false,
         ));
       }
 

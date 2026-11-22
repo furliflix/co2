@@ -112,6 +112,7 @@ class Stroke {
     Size? documentSize,
     Brush? brushOverride,
     bool taper = true,
+    BlendMode? blendMode,
   }) {
     if (_points.isEmpty) return;
     BrushRenderer.paint(
@@ -122,6 +123,7 @@ class Stroke {
       symmetry: symmetry,
       documentSize: documentSize,
       cumulative: taper ? cumulativeLengths : null,
+      blendMode: blendMode,
     );
   }
 }
