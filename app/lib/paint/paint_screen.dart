@@ -13,6 +13,7 @@ import '../design/co2_type.dart';
 import 'abr/abr_loader.dart';
 import 'abr/abr_parser.dart';
 import 'engine/canvas_viewport.dart';
+import 'color_memory.dart';
 import 'engine/paint_controller.dart';
 import 'model/brush.dart';
 import 'model/liquify.dart';
@@ -63,7 +64,10 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   /// 保存串行化：后一次保存等前一次写完，返回时不会和自动保存抢同一个文件。
   Future<bool> _saveChain = Future.value(true);
 
-  String get _documentName => widget.initial?.name ?? widget.title;
+  String? _saveAsName;
+
+  String get _documentName =>
+      _saveAsName ?? widget.initial?.name ?? widget.title;
   late final CanvasViewport _viewport = CanvasViewport();
 
   PaintTool _tool = PaintTool.brush;
@@ -118,6 +122,40 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     return next;
   }
 
+  Future<void> _saveAs() async {
+    final input = TextEditingController(text: _documentName);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t('另存为'), style: T.title),
+        content: TextField(
+          controller: input,
+          autofocus: true,
+          style: T.body,
+          decoration: InputDecoration(hintText: t('文件名')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, input.text),
+            child: Text(t('保存'), style: T.label.copyWith(color: C.accent)),
+          ),
+        ],
+      ),
+    );
+    input.dispose();
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty || !mounted) return;
+    setState(() {
+      _saveAsName = trimmed;
+      _documentPath = null;
+    });
+    await _save();
+  }
+
   Future<bool> _writeDocument({required bool silent}) async {
     try {
       final bytes = await DocumentCodec.encode(_controller, name: _documentName);
@@ -126,7 +164,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
         // 浏览器没有可写目录：走系统分享，用户存到「文件」即可。
         final now = DateTime.now();
         String two(int value) => value.toString().padLeft(2, '0');
-        final name = 'co2-${now.year}${two(now.month)}${two(now.day)}'
+        final safe = _documentName
+            .replaceAll(RegExp(r'[^\w\u4e00-\u9fa5-]'), '_');
+        final name = '$safe-${now.year}${two(now.month)}${two(now.day)}'
             '-${two(now.hour)}${two(now.minute)}.co2';
         await SharePlus.instance.share(
           ShareParams(
@@ -239,6 +279,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       context,
       _controller,
       onSave: () => _save(),
+      onSaveAs: _saveAs,
       onOpen: _openDocument,
       onEffects: () => showEffectsSheet(context, _controller),
     );
@@ -251,7 +292,10 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       initial: _controller.brush.color,
       onChanged: _controller.setColor,
     );
-    if (picked != null) _controller.setColor(picked);
+    if (picked != null) {
+      _controller.setColor(picked);
+      ColorMemory.remember(picked);
+    }
   }
 
   Future<void> _importAbr() async {

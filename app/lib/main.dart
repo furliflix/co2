@@ -6,12 +6,14 @@ import 'design/co2_colors.dart';
 import 'design/co2_theme.dart';
 import 'home_screen.dart';
 import 'i18n/i18n.dart';
+import 'paint/color_memory.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   Appearance.load();
   I18n.load();
+  ColorMemory.load();
   runApp(const Co2App());
 }
 
