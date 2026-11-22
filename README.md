@@ -170,7 +170,9 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 
 ## Web 地址
 
-- PWA（Cloudflare Pages）：<https://fco2.pages.dev/>
+- 官网与网页版：<https://fco2.pages.dev/>（网页版在 `/app/`）
+- 教程 Wiki：<https://fco2.pages.dev/wiki>
+- Android APK 直链：<https://fco2.pages.dev/download/co2-1.0.0-arm64.apk>
 - 备用（GitHub Pages）：<https://co2.clarusvita.com>
 
 两个地址内容一致；Cloudflare 那条走边缘缓存，大陆访问更稳。
