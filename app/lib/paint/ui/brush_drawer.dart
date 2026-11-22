@@ -8,6 +8,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/brush.dart';
+import '../model/brush_presets.dart';
 import 'brush_preview.dart';
 import 'press_scale.dart';
 
@@ -111,31 +112,19 @@ class BrushDrawer extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
-              _SectionLabel(t('内置')),
-              for (final type in const [
-                BrushType.pen,
-                BrushType.pencil,
-                BrushType.calligraphy,
-                BrushType.brush,
-                BrushType.marker,
-                BrushType.watercolor,
-                BrushType.airbrush,
-                BrushType.chalk,
-                BrushType.willow,
-                BrushType.thick,
-                BrushType.liner,
-                BrushType.bristle,
-                BrushType.splatter,
-                BrushType.gouache,
-              ])
-                _BrushRow(
-                  brush: brush.copyWith(type: type, tip: brush.tip),
-                  name: type.label,
-                  hint: type.hint,
-                  selected: brush.type == type,
-                  strokes: type == BrushType.watercolor ? 2 : 1,
-                  onTap: () => onTypeSelected(type),
-                ),
+              for (final category in BrushCategory.values) ...[
+                _SectionLabel(category.label),
+                for (final preset
+                    in brushPresets.where((p) => p.category == category))
+                  _BrushRow(
+                    brush: preset.apply(brush.copyWith(tip: brush.tip)),
+                    name: preset.name,
+                    hint: preset.type.hint,
+                    selected: _matchesPreset(brush, preset),
+                    strokes: preset.type == BrushType.watercolor ? 2 : 1,
+                    onTap: () => controller.applyPreset(preset),
+                  ),
+              ],
               const SizedBox(height: 8),
               _SectionLabel(t('导入')),
               if (tips.isEmpty)
@@ -275,4 +264,18 @@ class _BrushRow extends StatelessWidget {
       ),
     );
   }
+}
+
+
+bool _matchesPreset(Brush brush, BrushPreset preset) {
+  final a = brush.settings;
+  final b = preset.settings;
+  return brush.type == preset.type &&
+      (brush.size - preset.size).abs() < 0.01 &&
+      (brush.opacity - preset.opacity).abs() < 0.01 &&
+      (a.spacing - b.spacing).abs() < 0.01 &&
+      (a.hardness - b.hardness).abs() < 0.01 &&
+      (a.flow - b.flow).abs() < 0.01 &&
+      (a.taper - b.taper).abs() < 0.01 &&
+      (a.height - b.height).abs() < 0.01;
 }

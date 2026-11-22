@@ -11,6 +11,7 @@ import 'package:image/image.dart' as img;
 import '../../design/co2_colors.dart';
 import '../../design/performance_prefs.dart';
 import '../model/brush.dart';
+import '../model/brush_presets.dart';
 import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/export_format.dart';
@@ -223,6 +224,12 @@ class PaintController extends ChangeNotifier {
       tip: tip,
       settings: settingsFor(BrushType.custom),
     );
+    _bump();
+  }
+
+  void applyPreset(BrushPreset preset) {
+    _settingsByType[preset.type] = preset.settings;
+    _brush = preset.apply(_brush);
     _bump();
   }
 
