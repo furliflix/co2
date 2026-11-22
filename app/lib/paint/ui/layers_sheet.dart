@@ -70,6 +70,67 @@ class _LayersSheetState extends State<_LayersSheet> {
     if (trimmed.isNotEmpty) controller.renameGroup(group.id, trimmed);
   }
 
+  Future<void> _layerMenu(BuildContext context, PaintLayer layer) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: Text(t('重命名图层'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: Text(t('移入组'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'group'),
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: C.danger),
+              title: Text(t('删除图层'), style: T.body.copyWith(color: C.danger)),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (!context.mounted) return;
+    if (action == 'rename') {
+      await _renameLayer(context, layer);
+    } else if (action == 'group') {
+      await _moveLayer(context, layer);
+    } else {
+      await _confirmDelete(context);
+    }
+  }
+
+  Future<void> _renameLayer(BuildContext context, PaintLayer layer) async {
+    final input = TextEditingController(text: layer.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t('重命名图层'), style: T.title),
+        content: TextField(controller: input, autofocus: true, style: T.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(t('取消'), style: T.label.copyWith(color: C.ink)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, input.text),
+            child: Text(t('保存'), style: T.label.copyWith(color: C.accent)),
+          ),
+        ],
+      ),
+    );
+    input.dispose();
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isNotEmpty) controller.renameLayer(layer.id, trimmed);
+  }
+
   Future<void> _moveLayer(BuildContext context, PaintLayer layer) async {
     final choice = await showModalBottomSheet<String?>(
       context: context,
@@ -320,6 +381,9 @@ class _LayersSheetState extends State<_LayersSheet> {
                     onLongPress: layer.canDraw
                         ? () => _moveLayer(context, layer)
                         : null,
+                    onMore: layer.canDraw
+                        ? () => _layerMenu(context, layer)
+                        : null,
                     onToggleVisibility: layer.isBackground
                         ? null
                         : () => controller.toggleVisibility(layer.id),
@@ -482,6 +546,7 @@ class _LayerRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.onLongPress,
+    this.onMore,
     required this.onToggleVisibility,
   });
 
@@ -491,6 +556,7 @@ class _LayerRow extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final VoidCallback? onMore;
   final VoidCallback? onToggleVisibility;
 
   @override
@@ -545,6 +611,15 @@ class _LayerRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onMore != null)
+                SizedBox(
+                  width: 32,
+                  height: M.minTouch,
+                  child: PressScale(
+                    onTap: onMore,
+                    child: Icon(Icons.more_horiz, size: 18, color: C.muted),
+                  ),
+                ),
               SizedBox(
                 width: M.minTouch,
                 height: M.minTouch,

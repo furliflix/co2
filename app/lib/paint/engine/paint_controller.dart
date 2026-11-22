@@ -102,6 +102,13 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  void renameLayer(String id, String name) {
+    final layer = layerById(id);
+    if (layer == null) return;
+    layer.name = name;
+    _bump();
+  }
+
   void renameGroup(String id, String name) {
     final group = groupById(id);
     if (group == null) return;

@@ -102,7 +102,9 @@ class _BarAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return Tooltip(
+      message: label,
+      child: Semantics(
       label: label,
       button: true,
       enabled: onTap != null,
@@ -120,6 +122,7 @@ class _BarAction extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

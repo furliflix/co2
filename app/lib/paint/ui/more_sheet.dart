@@ -64,6 +64,7 @@ class _MoreSheet extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Text(t('更多'), style: T.title),
           ),
+          _SheetSection(t('文件')),
           if (onSave != null)
             _ActionRow(
               icon: Icons.save_outlined,
@@ -91,6 +92,7 @@ class _MoreSheet extends StatelessWidget {
                 onOpen!();
               },
             ),
+          _SheetSection(t('效果')),
           if (onEffects != null)
             _ActionRow(
               icon: Icons.tune,
@@ -98,15 +100,6 @@ class _MoreSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onEffects!();
-              },
-            ),
-          if (onImmersive != null)
-            _ActionRow(
-              icon: Icons.fullscreen,
-              title: t('沉浸模式'),
-              onTap: () {
-                Navigator.pop(context);
-                onImmersive!();
               },
             ),
           if (onLayerFilters != null)
@@ -126,6 +119,17 @@ class _MoreSheet extends StatelessWidget {
               controller.enterLiquify();
             },
           ),
+          _SheetSection(t('视图')),
+          if (onImmersive != null)
+            _ActionRow(
+              icon: Icons.fullscreen,
+              title: t('沉浸模式'),
+              onTap: () {
+                Navigator.pop(context);
+                onImmersive!();
+              },
+            ),
+          _SheetSection(t('画布')),
           _ActionRow(
             icon: Icons.layers_clear,
             title: t('清空当前图层'),
@@ -169,6 +173,23 @@ class _MoreSheet extends StatelessWidget {
     if (confirmed != true) return;
     controller.clearCanvas();
     if (context.mounted) Navigator.pop(context);
+  }
+}
+
+class _SheetSection extends StatelessWidget {
+  const _SheetSection(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      child: Text(
+        title,
+        style: T.micro.copyWith(color: C.disabled),
+      ),
+    );
   }
 }
 
