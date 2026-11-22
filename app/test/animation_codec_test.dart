@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:co2/paint/animation/animation_codec.dart';
@@ -42,6 +43,7 @@ void main() {
       return image;
     });
     project.setReferenceImages([reference!]);
+    project.setAudio(Uint8List.fromList(const [1, 2, 3, 4]), 'track.mp3');
 
     final bytes = await tester.runAsync(() => AnimationCodec.encode(project));
     final decoded = await tester.runAsync(() => AnimationCodec.decode(bytes!));
@@ -50,6 +52,8 @@ void main() {
     expect(decoded.canvasSize, const Size(64, 64));
     expect(decoded.frames[1].activeLayer!.ops, isNotEmpty);
     expect(decoded.referenceImages, hasLength(1));
+    expect(decoded.hasAudio, isTrue);
+    expect(decoded.audioBytes, hasLength(4));
     decoded.dispose();
     project.dispose();
   });

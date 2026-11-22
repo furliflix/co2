@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';
@@ -20,6 +21,7 @@ import '../ui/layers_sheet.dart';
 import '../ui/press_scale.dart';
 import '../ui/tool_bar.dart';
 import 'animation_codec.dart';
+import 'audio_url.dart';
 import 'animation_project.dart';
 import 'animation_store.dart';
 
@@ -39,13 +41,44 @@ class _AnimationScreenState extends State<AnimationScreen> {
   final CanvasViewport _viewport = CanvasViewport();
   PaintTool _tool = PaintTool.brush;
   Timer? _playback;
+  AudioPlayer? _audio;
+  Duration? _audioDuration;
+  Timer? _audioTicker;
   bool get _playing => _playback != null;
   bool _onion = false;
 
   AnimationProject get _project => widget.project;
 
   @override
+  void initState() {
+    super.initState();
+    if (_project.hasAudio) _prepareAudio();
+  }
+
+  Future<void> _prepareAudio() async {
+    final bytes = _project.audioBytes;
+    final name = _project.audioName;
+    if (bytes == null || name == null) return;
+    await _audio?.dispose();
+    _audio = null;
+    _audioDuration = null;
+    final url = await audioUrlFor(bytes, name);
+    if (url == null || !mounted) return;
+    final player = AudioPlayer();
+    try {
+      await player.setUrl(url);
+      _audioDuration = player.duration;
+      _audio = player;
+      if (mounted) setState(() {});
+    } catch (_) {
+      await player.dispose();
+    }
+  }
+
+  @override
   void dispose() {
+    _audioTicker?.cancel();
+    _audio?.dispose();
     _playback?.cancel();
     _viewport.dispose();
     _project.dispose();
@@ -54,21 +87,48 @@ class _AnimationScreenState extends State<AnimationScreen> {
 
   void _togglePlay() {
     if (_playing) {
-      _playback?.cancel();
-      _playback = null;
+      _stopPlayback();
       setState(() {});
       return;
     }
     if (_project.frameCount < 2) return;
-    _playback = Timer.periodic(
-      Duration(milliseconds: (1000 / _project.fps).round()),
-      (_) {
-        _viewport.live = null;
-        _project.nextFrame();
+
+    final audio = _audio;
+    final duration = _audioDuration;
+    if (audio != null && duration != null) {
+      audio.seek(Duration.zero);
+      audio.play();
+      _playback = Timer.periodic(const Duration(milliseconds: 33), (_) {
+        final position = audio.position;
+        final seconds = position.inMilliseconds / 1000;
+        var index = (seconds * _project.fps).floor();
+        index = index % _project.frameCount;
+        if (index != _project.activeIndex) {
+          _viewport.live = null;
+          _project.selectFrame(index);
+        }
+        if (position >= duration) _stopPlayback();
         setState(() {});
-      },
-    );
+      });
+    } else {
+      _playback = Timer.periodic(
+        Duration(milliseconds: (1000 / _project.fps).round()),
+        (_) {
+          _viewport.live = null;
+          _project.nextFrame();
+          setState(() {});
+        },
+      );
+    }
     setState(() {});
+  }
+
+  void _stopPlayback() {
+    _playback?.cancel();
+    _playback = null;
+    _audioTicker?.cancel();
+    _audioTicker = null;
+    _audio?.pause();
   }
 
   void _selectFrame(int index) {
@@ -227,6 +287,11 @@ class _AnimationScreenState extends State<AnimationScreen> {
               onTap: () => Navigator.pop(sheetContext, 'save'),
             ),
             ListTile(
+              leading: const Icon(Icons.music_note_outlined),
+              title: Text(t('导入音频'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'audio'),
+            ),
+            ListTile(
               leading: const Icon(Icons.image_outlined),
               title: Text(t('导入参考序列'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'ref'),
@@ -246,7 +311,9 @@ class _AnimationScreenState extends State<AnimationScreen> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'ref') {
+    if (action == 'audio') {
+      await _importAudio();
+    } else if (action == 'ref') {
       await _importReference();
     } else if (action == 'open') {
       await _openProject();
@@ -291,6 +358,26 @@ class _AnimationScreenState extends State<AnimationScreen> {
       if (mounted) {
         setState(() {});
         _toast(t('已导入 {n} 帧参考', {'n': '${images.length}'}));
+      }
+    } catch (error) {
+      if (mounted) _toast(t('打开失败：{error}', {'error': '$error'}));
+    }
+  }
+
+  Future<void> _importAudio() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['mp3', 'm4a', 'wav', 'aac', 'ogg'],
+      );
+      if (files.isEmpty) return;
+      final file = files.first;
+      final bytes = await file.readAsBytes();
+      _project.setAudio(bytes, file.name);
+      await _prepareAudio();
+      if (mounted) {
+        setState(() {});
+        _toast(t('已导入音频'));
       }
     } catch (error) {
       if (mounted) _toast(t('打开失败：{error}', {'error': '$error'}));

@@ -20,6 +20,18 @@ class AnimationProject extends ChangeNotifier {
   final List<PaintController> _frames;
   final List<Image> _referenceImages = [];
   int _active = 0;
+  Uint8List? _audioBytes;
+  String? _audioName;
+
+  Uint8List? get audioBytes => _audioBytes;
+  String? get audioName => _audioName;
+  bool get hasAudio => _audioBytes != null;
+
+  void setAudio(Uint8List? bytes, String? name) {
+    _audioBytes = bytes;
+    _audioName = name;
+    notifyListeners();
+  }
 
   List<Image> get referenceImages => List.unmodifiable(_referenceImages);
   Image? get activeReference =>

@@ -18,6 +18,13 @@ class AnimationCodec {
       final bytes = await DocumentCodec.encode(project.frames[i], name: 'frame $i');
       archive.addFile(ArchiveFile.bytes('frames/$i.co2', bytes));
     }
+    final audio = project.audioBytes;
+    final audioName = project.audioName;
+    if (audio != null && audioName != null) {
+      final ext = audioName.contains('.') ? audioName.split('.').last : 'bin';
+      archive.addFile(ArchiveFile.bytes('audio/track.$ext', audio));
+    }
+
     final references = project.referenceImages;
     for (var i = 0; i < references.length; i++) {
       final data = await references[i].toByteData(format: ImageByteFormat.png);
@@ -35,6 +42,7 @@ class AnimationCodec {
       'height': project.canvasSize.height,
       'frameCount': project.frameCount,
       'referenceCount': project.referenceImages.length,
+      'audioName': project.audioName,
     };
     archive.addFile(
       ArchiveFile.bytes('project.json', utf8.encode(jsonEncode(meta))),
@@ -62,6 +70,17 @@ class AnimationCodec {
       fps: (meta['fps'] as num).toInt(),
       frames: frames,
     );
+    final audioName = meta['audioName'] as String?;
+    if (audioName != null) {
+      final ext = audioName.contains('.') ? audioName.split('.').last : 'bin';
+      final file = archive.files
+          .where((f) => f.name == 'audio/track.$ext')
+          .firstOrNull;
+      if (file != null) {
+        project.setAudio(Uint8List.fromList(file.content), audioName);
+      }
+    }
+
     final referenceCount = (meta['referenceCount'] as num?)?.toInt() ?? 0;
     final references = <Image>[];
     for (var i = 0; i < referenceCount; i++) {
