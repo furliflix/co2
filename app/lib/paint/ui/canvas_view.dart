@@ -758,6 +758,7 @@ class _DocumentPainter extends CustomPainter {
             relief: effects.relief,
             color: effects.lightColor ?? const Color(0xFFFFE7C2),
             intensity: effects.lightIntensity,
+            height: controller.documentHeightMap(),
           )
         : null;
     if (shaderFilter != null) {

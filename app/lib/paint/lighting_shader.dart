@@ -5,6 +5,24 @@ import 'dart:ui' as ui;
 class LightingShader {
   const LightingShader._();
 
+  static ui.Image? _empty;
+
+  static ui.Image _emptyHeight() {
+    final cached = _empty;
+    if (cached != null) return cached;
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(0, 0, 1, 1),
+      ui.Paint()..color = const ui.Color(0x00000000),
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(1, 1);
+    picture.dispose();
+    _empty = image;
+    return image;
+  }
+
   static ui.FragmentProgram? _program;
   static ui.FragmentShader? _shader;
 
@@ -27,6 +45,7 @@ class LightingShader {
     required double relief,
     required ui.Color color,
     required double intensity,
+    ui.Image? height,
   }) {
     final shader = _shader;
     if (shader == null || size.isEmpty) return null;
@@ -41,7 +60,8 @@ class LightingShader {
       ..setFloat(6, color.r)
       ..setFloat(7, color.g)
       ..setFloat(8, color.b)
-      ..setFloat(9, intensity.clamp(0.0, 1.0));
+      ..setFloat(9, intensity.clamp(0.0, 1.0))
+      ..setImageSampler(1, height ?? _emptyHeight());
     return ui.ImageFilter.shader(shader, filterQuality: ui.FilterQuality.low);
   }
 }

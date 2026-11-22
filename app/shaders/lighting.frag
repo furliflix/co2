@@ -7,6 +7,7 @@ uniform float u_bands;
 uniform float u_relief;
 uniform vec4 u_light_color;
 uniform sampler2D u_texture_input;
+uniform sampler2D u_height;
 
 out vec4 frag_color;
 
@@ -27,7 +28,16 @@ void main() {
   float t = dot(texture(u_texture_input, uv - vec2(0.0, texel.y)).rgb,
                 vec3(0.299, 0.587, 0.114));
 
-  vec2 grad = vec2(r - l, b - t) * (2.0 + u_relief * 24.0);
+  float hx = texture(u_height, uv + vec2(texel.x, 0.0)).a -
+             texture(u_height, uv - vec2(texel.x, 0.0)).a;
+  float hy = texture(u_height, uv + vec2(0.0, texel.y)).a -
+             texture(u_height, uv - vec2(0.0, texel.y)).a;
+  vec2 grad;
+  if (abs(hx) + abs(hy) > 0.001) {
+    grad = -vec2(hx, hy) * (6.0 + u_relief * 30.0);
+  } else {
+    grad = vec2(r - l, b - t) * (2.0 + u_relief * 24.0);
+  }
   vec3 normal = normalize(vec3(grad, 1.0));
   vec3 light_dir = normalize(vec3(u_light, 0.9));
   float lambert = clamp(dot(normal, light_dir), 0.0, 1.0);
@@ -40,5 +50,7 @@ void main() {
   }
   float lit_amount = mix(0.62, 1.18, shade);
   vec3 lit = base.rgb * lit_amount * u_light_color.rgb;
+  float rim = pow(1.0 - clamp(normal.z, 0.0, 1.0), 3.0) * 0.35;
+  lit += base.rgb * rim * u_light_color.rgb;
   frag_color = vec4(mix(base.rgb, lit, u_light_color.a), base.a);
 }

@@ -649,12 +649,46 @@ class PaintController extends ChangeNotifier {
     existing?.dispose();
     layer.height = image;
     layer.invalidate();
+    _invalidateDocumentHeight();
+  }
+
+  Image? _documentHeight;
+
+  /// 所有图层高度合并成一张文档级高度图，供 shader 采样。
+  Image? documentHeightMap() {
+    final cached = _documentHeight;
+    if (cached != null) return cached;
+    Image? result;
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    var any = false;
+    for (final layer in _layers) {
+      final height = layer.height;
+      if (height == null) continue;
+      any = true;
+      canvas.drawImage(height, Offset.zero, Paint());
+    }
+    if (!any) return null;
+    final picture = recorder.endRecording();
+    result = picture.toImageSync(
+      canvasSize.width.round(),
+      canvasSize.height.round(),
+    );
+    picture.dispose();
+    _documentHeight = result;
+    return result;
+  }
+
+  void _invalidateDocumentHeight() {
+    _documentHeight?.dispose();
+    _documentHeight = null;
   }
 
   /// 从矢量笔迹重放高度图：打开文档、撤销/重做后都走这里。
   void _rebuildHeightFor(PaintLayer layer) {
     layer.height?.dispose();
     layer.height = null;
+    _invalidateDocumentHeight();
     final strokes = layer.ops
         .whereType<StrokeOp>()
         .where((op) => op.stroke.brush.settings.height > 0.01)
@@ -681,6 +715,7 @@ class PaintController extends ChangeNotifier {
     picture.dispose();
     layer.height = image;
     layer.invalidate();
+    _invalidateDocumentHeight();
   }
 
   void _sleepHiddenLayers() {
