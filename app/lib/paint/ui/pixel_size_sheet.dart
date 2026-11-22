@@ -26,7 +26,7 @@ class _PixelSizeSheet extends StatefulWidget {
 }
 
 class _PixelSizeSheetState extends State<_PixelSizeSheet> {
-  static const List<int> _common = [16, 32, 64, 128, 256];
+  static const List<int> _common = [128, 512, 1024, 2048, 4096];
 
   final TextEditingController _width = TextEditingController(text: '128');
   final TextEditingController _height = TextEditingController(text: '128');
@@ -50,8 +50,8 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
   void _create() {
     final w = int.tryParse(_width.text.trim());
     final h = int.tryParse(_height.text.trim());
-    if (w == null || h == null || w < 8 || h < 8 || w > 2048 || h > 2048) {
-      setState(() => _error = t('宽高需要在 8–2048 之间'));
+    if (w == null || h == null || w < 8 || h < 8 || w > 4096 || h > 4096) {
+      setState(() => _error = t('宽高需要在 8–4096 之间'));
       return;
     }
     Navigator.of(context).pop(Size(w.toDouble(), h.toDouble()));
@@ -69,7 +69,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t('像素画分辨率'), style: T.title),
+          Text(t('自选尺寸'), style: T.title),
           const SizedBox(height: M.sm),
           Wrap(
             spacing: 6,

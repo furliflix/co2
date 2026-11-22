@@ -642,11 +642,20 @@ class _DocumentPainter extends CustomPainter {
       canvas.drawRect(documentRect, paperPaint);
     }
 
+    final visible = Rect.fromLTWH(
+      -viewport.offset.dx / viewport.scale,
+      -viewport.offset.dy / viewport.scale,
+      size.width / viewport.scale,
+      size.height / viewport.scale,
+    );
+
     void paintLayers(Canvas target) {
       for (final layer in controller.layers) {
         if (!layer.visible || layer.isBackground) continue;
 
         if (layer.isEmpty) continue;
+        // 2D 视口剔除：完全在屏幕外的图层不重放操作。
+        if (!layer.documentBounds(document).overlaps(visible)) continue;
         final mask = layer.mask;
         // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
         final liveHere =

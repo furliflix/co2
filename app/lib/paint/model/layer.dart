@@ -34,6 +34,7 @@ class PaintLayer {
   ui.Image? mask;
 
   ui.Picture? _picture;
+  ui.Rect? _boundsCache;
   bool _dirty = true;
   bool _hasEraser = false;
 
@@ -43,6 +44,7 @@ class PaintLayer {
 
   void addOp(LayerOp op) {
     ops.add(op);
+    _boundsCache = null;
     if (op is StrokeOp && op.stroke.brush.erase) _hasEraser = true;
     _dirty = true;
   }
@@ -50,12 +52,14 @@ class PaintLayer {
   /// 从列表里摘掉一个操作，但不释放它——撤销/重做还要用。
   void detachOp(LayerOp op) {
     ops.remove(op);
+    _boundsCache = null;
     _recomputeEraser();
     _dirty = true;
   }
 
   void clearOps() {
     ops.clear();
+    _boundsCache = null;
     _hasEraser = false;
     _dirty = true;
   }
@@ -65,12 +69,32 @@ class PaintLayer {
     ops
       ..clear()
       ..addAll(next);
+    _boundsCache = null;
     _recomputeEraser();
     _dirty = true;
   }
 
   void invalidate() {
     _dirty = true;
+    _boundsCache = null;
+  }
+
+  /// 图层内容的文档坐标包围盒。填充/渐变/擦除都覆盖整幅，直接算全幅。
+  ui.Rect documentBounds(ui.Size document) {
+    final cached = _boundsCache;
+    if (cached != null) return cached;
+    ui.Rect? result;
+    for (final op in ops) {
+      final ui.Rect rect;
+      switch (op) {
+        case StrokeOp():
+          rect = op.stroke.bounds;
+        case ImageOp() || GradientOp() || EraseRegionOp():
+          rect = ui.Offset.zero & document;
+      }
+      result = result == null ? rect : result.expandToInclude(rect);
+    }
+    return _boundsCache = result ?? ui.Rect.zero;
   }
 
   /// 释放缓存的 Picture；下次可见时按操作重放重建。
