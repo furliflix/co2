@@ -661,6 +661,7 @@ class _DocumentPainter extends CustomPainter {
         // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
         final liveHere =
             live != null && viewport.liveLayerId == layer.id && !maskEditing;
+        final tilt = controller.tiltPreview && layer.z.abs() > 0.01;
         final preview = controller.liquifyPreviewLayerId == layer.id
             ? controller.liquifyPreview
             : null;
@@ -671,12 +672,23 @@ class _DocumentPainter extends CustomPainter {
             layer.multiply;
 
         if (!needsGroup) {
+          if (tilt) {
+            target.save();
+            target.translate(layer.z * 14, layer.z * 8);
+            target.scale(1 + layer.z * 0.04);
+          }
           target.drawPicture(layer.picture(document));
+          if (tilt) target.restore();
           continue;
         }
 
         // 一个组里完成：内容 → 蒙版裁切 → 实时笔迹（擦除也是 dstOut，
         // 但只作用于这个组，不会穿透到下面的图层和白纸）。
+        if (tilt) {
+          target.save();
+          target.translate(layer.z * 14, layer.z * 8);
+          target.scale(1 + layer.z * 0.04);
+        }
         target.saveLayer(
           documentRect,
           Paint()
@@ -742,6 +754,7 @@ class _DocumentPainter extends CustomPainter {
           if (region != null) target.restore();
         }
         target.restore();
+        if (tilt) target.restore();
       }
 
       // 目标图层已被删除时也不能让笔迹凭空消失。

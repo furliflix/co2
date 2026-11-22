@@ -184,6 +184,20 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  bool _tiltPreview = false;
+  bool get tiltPreview => _tiltPreview;
+  void setTiltPreview(bool value) {
+    _tiltPreview = value;
+    _bump();
+  }
+
+  void setLayerZ(String id, double value) {
+    final layer = layerById(id);
+    if (layer == null) return;
+    layer.z = value.clamp(-1.0, 1.0);
+    _bump();
+  }
+
   FillMode _fillMode = FillMode.solid;
   FillMode get fillMode => _fillMode;
 

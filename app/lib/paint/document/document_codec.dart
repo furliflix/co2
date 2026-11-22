@@ -110,6 +110,7 @@ class DocumentCodec {
         'isBackground': layer.isBackground,
         'alphaLock': layer.alphaLock,
         'multiply': layer.multiply,
+        'z': layer.z,
         'mask': layer.mask == null ? null : await addImage(layer.mask!),
         'ops': ops,
       });
@@ -204,7 +205,8 @@ class DocumentCodec {
         isBackground: raw['isBackground'] as bool,
       )
         ..alphaLock = raw['alphaLock'] as bool? ?? false
-        ..multiply = raw['multiply'] as bool? ?? false;
+        ..multiply = raw['multiply'] as bool? ?? false
+        ..z = (raw['z'] as num?)?.toDouble() ?? 0;
 
       final maskAsset = raw['mask'] as String?;
       if (maskAsset != null) layer.mask = await image(maskAsset);

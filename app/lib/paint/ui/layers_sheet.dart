@@ -118,6 +118,33 @@ class _LayersSheet extends StatelessWidget {
               ),
             if (active != null && active.canDraw)
               Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 60,
+                      child: Text(t('深度'), style: T.caption),
+                    ),
+                    Expanded(
+                      child: Co2Slider(
+                        value: (active.z + 1) / 2,
+                        onChanged: (v) =>
+                            controller.setLayerZ(active.id, v * 2 - 1),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 44,
+                      child: Text(
+                        active.z.toStringAsFixed(2),
+                        style: T.value,
+                        textAlign: TextAlign.right,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (active != null && active.canDraw)
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
                 child: Row(
                   children: [

@@ -28,6 +28,9 @@ class PaintLayer {
   /// 参考图层常用的正片叠底。 opacity 仍是独立的可调项。
   bool multiply = false;
 
+  /// -1..1 深度。只在倾斜预览里产生视差，导出仍按正视图。
+  double z = 0;
+
   final List<LayerOp> ops = [];
 
   /// 图层蒙版：alpha 通道即可见度（1 显示 / 0 隐藏）。null 表示没有蒙版。

@@ -271,6 +271,17 @@ class _EffectsSheet extends StatelessWidget {
                       onChanged: (v) => update(e.copyWith(relief: v)),
                     ),
                   ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(t('透视预览'), style: T.caption),
+                      ),
+                      PillSwitch(
+                        value: controller.tiltPreview,
+                        onChanged: controller.setTiltPreview,
+                      ),
+                    ],
+                  ),
                   _ValueRow(
                     label: t('阴影'),
                     value: _percent(e.shadowStrength),
