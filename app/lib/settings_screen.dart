@@ -4,10 +4,12 @@ import 'app_info.dart';
 import 'design/appearance.dart';
 import 'design/co2_colors.dart';
 import 'design/layout_prefs.dart';
+import 'design/performance_prefs.dart';
 import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
 import 'i18n/i18n.dart';
+import 'paint/ui/pill_switch.dart';
 import 'paint/ui/press_scale.dart';
 
 /// 设置：外观、语言、关于。
@@ -37,6 +39,12 @@ class SettingsScreen extends StatelessWidget {
                         title: t('外观'),
                         value: t(Appearance.mode.value.label),
                         onTap: () => _push(context, '外观', () => _AppearancePage()),
+                      ),
+                      _SettingRow(
+                        icon: Icons.speed,
+                        title: t('性能'),
+                        value: t(PerformancePrefs.strokeCompression.value.labelKey),
+                        onTap: () => _push(context, '性能', () => _PerformancePage()),
                       ),
                       _SettingRow(
                         icon: Icons.devices_outlined,
@@ -190,6 +198,85 @@ class _AppearancePage extends StatelessWidget {
             onTap: () => Appearance.setMode(mode),
           ),
       ],
+    );
+  }
+}
+
+class _PerformancePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        PerformancePrefs.sleepHiddenLayers,
+        PerformancePrefs.pauseEffectsWhileDrawing,
+        PerformancePrefs.strokeCompression,
+      ]),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Group(
+            children: [
+              _SwitchRow(
+                label: t('休眠不可见图层'),
+                value: PerformancePrefs.sleepHiddenLayers.value,
+                onChanged: (v) {
+                  PerformancePrefs.sleepHiddenLayers.value = v;
+                  PerformancePrefs.save();
+                },
+              ),
+              _SwitchRow(
+                label: t('绘制时暂停滤镜'),
+                value: PerformancePrefs.pauseEffectsWhileDrawing.value,
+                onChanged: (v) {
+                  PerformancePrefs.pauseEffectsWhileDrawing.value = v;
+                  PerformancePrefs.save();
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: M.lg),
+          Text(t('笔迹压缩'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          _Group(
+            children: [
+              for (final mode in StrokeCompression.values)
+                _ChoiceRow(
+                  label: t(mode.labelKey),
+                  selected: PerformancePrefs.strokeCompression.value == mode,
+                  onTap: () {
+                    PerformancePrefs.strokeCompression.value = mode;
+                    PerformancePrefs.save();
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: T.value)),
+          PillSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
     );
   }
 }

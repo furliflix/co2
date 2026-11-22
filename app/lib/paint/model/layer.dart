@@ -73,6 +73,13 @@ class PaintLayer {
     _dirty = true;
   }
 
+  /// 释放缓存的 Picture；下次可见时按操作重放重建。
+  void sleep() {
+    _picture?.dispose();
+    _picture = null;
+    _dirty = true;
+  }
+
   void setAlphaLock(bool value) {
     if (alphaLock == value) return;
     alphaLock = value;

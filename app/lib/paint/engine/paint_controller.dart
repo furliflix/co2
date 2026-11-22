@@ -9,6 +9,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:image/image.dart' as img;
 
 import '../../design/co2_colors.dart';
+import '../../design/performance_prefs.dart';
 import '../model/brush.dart';
 import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
@@ -597,8 +598,10 @@ class PaintController extends ChangeNotifier {
     }
 
     _clearRedo();
+    final tolerance = PerformancePrefs.simplifyTolerance;
+    final stored = tolerance > 0 ? stroke.simplified(tolerance) : stroke;
     final op = StrokeOp(
-      stroke: stroke,
+      stroke: stored,
       symmetry: _symmetry,
       // 橡皮会改 alpha，不受锁定约束；画笔按落笔时的状态记下来。
       locked: target.alphaLock && !stroke.brush.erase,
@@ -610,7 +613,15 @@ class PaintController extends ChangeNotifier {
       undo: () => target.detachOp(op),
       redo: () => target.addOp(op),
     ));
+    _sleepHiddenLayers();
     _bump();
+  }
+
+  void _sleepHiddenLayers() {
+    if (!PerformancePrefs.sleepHiddenLayers.value) return;
+    for (final layer in _layers) {
+      if (!layer.visible) layer.sleep();
+    }
   }
 
   /// 蒙版里画笔「遮住」（擦 alpha）、橡皮「恢复」（画回白色）。
@@ -1036,6 +1047,9 @@ class PaintController extends ChangeNotifier {
     final layer = layerById(id);
     if (layer == null) return;
     layer.visible = !layer.visible;
+    if (!layer.visible && PerformancePrefs.sleepHiddenLayers.value) {
+      layer.sleep();
+    }
     _bump();
   }
 

@@ -6,9 +6,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../design/co2_colors.dart';
+import '../../design/performance_prefs.dart';
 import '../engine/paint_controller.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/brush.dart';
+import '../model/document_effects.dart';
 import '../model/fill_mode.dart';
 import '../model/paint_tool.dart';
 import 'dart:typed_data';
@@ -605,7 +607,9 @@ class _DocumentPainter extends CustomPainter {
     final symmetry = controller.symmetry;
     final maskEditing = controller.maskEditing;
     final documentRect = Offset.zero & document;
-    final effects = controller.effects;
+    final skipEffects =
+        PerformancePrefs.pauseEffectsWhileDrawing.value && live != null;
+    final effects = skipEffects ? DocumentEffects.none : controller.effects;
 
     if (!effects.isNeutral) {
       canvas.saveLayer(

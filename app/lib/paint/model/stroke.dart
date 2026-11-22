@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../engine/brush_renderer.dart';
@@ -38,6 +39,47 @@ class Stroke {
 
   List<StrokePoint> get points => List.unmodifiable(_points);
   bool get isEmpty => _points.isEmpty;
+
+  /// Ramer–Douglas–Peucker 简化，只保留形状需要的点，压感点在保留点里。
+  Stroke simplified(double tolerance) {
+    if (_points.length <= 2 || tolerance <= 0) return this;
+    final keep = List<bool>.filled(_points.length, false);
+    keep[0] = true;
+    keep[_points.length - 1] = true;
+
+    void simplifyRange(int from, int to) {
+      if (to <= from + 1) return;
+      final a = _points[from].position;
+      final b = _points[to].position;
+      final ab = b - a;
+      final lengthSq = ab.dx * ab.dx + ab.dy * ab.dy;
+      var farthest = -1.0;
+      var index = -1;
+      for (var i = from + 1; i < to; i++) {
+        final p = _points[i].position;
+        final distance = lengthSq == 0
+            ? (p - a).distance
+            : ((p.dx - a.dx) * ab.dy - (p.dy - a.dy) * ab.dx).abs() /
+                math.sqrt(lengthSq);
+        if (distance > farthest) {
+          farthest = distance;
+          index = i;
+        }
+      }
+      if (farthest > tolerance && index != -1) {
+        keep[index] = true;
+        simplifyRange(from, index);
+        simplifyRange(index, to);
+      }
+    }
+
+    simplifyRange(0, _points.length - 1);
+    final result = Stroke(brush: brush);
+    for (var i = 0; i < _points.length; i++) {
+      if (keep[i]) result._points.add(_points[i]);
+    }
+    return result;
+  }
   int get pointCount => _points.length;
 
   void add(Offset position, double pressure) {

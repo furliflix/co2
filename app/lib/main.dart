@@ -5,6 +5,7 @@ import 'design/appearance.dart';
 import 'design/co2_colors.dart';
 import 'design/co2_theme.dart';
 import 'design/layout_prefs.dart';
+import 'design/performance_prefs.dart';
 import 'home_screen.dart';
 import 'i18n/i18n.dart';
 import 'paint/color_memory.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   I18n.load();
   ColorMemory.load();
   LayoutPrefs.load();
+  PerformancePrefs.load();
   await GrainTexture.ensure();
   runApp(const Co2App());
 }
