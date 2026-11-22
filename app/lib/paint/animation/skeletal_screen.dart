@@ -4,7 +4,12 @@ import 'dart:ui' as ui;
 
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -12,6 +17,8 @@ import '../../design/co2_type.dart';
 import '../../ui_scope.dart';
 import '../ui/press_scale.dart';
 import 'skeletal.dart';
+import 'skeletal_io.dart';
+import 'skeletal_render.dart';
 
 /// M3 骨骼编辑器（第一版）：导入部件生成骨骼链，拖骨骼旋转，在播放头打关键帧。
 class SkeletalScreen extends StatefulWidget {
@@ -32,7 +39,7 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
   Timer? _timer;
   bool get _playing => _timer != null;
 
-  SkeletalProject get _project => widget.project;
+  late SkeletalProject _project = widget.project;
 
   @override
   void dispose() {
@@ -106,6 +113,110 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
     setState(() {});
   }
 
+  Future<void> _openMore(BuildContext context) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.save_outlined),
+              title: Text(t('保存工程'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'save'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_open),
+              title: Text(t('打开工程'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'open'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(t('导出序列帧'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'zip'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.gif_box_outlined),
+              title: Text(t('导出 GIF'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'gif'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'save':
+        await _save();
+      case 'open':
+        await _open();
+      case 'zip':
+        final bytes = await skeletalFrameZip(_project, _images);
+        await SharePlus.instance.share(ShareParams(files: [
+          XFile.fromData(bytes, name: 'frames.zip', mimeType: 'application/zip'),
+        ]));
+      case 'gif':
+        final bytes = await skeletalGif(_project, _images);
+        if (bytes == null) return;
+        await SharePlus.instance.share(ShareParams(files: [
+          XFile.fromData(bytes, name: 'animation.gif', mimeType: 'image/gif'),
+        ]));
+    }
+  }
+
+  Future<void> _save() async {
+    final bytes = SkeletalCodec.encode(_project);
+    if (kIsWeb) {
+      await SharePlus.instance.share(ShareParams(files: [
+        XFile.fromData(bytes, name: 'skeletal.co2m', mimeType: 'application/zip'),
+      ]));
+      return;
+    }
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/skeletal.co2m');
+    await file.writeAsBytes(bytes, flush: true);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t('已保存：{path}', {'path': file.path}), style: T.body)),
+      );
+    }
+  }
+
+  Future<void> _open() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['co2m'],
+      );
+      if (files.isEmpty) return;
+      final bytes = await files.first.readAsBytes();
+      final project = SkeletalCodec.decode(bytes);
+      final images = <String, ui.Image>{};
+      for (final part in project.parts) {
+        final codec = await ui.instantiateImageCodec(part.png);
+        final frame = await codec.getNextFrame();
+        images[part.id] = frame.image;
+      }
+      for (final image in _images.values) {
+        image.dispose();
+      }
+      setState(() {
+        _project = project;
+        _images
+          ..clear()
+          ..addAll(images);
+        _selectedBone = null;
+        _time = 0;
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('打开失败：{error}', {'error': '$error'}), style: T.body)),
+        );
+      }
+    }
+  }
+
   String? _hitBone(Offset documentPoint) {
     final poses = _project.poseAt(_time);
     for (final entry in poses.entries) {
@@ -170,6 +281,13 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
                       ),
                     ),
                   ),
+                  PressScale(
+                    onTap: () => _openMore(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Icon(Icons.more_vert, size: 22, color: C.muted),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -211,6 +329,7 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
                     images: _images,
                     time: _time,
                     dragRotation: _dragRotation,
+                    selectedForPaint: _selectedBone,
                   ),
                   size: Size.infinite,
                 ),
@@ -276,12 +395,15 @@ class _SkeletalPainter extends CustomPainter {
     required this.images,
     required this.time,
     required this.dragRotation,
+    this.selectedForPaint,
   });
 
   final SkeletalProject project;
   final Map<String, ui.Image> images;
   final double time;
   final Map<String, double> dragRotation;
+  final String? selectedForPaint;
+  String? get _selectedForPaint => selectedForPaint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -298,41 +420,15 @@ class _SkeletalPainter extends CustomPainter {
     canvas.translate(offset.dx, offset.dy);
     canvas.scale(scale);
 
-    final poses = project.poseAt(time);
-    for (final bone in project.bones.values) {
-      final pose = poses[bone.id];
-      if (pose == null) continue;
-      final extra = dragRotation[bone.id] ?? 0;
-      final rotation = pose.rotation + extra;
-      for (final partId in project.bindings[bone.id] ?? const <String>[]) {
-        final image = images[partId];
-        if (image == null) continue;
-        canvas.save();
-        canvas.translate(pose.position.dx, pose.position.dy);
-        canvas.rotate(rotation);
-        canvas.scale(pose.scale);
-        canvas.drawImage(
-          image,
-          Offset(-image.width / 2, -image.height / 2),
-          Paint()..filterQuality = FilterQuality.medium,
-        );
-        canvas.restore();
-      }
-
-      final tip = pose.position +
-          Offset(
-            math.cos(rotation) * bone.length,
-            math.sin(rotation) * bone.length,
-          );
-      canvas.drawLine(
-        pose.position,
-        tip,
-        Paint()
-          ..color = C.accent.withValues(alpha: 0.8)
-          ..strokeWidth = 2 / scale,
-      );
-      canvas.drawCircle(pose.position, 4 / scale, Paint()..color = C.accent);
-    }
+    paintSkeletal(
+      canvas,
+      project,
+      images,
+      time,
+      bones: true,
+      selected: _selectedForPaint,
+      extraRotation: dragRotation,
+    );
     canvas.restore();
   }
 
