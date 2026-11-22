@@ -1,0 +1,47 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+/// Impeller-only 的分色光照 shader；不可用时由画布回退到高度浮雕。
+class LightingShader {
+  const LightingShader._();
+
+  static ui.FragmentProgram? _program;
+  static ui.FragmentShader? _shader;
+
+  static bool get available => _shader != null;
+
+  static Future<void> load() async {
+    if (!ui.ImageFilter.isShaderFilterSupported) return;
+    try {
+      _program ??= await ui.FragmentProgram.fromAsset('shaders/lighting.frag');
+      _shader ??= _program!.fragmentShader();
+    } catch (_) {
+      _shader = null;
+    }
+  }
+
+  static ui.ImageFilter? filter({
+    required ui.Size size,
+    required double angle,
+    required int bands,
+    required double relief,
+    required ui.Color color,
+    required double intensity,
+  }) {
+    final shader = _shader;
+    if (shader == null || size.isEmpty) return null;
+    final radians = angle * math.pi / 180;
+    shader
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      ..setFloat(2, math.sin(radians))
+      ..setFloat(3, math.cos(radians))
+      ..setFloat(4, bands.toDouble())
+      ..setFloat(5, relief.clamp(0.0, 1.0))
+      ..setFloat(6, color.r)
+      ..setFloat(7, color.g)
+      ..setFloat(8, color.b)
+      ..setFloat(9, intensity.clamp(0.0, 1.0));
+    return ui.ImageFilter.shader(shader, filterQuality: ui.FilterQuality.low);
+  }
+}

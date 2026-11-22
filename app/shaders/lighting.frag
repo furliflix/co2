@@ -1,0 +1,44 @@
+#version 460 core
+#include <flutter/runtime_effect.glsl>
+
+uniform vec2 u_size;
+uniform vec2 u_light;
+uniform float u_bands;
+uniform float u_relief;
+uniform vec4 u_light_color;
+uniform sampler2D u_texture_input;
+
+out vec4 frag_color;
+
+void main() {
+  vec2 uv = FlutterFragCoord().xy / u_size;
+#ifdef IMPELLER_TARGET_OPENGLES
+  uv.y = 1.0 - uv.y;
+#endif
+  vec4 base = texture(u_texture_input, uv);
+  vec2 texel = 1.0 / u_size;
+
+  float l = dot(texture(u_texture_input, uv + vec2(texel.x, 0.0)).rgb,
+                vec3(0.299, 0.587, 0.114));
+  float r = dot(texture(u_texture_input, uv - vec2(texel.x, 0.0)).rgb,
+                vec3(0.299, 0.587, 0.114));
+  float b = dot(texture(u_texture_input, uv + vec2(0.0, texel.y)).rgb,
+                vec3(0.299, 0.587, 0.114));
+  float t = dot(texture(u_texture_input, uv - vec2(0.0, texel.y)).rgb,
+                vec3(0.299, 0.587, 0.114));
+
+  vec2 grad = vec2(r - l, b - t) * (2.0 + u_relief * 24.0);
+  vec3 normal = normalize(vec3(grad, 1.0));
+  vec3 light_dir = normalize(vec3(u_light, 0.9));
+  float lambert = clamp(dot(normal, light_dir), 0.0, 1.0);
+
+  float shade = lambert;
+  if (u_bands >= 2.0) {
+    float bands = u_bands;
+    shade = floor(lambert * bands) / max(1.0, bands - 1.0);
+    shade = clamp(shade, 0.0, 1.0);
+  }
+  float lit_amount = mix(0.62, 1.18, shade);
+  vec3 lit = base.rgb * lit_amount * u_light_color.rgb;
+  frag_color = vec4(mix(base.rgb, lit, u_light_color.a), base.a);
+}

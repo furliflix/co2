@@ -10,6 +10,7 @@ import 'home_screen.dart';
 import 'i18n/i18n.dart';
 import 'paint/color_memory.dart';
 import 'paint/grain_texture.dart';
+import 'paint/lighting_shader.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +21,7 @@ Future<void> main() async {
   LayoutPrefs.load();
   PerformancePrefs.load();
   await GrainTexture.ensure();
+  await LightingShader.load();
   runApp(const Co2App());
 }
 

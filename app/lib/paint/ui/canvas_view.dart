@@ -16,6 +16,7 @@ import '../model/paint_tool.dart';
 import 'dart:typed_data';
 
 import '../grain_texture.dart';
+import '../lighting_shader.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
 
@@ -749,6 +750,23 @@ class _DocumentPainter extends CustomPainter {
       }
     }
 
+    final shaderFilter = effects.hasLight
+        ? LightingShader.filter(
+            size: document,
+            angle: effects.lightAngle,
+            bands: effects.lightBands,
+            relief: effects.relief,
+            color: effects.lightColor ?? const Color(0xFFFFE7C2),
+            intensity: effects.lightIntensity,
+          )
+        : null;
+    if (shaderFilter != null) {
+      canvas.saveLayer(
+        documentRect,
+        Paint()..imageFilter = shaderFilter,
+      );
+    }
+
     paintLayers(canvas);
 
     // 发光：同一份内容再画一遍，模糊后加色叠上去。
@@ -767,10 +785,12 @@ class _DocumentPainter extends CustomPainter {
       canvas.restore();
     }
 
+    if (shaderFilter != null) canvas.restore();
+
     if (effects.hasInvert) canvas.restore();
 
     if (!effects.isNeutral) {
-      effects.paintLight(canvas, documentRect);
+      if (shaderFilter == null) effects.paintLight(canvas, documentRect);
       canvas.restore();
     }
 

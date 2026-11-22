@@ -21,6 +21,14 @@
 - 方向光 + 分色阶量化 + 高光/边缘光，全部在一个 fragment shader 里完成
 - 无光照时走现有快速路径，零额外成本
 
+## 已落地：Impeller 法线光照
+
+- `shaders/lighting.frag`：从画面亮度梯度估法线，方向光 + 分色阶量化 + 浮雕强度，
+  颜色/强度来自光照参数（含 glTF 导入）
+- `ImageFilter.shader` 包裹图层合成；GLES 后端按官方要求翻转 UV
+- 仅 Impeller 生效（`ImageFilter.isShaderFilterSupported`）；网页/桌面自动回退到高度浮雕
+- shader 加载失败或不可用时静默回退，不影响绘画
+
 ## Shader 的现实约束（已确认）
 
 `ImageFilter.shader` 只在 Impeller 下可用，Skia（网页 CanvasKit、Linux 桌面默认）会抛
