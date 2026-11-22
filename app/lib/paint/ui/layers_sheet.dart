@@ -25,10 +25,25 @@ Future<void> showLayersSheet(BuildContext context, PaintController controller) {
   );
 }
 
-class _LayersSheet extends StatelessWidget {
+class _LayersSheet extends StatefulWidget {
   const _LayersSheet({required this.controller});
 
   final PaintController controller;
+
+  @override
+  State<_LayersSheet> createState() => _LayersSheetState();
+}
+
+class _LayersSheetState extends State<_LayersSheet> {
+  final TextEditingController _query = TextEditingController();
+
+  PaintController get controller => widget.controller;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +51,11 @@ class _LayersSheet extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final active = controller.activeLayer;
-        final layers = controller.layers.reversed.toList();
+        final query = _query.text.trim().toLowerCase();
+        final layers = controller.layers.reversed
+            .where((layer) =>
+                query.isEmpty || layer.name.toLowerCase().contains(query))
+            .toList();
         return Column(
           children: [
             Padding(
@@ -176,6 +195,28 @@ class _LayersSheet extends StatelessWidget {
                   ],
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: TextField(
+                controller: _query,
+                style: T.body,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: C.field,
+                  hintText: t('搜索图层'),
+                  hintStyle: T.caption,
+                  prefixIcon: Icon(Icons.search, size: 18, color: C.muted),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(M.rMd),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
             const Divider(),
             Expanded(
               child: ListView.builder(
