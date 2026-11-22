@@ -32,6 +32,7 @@ class CanvasView extends StatefulWidget {
     this.fitBottomInset = 0,
     this.onion = const [],
     this.referenceImage,
+    this.suppressEffects = false,
   });
 
   final PaintController controller;
@@ -42,6 +43,8 @@ class CanvasView extends StatefulWidget {
   final List<({PaintController controller, Color tint})> onion;
   /// 描改参考：画在当前帧内容下方的半透明底图。
   final ui.Image? referenceImage;
+  /// 动画播放等场景可以临时跳过文档级效果。
+  final bool suppressEffects;
 
   /// 浮动参数条占掉的高度，居中时要从视口里扣掉。
   final double fitBottomInset;
@@ -127,6 +130,7 @@ class _CanvasViewState extends State<CanvasView> {
                 viewport: widget.viewport,
                 onion: widget.onion,
                 referenceImage: widget.referenceImage,
+                suppressEffects: widget.suppressEffects,
               ),
             ),
           ),
@@ -526,6 +530,7 @@ class _DocumentPainter extends CustomPainter {
     required this.viewport,
     this.onion = const [],
     this.referenceImage,
+    this.suppressEffects = false,
   }) : super(repaint: Listenable.merge([controller, viewport]));
 
   final PaintController controller;
@@ -534,6 +539,9 @@ class _DocumentPainter extends CustomPainter {
 
   /// 描改参考：画在当前帧内容下方的半透明底图。
   final ui.Image? referenceImage;
+
+  /// 动画播放等场景可以临时跳过文档级效果。
+  final bool suppressEffects;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -607,8 +615,8 @@ class _DocumentPainter extends CustomPainter {
     final symmetry = controller.symmetry;
     final maskEditing = controller.maskEditing;
     final documentRect = Offset.zero & document;
-    final skipEffects =
-        PerformancePrefs.pauseEffectsWhileDrawing.value && live != null;
+    final skipEffects = suppressEffects ||
+        (PerformancePrefs.pauseEffectsWhileDrawing.value && live != null);
     final effects = skipEffects ? DocumentEffects.none : controller.effects;
 
     if (!effects.isNeutral) {

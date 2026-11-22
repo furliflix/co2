@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:co2/i18n/i18n.dart';
@@ -10,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
+import '../../design/performance_prefs.dart';
 import '../../ui_scope.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/paint_tool.dart';
@@ -112,7 +114,12 @@ class _AnimationScreenState extends State<AnimationScreen> {
       });
     } else {
       _playback = Timer.periodic(
-        Duration(milliseconds: (1000 / _project.fps).round()),
+        Duration(
+          milliseconds: math.max(
+            (1000 / _project.fps).round(),
+            PerformancePrefs.generalLevel.value.playbackIntervalMs,
+          ),
+        ),
         (_) {
           _viewport.live = null;
           _project.nextFrame();
@@ -142,6 +149,10 @@ class _AnimationScreenState extends State<AnimationScreen> {
 
   Widget _build(BuildContext context) {
     final showBrush = _tool == PaintTool.brush || _tool == PaintTool.eraser;
+    final level = PerformancePrefs.generalLevel.value;
+    final hideOnion = _playing && level.hidesOverlaysDuringPlayback;
+    final hideReference =
+        _playing && level.hidesReferenceDuringPlayback;
     return Scaffold(
       backgroundColor: C.ground,
       body: SafeArea(
@@ -176,8 +187,12 @@ class _AnimationScreenState extends State<AnimationScreen> {
                       viewport: _viewport,
                       tool: _tool,
                       fitBottomInset: showBrush ? 140 : 0,
-                      referenceImage: _project.activeReference,
-                      onion: !_onion || _project.frameCount < 2
+                      referenceImage: hideReference
+                          ? null
+                          : _project.activeReference,
+                      suppressEffects:
+                          _playing && level.pausesEffectsDuringPlayback,
+                      onion: hideOnion || !_onion || _project.frameCount < 2
                           ? const []
                           : [
                               if (_project.activeIndex > 0)

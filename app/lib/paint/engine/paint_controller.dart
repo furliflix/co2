@@ -620,7 +620,7 @@ class PaintController extends ChangeNotifier {
   }
 
   void _sleepHiddenLayers() {
-    if (!PerformancePrefs.sleepHiddenLayers.value) return;
+    if (!PerformancePrefs.effectiveSleepHidden) return;
     for (final layer in _layers) {
       if (!layer.visible) layer.sleep();
     }
@@ -1049,7 +1049,7 @@ class PaintController extends ChangeNotifier {
     final layer = layerById(id);
     if (layer == null) return;
     layer.visible = !layer.visible;
-    if (!layer.visible && PerformancePrefs.sleepHiddenLayers.value) {
+    if (!layer.visible && PerformancePrefs.effectiveSleepHidden) {
       layer.sleep();
     }
     _bump();

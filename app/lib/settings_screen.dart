@@ -211,10 +211,27 @@ class _PerformancePage extends StatelessWidget {
         PerformancePrefs.pauseEffectsWhileDrawing,
         PerformancePrefs.strokeCompression,
         PerformancePrefs.undoLimit,
+        PerformancePrefs.generalLevel,
       ]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(t('通用性能优化'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          _Group(
+            children: [
+              for (final level in PerformanceLevel.values)
+                _ChoiceRow(
+                  label: t(level.labelKey),
+                  selected: PerformancePrefs.generalLevel.value == level,
+                  onTap: () {
+                    PerformancePrefs.generalLevel.value = level;
+                    PerformancePrefs.save();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: M.lg),
           _Group(
             children: [
               _SwitchRow(

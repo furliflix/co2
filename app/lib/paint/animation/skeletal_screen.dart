@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
+import '../../design/performance_prefs.dart';
 import '../../ui_scope.dart';
 import '../ui/press_scale.dart';
 import 'skeletal.dart';
@@ -95,7 +96,11 @@ class _SkeletalScreenState extends State<SkeletalScreen> {
     }
     final duration = _project.duration;
     if (duration <= 0) return;
-    _timer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+    _timer = Timer.periodic(
+      Duration(
+        milliseconds: PerformancePrefs.generalLevel.value.playbackIntervalMs,
+      ),
+      (_) {
       setState(() {
         _time += 0.033;
         if (_time >= duration) _time = 0;

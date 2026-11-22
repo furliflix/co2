@@ -24,6 +24,27 @@ extension StrokeCompressionInfo on StrokeCompression {
       };
 }
 
+enum PerformanceLevel { none, light, medium, strong }
+
+extension PerformanceLevelInfo on PerformanceLevel {
+  String get labelKey => switch (this) {
+        PerformanceLevel.none => '无',
+        PerformanceLevel.light => '轻度',
+        PerformanceLevel.medium => '中度',
+        PerformanceLevel.strong => '强',
+      };
+
+  bool get hidesOverlaysDuringPlayback => this != PerformanceLevel.none;
+  bool get hidesReferenceDuringPlayback =>
+      this == PerformanceLevel.medium || this == PerformanceLevel.strong;
+  bool get pausesEffectsDuringPlayback => this == PerformanceLevel.strong;
+  int get playbackIntervalMs => switch (this) {
+        PerformanceLevel.strong => 50,
+        PerformanceLevel.medium => 40,
+        PerformanceLevel.none || PerformanceLevel.light => 33,
+      };
+}
+
 /// 性能相关的可调项，默认取稳妥值。
 class PerformancePrefs {
   const PerformancePrefs._();
@@ -35,8 +56,27 @@ class PerformancePrefs {
   static final ValueNotifier<StrokeCompression> strokeCompression =
       ValueNotifier(StrokeCompression.off);
   static final ValueNotifier<int> undoLimit = ValueNotifier(30);
+  static final ValueNotifier<PerformanceLevel> generalLevel =
+      ValueNotifier(PerformanceLevel.light);
 
-  static double get simplifyTolerance => strokeCompression.value.tolerance;
+  /// 通用档位是主开关，和单项设置取更保守的一边。
+  static bool get effectiveSleepHidden =>
+      sleepHiddenLayers.value || generalLevel.value != PerformanceLevel.none;
+
+  static bool get effectivePauseEffects =>
+      pauseEffectsWhileDrawing.value ||
+      generalLevel.value == PerformanceLevel.medium ||
+      generalLevel.value == PerformanceLevel.strong;
+
+  static double get simplifyTolerance {
+    final levelTolerance = switch (generalLevel.value) {
+      PerformanceLevel.none || PerformanceLevel.light => 0.0,
+      PerformanceLevel.medium => 0.6,
+      PerformanceLevel.strong => 1.2,
+    };
+    final user = strokeCompression.value.tolerance;
+    return user > levelTolerance ? user : levelTolerance;
+  }
 
   static Future<void> load() async {
     try {
@@ -60,6 +100,9 @@ class PerformancePrefs {
         if (value.name == raw['compression']) strokeCompression.value = value;
       }
       undoLimit.value = (raw['undoLimit'] as num?)?.toInt() ?? 30;
+      for (final value in PerformanceLevel.values) {
+        if (value.name == raw['generalLevel']) generalLevel.value = value;
+      }
     } catch (_) {
       // 读不到就用默认。
     }
@@ -71,6 +114,7 @@ class PerformancePrefs {
       'pauseEffects': pauseEffectsWhileDrawing.value,
       'compression': strokeCompression.value.name,
       'undoLimit': undoLimit.value,
+      'generalLevel': generalLevel.value.name,
     });
     try {
       if (kIsWeb) {
