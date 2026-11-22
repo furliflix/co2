@@ -497,9 +497,13 @@ class _DocumentPainter extends CustomPainter {
         // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
         final liveHere =
             live != null && viewport.liveLayerId == layer.id && !maskEditing;
+        final preview = controller.liquifyPreviewLayerId == layer.id
+            ? controller.liquifyPreview
+            : null;
         final needsGroup = mask != null ||
             layer.opacity < 0.999 ||
-            liveHere;
+            liveHere ||
+            preview != null;
 
         if (!needsGroup) {
           target.drawPicture(layer.picture(document));
@@ -512,7 +516,11 @@ class _DocumentPainter extends CustomPainter {
           documentRect,
           Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
         );
-        target.drawPicture(layer.picture(document));
+        if (preview != null) {
+          target.drawImage(preview, Offset.zero, Paint());
+        } else {
+          target.drawPicture(layer.picture(document));
+        }
         if (mask != null) {
           target.drawImage(
             mask,

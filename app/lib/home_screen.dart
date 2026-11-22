@@ -108,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ] else if (_recent.isEmpty) ...[
               _SectionLabel(t('最近')),
               Text(
-                t('还没有作品，点上面的「创作」开始第一幅。'),
+                t('还没有作品'),
                 style: T.caption.copyWith(color: C.disabled),
               ),
             ] else ...[
@@ -399,11 +399,7 @@ class _CreateSheetState extends State<_CreateSheet> {
                     const _CanvasChoice(Size(64, 64), '', pixel: true),
                   ),
                 ),
-                const SizedBox(height: M.md),
-                Text(
-                  t('纸张按 300dpi 换算；A3 / A2 降低 dpi，保证手机内存撑得住。'),
-                  style: T.micro.copyWith(color: C.disabled),
-                ),
+
               ],
             ),
           ),

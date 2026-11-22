@@ -167,11 +167,6 @@ class _LayerFiltersSheetState extends State<_LayerFiltersSheet> {
                 ),
               ),
           },
-          const SizedBox(height: M.xs),
-          Text(
-            t('作用于当前图层，可撤销；应用后该图层会栅格化。'),
-            style: T.micro.copyWith(color: C.disabled),
-          ),
           const SizedBox(height: M.sm),
           PressScale(
             onTap: _applying ? null : _apply,

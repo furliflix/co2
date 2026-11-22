@@ -64,7 +64,6 @@ class _MoreSheet extends StatelessWidget {
             _ActionRow(
               icon: Icons.save_outlined,
               title: t('保存作品'),
-              subtitle: t('存成 .co2 文档，回主界面也能打开'),
               onTap: () {
                 Navigator.pop(context);
                 onSave!();
@@ -74,7 +73,6 @@ class _MoreSheet extends StatelessWidget {
             _ActionRow(
               icon: Icons.save_as_outlined,
               title: t('另存为'),
-              subtitle: t('保存成一份新作品，原作品不变'),
               onTap: () {
                 Navigator.pop(context);
                 onSaveAs!();
@@ -84,7 +82,6 @@ class _MoreSheet extends StatelessWidget {
             _ActionRow(
               icon: Icons.folder_open,
               title: t('打开 .co2'),
-              subtitle: t('从「文件」里选一个作品继续画'),
               onTap: () {
                 Navigator.pop(context);
                 onOpen!();
@@ -94,7 +91,6 @@ class _MoreSheet extends StatelessWidget {
             _ActionRow(
               icon: Icons.tune,
               title: t('滤镜与光影'),
-              subtitle: t('调色、模糊、方向光，非破坏性'),
               onTap: () {
                 Navigator.pop(context);
                 onEffects!();
@@ -104,7 +100,6 @@ class _MoreSheet extends StatelessWidget {
             _ActionRow(
               icon: Icons.auto_fix_high,
               title: t('图层滤镜'),
-              subtitle: t('动感模糊、锐化、马赛克、色散、色彩曲线'),
               onTap: () {
                 Navigator.pop(context);
                 onLayerFilters!();
@@ -113,7 +108,6 @@ class _MoreSheet extends StatelessWidget {
           _ActionRow(
             icon: Icons.water_drop_outlined,
             title: t('液化'),
-            subtitle: t('局部推挤、旋转、膨胀，作用于当前图层'),
             onTap: () {
               Navigator.pop(context);
               controller.enterLiquify();
@@ -122,7 +116,6 @@ class _MoreSheet extends StatelessWidget {
           _ActionRow(
             icon: Icons.layers_clear,
             title: t('清空当前图层'),
-            subtitle: t('只清这一层，可以撤销'),
             onTap: () {
               controller.clearLayer();
               Navigator.pop(context);
@@ -131,7 +124,6 @@ class _MoreSheet extends StatelessWidget {
           _ActionRow(
             icon: Icons.delete_sweep,
             title: t('清空画布'),
-            subtitle: t('所有图层和蒙版，不可撤销'),
             danger: true,
             onTap: () => _confirmClear(context),
           ),
@@ -171,14 +163,12 @@ class _ActionRow extends StatelessWidget {
   const _ActionRow({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.onTap,
     this.danger = false,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
   final bool danger;
 
@@ -205,7 +195,6 @@ class _ActionRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: T.label.copyWith(color: tint)),
-                    Text(subtitle, style: T.micro),
                   ],
                 ),
               ),

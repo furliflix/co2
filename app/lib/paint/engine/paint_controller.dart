@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:image/image.dart' as img;
 
 import '../../design/co2_colors.dart';
@@ -257,6 +258,8 @@ class PaintController extends ChangeNotifier {
   int _liquifyHeight = 0;
 
   bool get liquifyActive => _liquifyActive;
+  Image? get liquifyPreview => _liquifyPreview;
+  String? get liquifyPreviewLayerId => _liquifyLayerId;
   LiquifyMode get liquifyMode => _liquifyMode;
   double get liquifySize => _liquifySize;
   double get liquifyStrength => _liquifyStrength;
@@ -367,7 +370,9 @@ class PaintController extends ChangeNotifier {
     final previous = _liquifyPreview;
     layer.replaceOps([ImageOp(image)]);
     _liquifyPreview = image;
-    previous?.dispose();
+    if (previous != null && !identical(previous, image)) {
+      _retireImage(previous);
+    }
 
     _clearRedo();
     _push(_HistoryEntry(
@@ -400,12 +405,8 @@ class PaintController extends ChangeNotifier {
   void _resetLiquify({required bool restore}) {
     _liquifyTimer?.cancel();
     _liquifyTimer = null;
-    final layer = layerById(_liquifyLayerId ?? '');
-    final original = _liquifyOriginalOps;
-    if (restore && layer != null && original != null) {
-      layer.replaceOps(original);
-    }
-    _liquifyPreview?.dispose();
+    final preview = _liquifyPreview;
+    if (preview != null) _retireImage(preview);
     _liquifyPreview = null;
     _liquifyPixels = null;
     _liquifyOriginalOps = null;
@@ -443,16 +444,22 @@ class PaintController extends ChangeNotifier {
   }
 
   void _presentLiquify(Image image) {
-    final layer = layerById(_liquifyLayerId ?? '');
-    if (layer == null) {
+    if (layerById(_liquifyLayerId ?? '') == null) {
       image.dispose();
       return;
     }
     final previous = _liquifyPreview;
-    layer.replaceOps([ImageOp(image)]);
     _liquifyPreview = image;
-    if (previous != null && !identical(previous, image)) previous.dispose();
+    if (previous != null && !identical(previous, image)) {
+      _retireImage(previous);
+    }
     _bump();
+  }
+
+  /// 渲染器可能还握着上一帧的图，等这一帧画完再释放，避免花屏。
+  void _retireImage(Image image) {
+    SchedulerBinding.instance.addPostFrameCallback((_) => image.dispose());
+    SchedulerBinding.instance.scheduleFrame();
   }
 
   // ---------------------------------------------------------------- 绘制

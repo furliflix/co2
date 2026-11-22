@@ -48,8 +48,7 @@ class _BrushSettingsSheet extends StatelessWidget {
                   Text(brush.displayName, style: T.caption),
                 ],
               ),
-              const SizedBox(height: 2),
-              Text(t('只影响之后的笔迹，已经画上去的不会变。'), style: T.micro),
+
               const SizedBox(height: M.xs),
               _Row(
                 label: t('间距'),

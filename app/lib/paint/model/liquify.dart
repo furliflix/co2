@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:co2/i18n/i18n.dart';
 
 /// 液化的四种局部形变。
-enum LiquifyMode { push, twirl, expand, contract }
+enum LiquifyMode { push, twirl, expand, contract, ripple }
 
 extension LiquifyModeLabel on LiquifyMode {
   String get label => switch (this) {
@@ -13,6 +13,7 @@ extension LiquifyModeLabel on LiquifyMode {
         LiquifyMode.twirl => t('旋转'),
         LiquifyMode.expand => t('膨胀'),
         LiquifyMode.contract => t('收缩'),
+        LiquifyMode.ripple => t('扭曲'),
       };
 }
 
@@ -83,6 +84,10 @@ class LiquifyWarp {
             final k = 1 + (1 - scale) * falloff;
             sx = center.dx + dx * k;
             sy = center.dy + dy * k;
+          case LiquifyMode.ripple:
+            final amp = (4 + 16 * s) * falloff;
+            sx = x + math.sin((x + y) * 0.09) * amp;
+            sy = y + math.cos((x - y) * 0.07) * amp;
         }
 
         _sample(

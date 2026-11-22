@@ -124,15 +124,7 @@ class _LayersSheet extends StatelessWidget {
                     Icon(Icons.opacity, size: 18, color: C.muted),
                     const SizedBox(width: 8),
                     Text(t('锁定透明度'), style: T.caption),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        active.alphaLock ? t('只画在已有像素上') : t('关闭'),
-                        style: T.micro.copyWith(
-                          color: active.alphaLock ? C.accent : C.disabled,
-                        ),
-                      ),
-                    ),
+                    const Spacer(),
                     PillSwitch(
                       value: active.alphaLock,
                       onChanged: (v) => controller.setAlphaLock(active.id, v),

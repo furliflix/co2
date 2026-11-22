@@ -73,6 +73,7 @@ const Map<String, Map<String, String>> translations = {
   '已应用到当前图层': {'en': 'Applied to the current layer', 'ja': '現在のレイヤーに適用しました', 'ko': '현재 레이어에 적용됨', 'es': 'Aplicado a la capa actual'},
   '滤镜失败：{error}': {'en': 'Filter failed: {error}', 'ja': 'フィルターに失敗：{error}', 'ko': '필터 실패: {error}', 'es': 'Filtro falló: {error}'},
   '应用': {'en': 'Apply', 'ja': '適用', 'ko': '적용', 'es': 'Aplicar'},
+  '扭曲': {'en': 'Ripple', 'ja': 'ねじれ', 'ko': '왜곡', 'es': 'Ondular'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

@@ -655,7 +655,6 @@ class _MaskBanner extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(t('画笔遮住，橡皮恢复'), style: T.micro),
               ],
             ),
           ),

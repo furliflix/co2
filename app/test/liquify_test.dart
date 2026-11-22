@@ -53,6 +53,22 @@ void main() {
     expect(_alphaAt(px, 48, 15, 20), lessThan(200));
   });
 
+  test('扭曲模式会改变像素', () {
+    final px = _redSquare(48, const Rect.fromLTRB(16, 16, 24, 24));
+    final before = Uint8List.fromList(px);
+    LiquifyWarp.apply(
+      px,
+      48,
+      48,
+      center: const Offset(20, 20),
+      radius: 20,
+      strength: 0.8,
+      mode: LiquifyMode.ripple,
+      delta: Offset.zero,
+    );
+    expect(px, isNot(equals(before)));
+  });
+
   testWidgets('液化抬笔后记录历史，撤销能还原矢量笔迹', (tester) async {
     final controller = PaintController(canvasSize: const Size(64, 64));
     controller.applyStroke(

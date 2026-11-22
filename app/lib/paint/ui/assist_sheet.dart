@@ -1,7 +1,6 @@
 import 'package:co2/ui_kit.dart';
 import 'package:co2/i18n/i18n.dart';
 
-import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
@@ -113,11 +112,7 @@ class _AssistSheet extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: M.md),
-              Text(
-                t('透视吸附把每一笔约束成朝向最近消失点的直线；辅助线只显示，不参与导出。'),
-                style: T.caption.copyWith(color: C.muted),
-              ),
+
             ],
           ),
         );
