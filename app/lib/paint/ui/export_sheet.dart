@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:co2/ui_kit.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';

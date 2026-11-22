@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:co2/ui_kit.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';

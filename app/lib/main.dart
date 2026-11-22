@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:co2/ui_kit.dart';
 
 import 'design/appearance.dart';
 import 'design/co2_colors.dart';

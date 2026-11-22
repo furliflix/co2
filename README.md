@@ -167,14 +167,21 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 - 浏览器里没有 `path_provider`，所以本地文档库只在 Android 上生效。
 - 性能取决于浏览器的 WebGL 后端，和 Android 原生包不是一回事。
 
+## Web 地址
+
+- PWA（Cloudflare Pages）：<https://co2-15l.pages.dev/>
+- 备用（GitHub Pages）：<https://co2.clarusvita.com>
+
+两个地址内容一致；Cloudflare 那条走边缘缓存，大陆访问更稳。
+
 ## 第二期：鸿蒙
 
-- UI 层不用改：ArkUI 的 vp/fp 与 Flutter 的 dp/sp 是 1:1 的概念映射。
-- Flutter 走 OpenHarmony 社区版（CPF-Flutter，2026 年维护，稳定线 3.41.9+ohos）。届时需要把 SDK 钉到该分支支持的版本，因此当前代码刻意不用 3.50 独有的 API。
-- 画布渲染在鸿蒙上建议改走 `XComponent` + OpenGL ES/Vulkan；`CustomPainter` 的绘制逻辑（图层顺序、笔迹路径、混合模式）可以直接移植，只替换渲染后端。
-- 压感来源从 Android 的 `PointerEvent.pressure` 换成 ArkUI 的触摸事件，`canvas_view.dart` 里的 `_pressure()` 是唯一需要改的地方。
-- 两个原生插件需要找鸿蒙替代：`file_picker`（.abr 导入）和 `share_plus`（导出）。社区都有 OHOS 移植版本，但要在移植期验证。
-- `archive`（zlib 解压）和 `dart:ui` 的绘制 API 都是纯 Dart / 框架层，不需要额外适配。
+完整方案见 [docs/HARMONYOS.md](docs/HARMONYOS.md)。要点：
+
+- 走 **Flutter-OH**（OpenHarmony 版 Flutter，稳定线 3.41.9+ohos），不改业务代码。
+- 代码侧已把 Material 引用收敛到 `lib/ui_kit.dart`，移植时**只改一个文件**。
+- 三个原生插件（file_picker / share_plus / path_provider）需要 OHOS 版本，缺的用 ArkTS MethodChannel 自写。
+- 产物是 `.hap`，上架需华为开发者认证 + 应用备案。
 
 ## 界面自检
 
