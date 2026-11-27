@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, ImageShader;
 import 'dart:ui' as ui show Gradient, Image, Shader;
@@ -76,6 +77,13 @@ class _CanvasViewState extends State<CanvasView> {
   int? _panPointer;
   int? _liquifyPointer;
   int? _selectPointer;
+  int _peakPointers = 0;
+  bool _gestureMoved = false;
+  DateTime? _gestureStart;
+  int? _holdPointer;
+  Offset? _holdPosition;
+  Timer? _holdTimer;
+  bool _holdPicked = false;
   final List<Offset> _selectPoints = [];
   int? _gradientPointer;
   Offset? _gradientStart;
@@ -174,6 +182,26 @@ class _CanvasViewState extends State<CanvasView> {
       _pressure(event, stylus),
       stylus,
     );
+    if (_peakPointers == 0) {
+      _gestureStart = DateTime.now();
+      _gestureMoved = false;
+    }
+    _peakPointers = math.max(_peakPointers, _pointers.length);
+    if (_pointers.length >= 2) _cancelHold();
+    if (_pointers.length == 1 &&
+        !stylus &&
+        (widget.tool == PaintTool.brush || widget.tool == PaintTool.eraser)) {
+      _holdPointer = event.pointer;
+      _holdPosition = event.localPosition;
+      _holdPicked = false;
+      _holdTimer = Timer(const Duration(milliseconds: 550), () {
+        if (_holdPointer == event.pointer && _drawPointer == event.pointer) {
+          _discardStroke();
+          _holdPicked = true;
+          _pick(_holdPosition!);
+        }
+      });
+    }
 
     if (_pointers.length >= 2) {
       // 第二根手指落下 = 缩放平移，当前这一笔作废。
@@ -239,7 +267,15 @@ class _CanvasViewState extends State<CanvasView> {
     _lastB = _pointers[_transformIds[1]]!.position;
   }
 
+  void _cancelHold() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _holdPointer = null;
+    _holdPosition = null;
+  }
+
   void _cancelToolAction() {
+    _cancelHold();
     _discardStroke();
     _selectPointer = null;
     _selectPoints.clear();
@@ -259,6 +295,11 @@ class _CanvasViewState extends State<CanvasView> {
   void _onPointerMove(PointerMoveEvent event) {
     final sample = _pointers[event.pointer];
     if (sample == null) return;
+    if (_holdPointer == event.pointer &&
+        _holdPosition != null &&
+        (event.localPosition - _holdPosition!).distance > 7) {
+      _cancelHold();
+    }
     sample.position = event.localPosition;
     sample.pressure = _pressure(event, sample.stylus);
 
@@ -323,7 +364,33 @@ class _CanvasViewState extends State<CanvasView> {
 
   void _onPointerUp(PointerEvent event) {
     final transforming = _transformIds.isNotEmpty;
+    if (_holdPointer == event.pointer) _cancelHold();
     _pointers.remove(event.pointer);
+    if (_pointers.isEmpty) {
+      final elapsed = _gestureStart == null
+          ? const Duration(days: 1)
+          : DateTime.now().difference(_gestureStart!);
+      if (!_gestureMoved && elapsed < const Duration(milliseconds: 380)) {
+        if (_peakPointers == 2) {
+          widget.controller.undo();
+        } else if (_peakPointers == 3) {
+          widget.controller.redo();
+        }
+      }
+      _peakPointers = 0;
+      _gestureMoved = false;
+      _gestureStart = null;
+    }
+
+    if (_holdPicked) {
+      _holdPicked = false;
+      _holdPointer = null;
+      _holdPosition = null;
+      _pickPointer = null;
+      _fillPointer = null;
+      _panPointer = null;
+      return;
+    }
 
     if (transforming) {
       // 手势里抬起任何手指，手势结束；剩下的手指不要接着画。
@@ -506,6 +573,10 @@ class _CanvasViewState extends State<CanvasView> {
     final previousDistance = (_lastA - _lastB).distance;
     final currentDistance = (a - b).distance;
 
+    if ((currentMid - previousMid).distance > 3 ||
+        (currentDistance - previousDistance).abs() > 3) {
+      _gestureMoved = true;
+    }
     final factor = previousDistance > 1 ? currentDistance / previousDistance : 1.0;
     widget.viewport.transform(
       previousMid,
