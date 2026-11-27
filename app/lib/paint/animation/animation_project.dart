@@ -6,6 +6,8 @@ import '../document/document_codec.dart';
 import '../engine/paint_controller.dart';
 
 /// 一帧 = 一套完整的图层栈，直接复用绘画控制器。
+enum PlayMode { loop, once, pingPong }
+
 class AnimationProject extends ChangeNotifier {
   AnimationProject({
     required this.canvasSize,
@@ -20,6 +22,10 @@ class AnimationProject extends ChangeNotifier {
   final List<PaintController> _frames;
   final List<Image> _referenceImages = [];
   int _active = 0;
+  PlayMode playMode = PlayMode.loop;
+  int onionBefore = 1;
+  int onionAfter = 1;
+  double onionOpacity = 0.22;
   Uint8List? _audioBytes;
   String? _audioName;
 

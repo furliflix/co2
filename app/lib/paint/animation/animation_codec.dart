@@ -41,6 +41,10 @@ class AnimationCodec {
       'width': project.canvasSize.width,
       'height': project.canvasSize.height,
       'frameCount': project.frameCount,
+      'playMode': project.playMode.name,
+      'onionBefore': project.onionBefore,
+      'onionAfter': project.onionAfter,
+      'onionOpacity': project.onionOpacity,
       'referenceCount': project.referenceImages.length,
       'audioName': project.audioName,
       'markers': project.markers,
@@ -71,6 +75,13 @@ class AnimationCodec {
       fps: (meta['fps'] as num).toInt(),
       frames: frames,
     );
+    for (final mode in PlayMode.values) {
+      if (mode.name == meta['playMode']) project.playMode = mode;
+    }
+    project
+      ..onionBefore = (meta['onionBefore'] as num?)?.toInt() ?? 1
+      ..onionAfter = (meta['onionAfter'] as num?)?.toInt() ?? 1
+      ..onionOpacity = (meta['onionOpacity'] as num?)?.toDouble() ?? 0.22;
     final audioName = meta['audioName'] as String?;
     if (audioName != null) {
       final ext = audioName.contains('.') ? audioName.split('.').last : 'bin';

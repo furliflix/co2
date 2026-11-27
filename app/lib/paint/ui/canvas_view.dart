@@ -36,6 +36,7 @@ class CanvasView extends StatefulWidget {
     this.onion = const [],
     this.referenceImage,
     this.suppressEffects = false,
+    this.onionOpacity = 0.22,
   });
 
   final PaintController controller;
@@ -46,6 +47,8 @@ class CanvasView extends StatefulWidget {
   final List<({PaintController controller, Color tint})> onion;
   /// 描改参考：画在当前帧内容下方的半透明底图。
   final ui.Image? referenceImage;
+
+  final double onionOpacity;
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
 
@@ -141,6 +144,7 @@ class _CanvasViewState extends State<CanvasView> {
                 onion: widget.onion,
                 referenceImage: widget.referenceImage,
                 suppressEffects: widget.suppressEffects,
+                onionOpacity: widget.onionOpacity,
               ),
             ),
           ),
@@ -604,6 +608,7 @@ class _DocumentPainter extends CustomPainter {
     this.onion = const [],
     this.referenceImage,
     this.suppressEffects = false,
+    this.onionOpacity = 0.22,
   }) : super(repaint: Listenable.merge([controller, viewport]));
 
   final PaintController controller;
@@ -612,6 +617,8 @@ class _DocumentPainter extends CustomPainter {
 
   /// 描改参考：画在当前帧内容下方的半透明底图。
   final ui.Image? referenceImage;
+
+  final double onionOpacity;
 
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
@@ -656,7 +663,7 @@ class _DocumentPainter extends CustomPainter {
       canvas.saveLayer(
         Offset.zero & document,
         Paint()
-          ..color = Color.fromRGBO(255, 255, 255, 0.22)
+          ..color = Color.fromRGBO(255, 255, 255, onionOpacity)
           ..colorFilter = ColorFilter.mode(ghost.tint, BlendMode.srcATop),
       );
       for (final layer in ghost.controller.layers) {

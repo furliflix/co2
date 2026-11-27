@@ -18,6 +18,7 @@ import '../engine/canvas_viewport.dart';
 import '../model/paint_tool.dart';
 import '../ui/brush_dock.dart';
 import '../ui/co2_chip.dart';
+import '../ui/co2_slider.dart';
 import '../ui/brush_settings_sheet.dart';
 import '../ui/canvas_view.dart';
 import '../ui/color_sheet.dart';
@@ -54,6 +55,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
   bool _onion = false;
   bool _immersive = false;
   bool _timelineOpen = true;
+  int _direction = 1;
 
   AnimationProject get _project => widget.project;
 
@@ -128,7 +130,24 @@ class _AnimationScreenState extends State<AnimationScreen> {
         ),
         (_) {
           _viewport.live = null;
-          _project.nextFrame();
+          final last = _project.frameCount - 1;
+          switch (_project.playMode) {
+            case PlayMode.loop:
+              _project.nextFrame();
+            case PlayMode.once:
+              if (_project.activeIndex >= last) {
+                _stopPlayback();
+              } else {
+                _project.selectFrame(_project.activeIndex + 1);
+              }
+            case PlayMode.pingPong:
+              var next = _project.activeIndex + _direction;
+              if (next < 0 || next > last) {
+                _direction = -_direction;
+                next = _project.activeIndex + _direction;
+              }
+              _project.selectFrame(next.clamp(0, last));
+          }
           setState(() {});
         },
       );
@@ -235,21 +254,25 @@ class _AnimationScreenState extends State<AnimationScreen> {
                           : _project.activeReference,
                       suppressEffects:
                           _playing && level.pausesEffectsDuringPlayback,
+                      onionOpacity: _project.onionOpacity,
                       onion: hideOnion || !_onion || _project.frameCount < 2
                           ? const []
                           : [
-                              if (_project.activeIndex > 0)
-                                (
-                                  controller:
-                                      _project.frames[_project.activeIndex - 1],
-                                  tint: const Color(0xFFFF453A),
-                                ),
-                              if (_project.activeIndex + 1 < _project.frameCount)
-                                (
-                                  controller:
-                                      _project.frames[_project.activeIndex + 1],
-                                  tint: const Color(0xFF0A84FF),
-                                ),
+                              for (var i = 1; i <= _project.onionBefore; i++)
+                                if (_project.activeIndex - i >= 0)
+                                  (
+                                    controller: _project
+                                        .frames[_project.activeIndex - i],
+                                    tint: const Color(0xFFFF453A),
+                                  ),
+                              for (var i = 1; i <= _project.onionAfter; i++)
+                                if (_project.activeIndex + i <
+                                    _project.frameCount)
+                                  (
+                                    controller: _project
+                                        .frames[_project.activeIndex + i],
+                                    tint: const Color(0xFF0A84FF),
+                                  ),
                             ],
                     ),
                   ),
@@ -295,6 +318,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
               open: _timelineOpen,
               onToggleOpen: () =>
                   setState(() => _timelineOpen = !_timelineOpen),
+              onSettings: _openFrameSettings,
               onOnion: () => setState(() => _onion = !_onion),
               playing: _playing,
               onSelect: _selectFrame,
@@ -511,6 +535,104 @@ class _AnimationScreenState extends State<AnimationScreen> {
     }
   }
 
+  Future<void> _openFrameSettings() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('帧设置'), style: T.title),
+              const SizedBox(height: 8),
+              Text(t('帧率'), style: T.micro.copyWith(color: C.disabled)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final fps in const [12, 24, 30, 60])
+                    Co2Chip(
+                      label: '$fps',
+                      active: _project.fps == fps,
+                      onTap: () => setSheet(() => _project.fps = fps),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(t('播放'), style: T.micro.copyWith(color: C.disabled)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final mode in PlayMode.values)
+                    Co2Chip(
+                      label: switch (mode) {
+                        PlayMode.loop => t('循环'),
+                        PlayMode.once => t('一次'),
+                        PlayMode.pingPong => t('往返'),
+                      },
+                      active: _project.playMode == mode,
+                      onTap: () => setSheet(() => _project.playMode = mode),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(t('洋葱皮'), style: T.micro.copyWith(color: C.disabled)),
+              Row(
+                children: [
+                  SizedBox(width: 28, child: Text(t('前'), style: T.caption)),
+                  Expanded(
+                    child: Co2Slider(
+                      value: _project.onionBefore.toDouble(),
+                      min: 0,
+                      max: 3,
+                      onChanged: (v) => setSheet(
+                          () => _project.onionBefore = v.round()),
+                    ),
+                  ),
+                  SizedBox(width: 20, child: Text('${_project.onionBefore}', style: T.value)),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 28, child: Text(t('后'), style: T.caption)),
+                  Expanded(
+                    child: Co2Slider(
+                      value: _project.onionAfter.toDouble(),
+                      min: 0,
+                      max: 3,
+                      onChanged: (v) => setSheet(
+                          () => _project.onionAfter = v.round()),
+                    ),
+                  ),
+                  SizedBox(width: 20, child: Text('${_project.onionAfter}', style: T.value)),
+                ],
+              ),
+              Row(
+                children: [
+                  SizedBox(width: 44, child: Text(t('不透明度'), style: T.caption)),
+                  Expanded(
+                    child: Co2Slider(
+                      value: _project.onionOpacity,
+                      onChanged: (v) =>
+                          setSheet(() => _project.onionOpacity = v),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    child: Text('${(_project.onionOpacity * 100).round()}%',
+                        style: T.value),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -643,6 +765,7 @@ class _Timeline extends StatelessWidget {
     required this.onion,
     required this.open,
     required this.onToggleOpen,
+    required this.onSettings,
     required this.onOnion,
     required this.playing,
     required this.onSelect,
@@ -656,6 +779,7 @@ class _Timeline extends StatelessWidget {
   final bool onion;
   final bool open;
   final VoidCallback onToggleOpen;
+  final VoidCallback onSettings;
   final VoidCallback onOnion;
   final bool playing;
   final ValueChanged<int> onSelect;
@@ -693,7 +817,12 @@ class _Timeline extends StatelessWidget {
               onTap: onOnion,
             ),
             const Spacer(),
-            _TimelineAction(icon: Icons.add, label: t('添加帧'), onTap: onAdd),
+            _TimelineAction(
+              icon: Icons.tune,
+              label: t('帧设置'),
+              onTap: () => onSettings(),
+            ),
+          _TimelineAction(icon: Icons.add, label: t('添加帧'), onTap: onAdd),
             const SizedBox(width: 6),
           ],
         ),
@@ -719,6 +848,11 @@ class _Timeline extends StatelessWidget {
               onTap: onOnion,
             ),
           ),
+          _TimelineAction(
+              icon: Icons.tune,
+              label: t('帧设置'),
+              onTap: () => onSettings(),
+            ),
           _TimelineAction(icon: Icons.add, label: t('添加帧'), onTap: onAdd),
           _TimelineAction(
             icon: Icons.copy_outlined,
@@ -900,16 +1034,39 @@ class _FrameTile extends StatefulWidget {
 
 class _FrameTileState extends State<_FrameTile> {
   Future<Uint8List?>? _thumb;
+  Timer? _refresh;
+
+  void _scheduleRefresh() {
+    _refresh?.cancel();
+    _refresh = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      setState(() {
+        _thumb = widget.controller.thumbnailPng(maxWidth: 180);
+      });
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _thumb = widget.controller.thumbnailPng(maxWidth: 180);
+    widget.controller.addListener(_scheduleRefresh);
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    widget.controller.removeListener(_scheduleRefresh);
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant _FrameTile oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_scheduleRefresh);
+      widget.controller.addListener(_scheduleRefresh);
+    }
     if (oldWidget.index != widget.index ||
         oldWidget.controller != widget.controller) {
       _thumb = widget.controller.thumbnailPng(maxWidth: 180);
