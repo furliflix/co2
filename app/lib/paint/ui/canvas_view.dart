@@ -37,6 +37,7 @@ class CanvasView extends StatefulWidget {
     this.referenceImage,
     this.suppressEffects = false,
     this.onionOpacity = 0.22,
+    this.paperColor,
   });
 
   final PaintController controller;
@@ -49,6 +50,7 @@ class CanvasView extends StatefulWidget {
   final ui.Image? referenceImage;
 
   final double onionOpacity;
+  final Color? paperColor;
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
 
@@ -145,6 +147,7 @@ class _CanvasViewState extends State<CanvasView> {
                 referenceImage: widget.referenceImage,
                 suppressEffects: widget.suppressEffects,
                 onionOpacity: widget.onionOpacity,
+                paperColor: widget.paperColor,
               ),
             ),
           ),
@@ -609,6 +612,7 @@ class _DocumentPainter extends CustomPainter {
     this.referenceImage,
     this.suppressEffects = false,
     this.onionOpacity = 0.22,
+    this.paperColor,
   }) : super(repaint: Listenable.merge([controller, viewport]));
 
   final PaintController controller;
@@ -619,6 +623,7 @@ class _DocumentPainter extends CustomPainter {
   final ui.Image? referenceImage;
 
   final double onionOpacity;
+  final Color? paperColor;
 
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
@@ -654,7 +659,7 @@ class _DocumentPainter extends CustomPainter {
     canvas.scale(viewport.scale);
 
     // 反转色是整幅作品（含白纸）的负片；开启时纸面进反转组里再画。
-    final paperPaint = Paint()..color = C.paper;
+    final paperPaint = Paint()..color = paperColor ?? C.paper;
     if (!controller.effects.hasInvert) {
       canvas.drawRect(Offset.zero & document, paperPaint);
     }

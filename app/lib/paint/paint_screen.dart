@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:co2/i18n/i18n.dart';
 import 'package:flutter/foundation.dart';
@@ -79,6 +81,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   bool _importing = false;
   bool _libraryOpen = false;
   bool _immersive = false;
+  String? _edgeHint;
+  Timer? _edgeTimer;
 
   double get _dockInset {
     switch (_tool) {
@@ -215,8 +219,17 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     Navigator.of(context).pop();
   }
 
+  void _showEdge(String text) {
+    _edgeTimer?.cancel();
+    setState(() => _edgeHint = text);
+    _edgeTimer = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) setState(() => _edgeHint = null);
+    });
+  }
+
   @override
   void dispose() {
+    _edgeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _viewport.dispose();
@@ -502,6 +515,54 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             fitBottomInset: _dockInset,
           ),
         ),
+        if (showBrushDock) ...[
+          Positioned(
+            left: 0,
+            top: 90,
+            bottom: 90,
+            child: _EdgeDrag(
+              label: t('大小'),
+              onDelta: (dy) {
+                final next =
+                    (_controller.brush.size - dy * 0.8).clamp(1.0, 400.0);
+                _controller.setSize(next);
+                _showEdge('${next.round()} px');
+              },
+            ),
+          ),
+          Positioned(
+            right: 0,
+            top: 90,
+            bottom: 90,
+            child: _EdgeDrag(
+              label: t('不透明度'),
+              onDelta: (dy) {
+                final next =
+                    (_controller.brush.opacity - dy * 0.004).clamp(0.02, 1.0);
+                _controller.setOpacity(next);
+                _showEdge('${(next * 100).round()}%');
+              },
+            ),
+          ),
+          if (_edgeHint != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 12,
+              child: Center(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: C.raised,
+                    borderRadius: BorderRadius.circular(M.rMd),
+                    boxShadow: M.floatShadow,
+                  ),
+                  child: Text(_edgeHint!, style: T.caption),
+                ),
+              ),
+            ),
+        ],
         if (showBrushDock)
           Positioned(
             left: 12,
@@ -1034,6 +1095,38 @@ class _RailButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(M.rMd),
             ),
             child: Center(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _EdgeDrag extends StatelessWidget {
+  const _EdgeDrag({required this.label, required this.onDelta});
+
+  final String label;
+  final ValueChanged<double> onDelta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (details) => onDelta(details.delta.dy),
+        child: SizedBox(
+          width: 26,
+          child: Center(
+            child: Container(
+              width: 2,
+              height: 72,
+              decoration: BoxDecoration(
+                color: C.hairline,
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
           ),
         ),
       ),

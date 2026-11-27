@@ -182,6 +182,7 @@ const Map<String, Map<String, String>> translations = {
   '往返': {'en': 'Ping-pong', 'ja': '往復', 'ko': '왕복', 'es': 'Ida y vuelta'},
   '前': {'en': 'Before', 'ja': '前', 'ko': '이전', 'es': 'Antes'},
   '后': {'en': 'After', 'ja': '後', 'ko': '이후', 'es': 'Después'},
+  '背景色': {'en': 'Background', 'ja': '背景色', 'ko': '배경색', 'es': 'Fondo'},
   '撤销': {'en': 'Undo', 'ja': '元に戻す', 'ko': '실행 취소', 'es': 'Deshacer'},
   '创建像素画布': {'en': 'Create pixel canvas', 'ja': 'ピクセルキャンバスを作成', 'ko': '픽셀 캔버스 만들기', 'es': 'Crear lienzo de píxeles'},
   '从「文件」里选一个作品继续画': {'en': 'Open a work from Files', 'ja': '「ファイル」から作品を開く', 'ko': '파일에서 작품 열기', 'es': 'Abrir una obra desde Archivos'},

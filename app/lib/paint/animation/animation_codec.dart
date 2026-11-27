@@ -45,6 +45,8 @@ class AnimationCodec {
       'onionBefore': project.onionBefore,
       'onionAfter': project.onionAfter,
       'onionOpacity': project.onionOpacity,
+      'backgroundColor': project.backgroundColor.toARGB32(),
+      'holds': [for (var i = 0; i < project.frameCount; i++) project.holdFor(i)],
       'referenceCount': project.referenceImages.length,
       'audioName': project.audioName,
       'markers': project.markers,
@@ -81,7 +83,14 @@ class AnimationCodec {
     project
       ..onionBefore = (meta['onionBefore'] as num?)?.toInt() ?? 1
       ..onionAfter = (meta['onionAfter'] as num?)?.toInt() ?? 1
-      ..onionOpacity = (meta['onionOpacity'] as num?)?.toDouble() ?? 0.22;
+      ..onionOpacity = (meta['onionOpacity'] as num?)?.toDouble() ?? 0.22
+      ..backgroundColor = Color(
+        (meta['backgroundColor'] as num?)?.toInt() ?? 0xFFFFFFFF,
+      );
+    final holds = (meta['holds'] as List?)?.cast<num>() ?? const [];
+    for (var i = 0; i < holds.length; i++) {
+      project.setHold(i, holds[i].toInt());
+    }
     final audioName = meta['audioName'] as String?;
     if (audioName != null) {
       final ext = audioName.contains('.') ? audioName.split('.').last : 'bin';

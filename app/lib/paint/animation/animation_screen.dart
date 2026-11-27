@@ -56,6 +56,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
   bool _immersive = false;
   bool _timelineOpen = true;
   int _direction = 1;
+  int _holdTick = 0;
 
   AnimationProject get _project => widget.project;
 
@@ -130,6 +131,13 @@ class _AnimationScreenState extends State<AnimationScreen> {
         ),
         (_) {
           _viewport.live = null;
+          final hold = _project.holdFor(_project.activeIndex);
+          if (hold > 1 && _holdTick < hold - 1) {
+            _holdTick += 1;
+            setState(() {});
+            return;
+          }
+          _holdTick = 0;
           final last = _project.frameCount - 1;
           switch (_project.playMode) {
             case PlayMode.loop:
@@ -249,6 +257,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                       viewport: _viewport,
                       tool: _tool,
                       fitBottomInset: showBrush ? 140 : 0,
+                      paperColor: _project.backgroundColor,
                       referenceImage: hideReference
                           ? null
                           : _project.activeReference,
@@ -577,6 +586,34 @@ class _AnimationScreenState extends State<AnimationScreen> {
                       active: _project.playMode == mode,
                       onTap: () => setSheet(() => _project.playMode = mode),
                     ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(t('背景色'),
+                        style: T.micro.copyWith(color: C.disabled)),
+                  ),
+                  PressScale(
+                    onTap: () async {
+                      await showColorSheet(
+                        context,
+                        initial: _project.backgroundColor,
+                        onChanged: (color) =>
+                            setSheet(() => _project.backgroundColor = color),
+                      );
+                    },
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: _project.backgroundColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: C.hairline, width: 1),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),

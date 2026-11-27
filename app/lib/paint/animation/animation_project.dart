@@ -26,6 +26,8 @@ class AnimationProject extends ChangeNotifier {
   int onionBefore = 1;
   int onionAfter = 1;
   double onionOpacity = 0.22;
+  Color backgroundColor = const Color(0xFFFFFFFF);
+  final List<int> _holds = [];
   Uint8List? _audioBytes;
   String? _audioName;
 
@@ -100,8 +102,27 @@ class AnimationProject extends ChangeNotifier {
     notifyListeners();
   }
 
+  int holdFor(int index) =>
+      index >= 0 && index < _holds.length ? _holds[index] : 1;
+
+  void setHold(int index, int hold) {
+    while (_holds.length <= index) {
+      _holds.add(1);
+    }
+    _holds[index] = hold.clamp(1, 20);
+    notifyListeners();
+  }
+
+  void _ensureHolds() {
+    while (_holds.length < _frames.length) {
+      _holds.add(1);
+    }
+  }
+
   void addFrame() {
     _frames.insert(_active + 1, PaintController(canvasSize: canvasSize));
+    _ensureHolds();
+    _holds.insert(_active + 1, 1);
     _active += 1;
     notifyListeners();
   }
@@ -114,6 +135,8 @@ class AnimationProject extends ChangeNotifier {
     final document = await DocumentCodec.decode(bytes);
     final copy = PaintController.fromDecoded(document);
     _frames.insert(_active + 1, copy);
+    _ensureHolds();
+    _holds.insert(_active + 1, 1);
     _active += 1;
     notifyListeners();
   }
@@ -121,6 +144,7 @@ class AnimationProject extends ChangeNotifier {
   void deleteFrame() {
     if (_frames.length <= 1) return;
     final removed = _frames.removeAt(_active);
+    if (_active < _holds.length) _holds.removeAt(_active);
     removed.dispose();
     if (_active >= _frames.length) _active = _frames.length - 1;
     notifyListeners();
