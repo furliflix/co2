@@ -55,7 +55,7 @@ class CanvasViewport extends ChangeNotifier {
       available.width / documentSize.width,
       available.height / documentSize.height,
     );
-    scale = (target * 0.88).clamp(0.05, 8.0);
+    scale = (target * 0.96).clamp(0.05, 8.0);
     offset = Offset(
       padding.left + (available.width - documentSize.width * scale) / 2,
       padding.top + (available.height - documentSize.height * scale) / 2,

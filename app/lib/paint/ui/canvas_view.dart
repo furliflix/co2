@@ -38,6 +38,7 @@ class CanvasView extends StatefulWidget {
     this.suppressEffects = false,
     this.onionOpacity = 0.22,
     this.paperColor,
+    this.onToggleImmersive,
   });
 
   final PaintController controller;
@@ -51,6 +52,9 @@ class CanvasView extends StatefulWidget {
 
   final double onionOpacity;
   final Color? paperColor;
+
+  /// 四指轻点：切换全屏，和 Procreate 的四指轻点一致。
+  final VoidCallback? onToggleImmersive;
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
 
@@ -382,6 +386,8 @@ class _CanvasViewState extends State<CanvasView> {
           widget.controller.undo();
         } else if (_peakPointers == 3) {
           widget.controller.redo();
+        } else if (_peakPointers == 4) {
+          widget.onToggleImmersive?.call();
         }
       }
       _peakPointers = 0;

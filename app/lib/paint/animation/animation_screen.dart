@@ -256,7 +256,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                       controller: _project.controller,
                       viewport: _viewport,
                       tool: _tool,
-                      fitBottomInset: showBrush ? 140 : 0,
+                      fitBottomInset: showBrush ? 60 : 0,
                       paperColor: _project.backgroundColor,
                       referenceImage: hideReference
                           ? null

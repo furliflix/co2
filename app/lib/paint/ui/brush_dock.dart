@@ -12,10 +12,10 @@ import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
 
-/// 浮在画布上的笔刷参数条：当前笔刷、大小、不透明度。
+/// 浮在画布上的笔刷条：当前笔刷与入口。
 ///
-/// 笔刷本身放在笔刷库里选——笔刷会一直增加（尤其导入 .abr 之后），
-/// 横向胶囊条撑不住，也没法给出笔迹预览。
+/// 大小/不透明度改由画布左右边缘的滑杆调节（拖动时会在顶部显示读数），这里只留入口，
+/// 免得一条参数栏把本来就紧张的画布高度再吃掉一截。
 class BrushDock extends StatelessWidget {
   const BrushDock({
     super.key,
@@ -39,7 +39,7 @@ class BrushDock extends StatelessWidget {
       builder: (context, _) {
         final brush = controller.brush;
         return Container(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
           decoration: BoxDecoration(
             color: C.raised,
             borderRadius: BorderRadius.circular(M.rLg),
@@ -110,28 +110,7 @@ class BrushDock extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 2),
               ],
-              _ParameterRow(
-                label: t('大小'),
-                value: '${brush.size.round()} px',
-                child: Co2Slider(
-                  value: brush.size,
-                  min: 1,
-                  max: 200,
-                  onChanged: controller.setSize,
-                ),
-              ),
-              _ParameterRow(
-                label: t('不透明度'),
-                value: '${(brush.opacity * 100).round()}%',
-                child: Co2Slider(
-                  value: brush.opacity,
-                  min: 0.02,
-                  max: 1,
-                  onChanged: controller.setOpacity,
-                ),
-              ),
             ],
           ),
         );

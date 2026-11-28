@@ -87,9 +87,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   double get _dockInset {
     switch (_tool) {
       case PaintTool.brush:
-        return 140;
+        return 60;
       case PaintTool.eraser:
-        return 100;
+        return 56;
       case PaintTool.fill:
         return 68;
       case PaintTool.eyedropper:
@@ -375,8 +375,13 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                   controller: _controller,
                   viewport: _viewport,
                   tool: _tool,
+                  onToggleImmersive: () =>
+                      setState(() => _immersive = false),
                 ),
               ),
+              if (!_controller.liquifyActive &&
+                  (_tool == PaintTool.brush || _tool == PaintTool.eraser))
+                ..._edgeSliders(),
               Positioned(
                 top: 10,
                 right: 10,
@@ -499,6 +504,58 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
         },
       );
 
+  /// 画布左右边缘的隐形滑杆：上下拖动调大小/不透明度。
+  ///
+  /// 全屏模式也保留，否则退出全屏才能调笔触，画起来很别扭。
+  List<Widget> _edgeSliders() => [
+        Positioned(
+          left: 0,
+          top: 90,
+          bottom: 90,
+          child: _EdgeDrag(
+            label: t('大小'),
+            onDelta: (dy) {
+              final next =
+                  (_controller.brush.size - dy * 0.8).clamp(1.0, 400.0);
+              _controller.setSize(next);
+              _showEdge('${next.round()} px');
+            },
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 90,
+          bottom: 90,
+          child: _EdgeDrag(
+            label: t('不透明度'),
+            onDelta: (dy) {
+              final next =
+                  (_controller.brush.opacity - dy * 0.004).clamp(0.02, 1.0);
+              _controller.setOpacity(next);
+              _showEdge('${(next * 100).round()}%');
+            },
+          ),
+        ),
+        if (_edgeHint != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 12,
+            child: Center(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: C.raised,
+                  borderRadius: BorderRadius.circular(M.rMd),
+                  boxShadow: M.floatShadow,
+                ),
+                child: Text(_edgeHint!, style: T.caption),
+              ),
+            ),
+          ),
+      ];
+
   Widget _canvasArea(
     BuildContext context, {
     required bool liquify,
@@ -513,56 +570,10 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             viewport: _viewport,
             tool: _tool,
             fitBottomInset: _dockInset,
+            onToggleImmersive: () => setState(() => _immersive = true),
           ),
         ),
-        if (showBrushDock) ...[
-          Positioned(
-            left: 0,
-            top: 90,
-            bottom: 90,
-            child: _EdgeDrag(
-              label: t('大小'),
-              onDelta: (dy) {
-                final next =
-                    (_controller.brush.size - dy * 0.8).clamp(1.0, 400.0);
-                _controller.setSize(next);
-                _showEdge('${next.round()} px');
-              },
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 90,
-            bottom: 90,
-            child: _EdgeDrag(
-              label: t('不透明度'),
-              onDelta: (dy) {
-                final next =
-                    (_controller.brush.opacity - dy * 0.004).clamp(0.02, 1.0);
-                _controller.setOpacity(next);
-                _showEdge('${(next * 100).round()}%');
-              },
-            ),
-          ),
-          if (_edgeHint != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 12,
-              child: Center(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: C.raised,
-                    borderRadius: BorderRadius.circular(M.rMd),
-                    boxShadow: M.floatShadow,
-                  ),
-                  child: Text(_edgeHint!, style: T.caption),
-                ),
-              ),
-            ),
-        ],
+        if (showBrushDock) ..._edgeSliders(),
         if (showBrushDock)
           Positioned(
             left: 12,

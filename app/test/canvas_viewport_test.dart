@@ -8,8 +8,8 @@ void main() {
     final viewport = CanvasViewport();
     viewport.fit(const Size(400, 800), const Size(1000, 1000), notify: false);
 
-    // min(400/1000, 800/1000) * 0.88
-    expect(viewport.scale, closeTo(0.352, 1e-9));
+    // min(400/1000, 800/1000) * 0.96
+    expect(viewport.scale, closeTo(0.384, 1e-9));
 
     final rect = Rect.fromLTWH(
       viewport.offset.dx,
