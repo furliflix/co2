@@ -23,6 +23,7 @@ import 'model/brush.dart';
 import 'model/liquify.dart';
 import 'model/selection.dart';
 import 'model/paint_tool.dart';
+import 'ui/adjust_sheet.dart';
 import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
 import 'ui/co2_chip.dart';
@@ -329,6 +330,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onSaveAs: _saveAs,
       onOpen: _openDocument,
       onEffects: () => showEffectsSheet(context, _controller),
+      onAdjust: () => showAdjustSheet(context, _controller),
       onLayerFilters: () => showLayerFiltersSheet(context, _controller),
       onImmersive: () => setState(() => _immersive = true),
     );

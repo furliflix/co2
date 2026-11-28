@@ -14,6 +14,7 @@ Future<void> showMoreSheet(
   VoidCallback? onSaveAs,
   VoidCallback? onOpen,
   VoidCallback? onEffects,
+  VoidCallback? onAdjust,
   VoidCallback? onLayerFilters,
   VoidCallback? onImmersive,
 }) {
@@ -27,6 +28,7 @@ Future<void> showMoreSheet(
       onSaveAs: onSaveAs,
       onOpen: onOpen,
       onEffects: onEffects,
+      onAdjust: onAdjust,
       onLayerFilters: onLayerFilters,
       onImmersive: onImmersive,
     ),
@@ -40,6 +42,7 @@ class _MoreSheet extends StatelessWidget {
     this.onSaveAs,
     this.onOpen,
     this.onEffects,
+    this.onAdjust,
     this.onLayerFilters,
     this.onImmersive,
   });
@@ -49,6 +52,7 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onSaveAs;
   final VoidCallback? onOpen;
   final VoidCallback? onEffects;
+  final VoidCallback? onAdjust;
   final VoidCallback? onLayerFilters;
   final VoidCallback? onImmersive;
 
@@ -100,6 +104,15 @@ class _MoreSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onEffects!();
+              },
+            ),
+          if (onAdjust != null)
+            _ActionRow(
+              icon: Icons.gradient,
+              title: t('图像调整'),
+              onTap: () {
+                Navigator.pop(context);
+                onAdjust!();
               },
             ),
           if (onLayerFilters != null)

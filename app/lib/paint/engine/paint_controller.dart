@@ -20,6 +20,7 @@ import '../model/layer_group.dart';
 import '../model/layer_filters.dart';
 import '../model/fill_mode.dart';
 import '../model/layer_op.dart';
+import '../model/adjustments.dart';
 import '../model/liquify.dart';
 import '../model/perspective.dart';
 import '../model/selection.dart';
@@ -395,6 +396,86 @@ class PaintController extends ChangeNotifier {
   // ---------------------------------------------------------------- 图层滤镜
 
   /// 破坏性但可撤销：把当前图层栅格化，跑一次滤镜，写回成位图操作。
+  /// 当前图层的 RGB 直方图（每通道 256 桶），供色阶面板显示。
+  Future<List<int>> activeLayerHistogram() async {
+    final layer = activeLayer;
+    if (layer == null || layer.isEmpty) return List<int>.filled(768, 0);
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final image = layer.picture(canvasSize).toImageSync(width, height);
+    final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+    image.dispose();
+    if (data == null) return List<int>.filled(768, 0);
+    return Adjustments.histogram(
+      data.buffer.asUint8List(),
+      width * height,
+    );
+  }
+
+  /// 专业调色：作用在当前图层像素上，可撤销，受选区裁切。
+  Future<void> applyAdjustment(AdjustmentParams params) async {
+    final layer = activeLayer;
+    if (layer == null || !layer.canDraw || !layer.visible || layer.isEmpty) {
+      return;
+    }
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final base = layer.picture(canvasSize).toImageSync(width, height);
+    final data = await base.toByteData(format: ImageByteFormat.rawRgba);
+    base.dispose();
+    if (data == null) return;
+
+    final original = List<LayerOp>.of(layer.ops);
+    final job = params.toJob()
+      ..['bytes'] = data.buffer.asUint8List()
+      ..['w'] = width
+      ..['h'] = height;
+    final bytes = await compute(runAdjustmentJob, job);
+
+    final completer = Completer<Image>();
+    decodeImageFromPixels(
+      bytes,
+      width,
+      height,
+      PixelFormat.rgba8888,
+      completer.complete,
+    );
+    var image = await completer.future;
+    final region = _selection;
+    if (region != null) {
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.clipPath(region.toPath(canvasSize), doAntiAlias: true);
+      canvas.drawImage(image, Offset.zero, Paint());
+      final picture = recorder.endRecording();
+      final clipped = picture.toImageSync(width, height);
+      picture.dispose();
+      image.dispose();
+      image = clipped;
+    }
+    layer.replaceOps([ImageOp(image)]);
+    _rebuildHeightFor(layer);
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () {
+        layer.replaceOps(original);
+        _rebuildHeightFor(layer);
+      },
+      redo: () {
+        layer.replaceOps([ImageOp(image)]);
+        _rebuildHeightFor(layer);
+      },
+      dispose: () {
+        final stillUsed = layer.ops.any(
+          (op) => op is ImageOp && identical(op.image, image),
+        );
+        if (!stillUsed) image.dispose();
+      },
+    ));
+    _bump();
+  }
+
   Future<void> applyLayerFilter({
     required LayerFilterKind kind,
     double amount = 0.5,

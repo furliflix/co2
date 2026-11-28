@@ -49,4 +49,24 @@ void main() {
     expect(find.text(t('更多参数')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('图像调整面板能打开并切换工具', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(
+      const MaterialApp(home: PaintScreen(canvasSize: Size(200, 300))),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('图像调整')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t('色阶')), findsOneWidget);
+    expect(find.text(t('自动')), findsOneWidget);
+    await tester.tap(find.text(t('渐变映射')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('青橙')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
