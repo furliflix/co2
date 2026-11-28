@@ -13,14 +13,17 @@ import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'pill_switch.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showLayersSheet(BuildContext context, PaintController controller) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetContext) => SizedBox(
-      height: MediaQuery.sizeOf(sheetContext).height * 0.66,
+    builder: (sheetContext) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
+      ),
       child: _LayersSheet(controller: controller),
     ),
   );
@@ -179,35 +182,34 @@ class _LayersSheetState extends State<_LayersSheet> {
           items.add(layer);
         }
         return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
-              child: Row(
-                children: [
-                  Text(t('图层'), style: T.title),
-                  const Spacer(),
-                  _HeaderAction(
-                    icon: Icons.delete_outline,
-                    label: t('删除当前图层'),
-                    enabled: active != null && controller.paintLayerCount > 1,
-                    onTap: () => _confirmDelete(context),
-                  ),
-                  _HeaderAction(
-                    icon: Icons.create_new_folder_outlined,
-                    label: t('新建组'),
-                    onTap: () => controller.addGroup(),
-                  ),
-                  _HeaderAction(
-                    icon: Icons.add,
-                    label: t('新建图层'),
-                    onTap: () => controller.addLayer(),
-                  ),
-                  _HeaderAction(
-                    icon: Icons.close,
-                    label: t('关闭'),
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                ],
+              child: SheetTitleBar(
+                title: t('图层'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _HeaderAction(
+                      icon: Icons.delete_outline,
+                      label: t('删除当前图层'),
+                      enabled:
+                          active != null && controller.paintLayerCount > 1,
+                      onTap: () => _confirmDelete(context),
+                    ),
+                    _HeaderAction(
+                      icon: Icons.create_new_folder_outlined,
+                      label: t('新建组'),
+                      onTap: () => controller.addGroup(),
+                    ),
+                    _HeaderAction(
+                      icon: Icons.add,
+                      label: t('新建图层'),
+                      onTap: () => controller.addLayer(),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (_moreOpen && active != null && active.canDraw)
@@ -393,9 +395,10 @@ class _LayersSheetState extends State<_LayersSheet> {
               ),
             ),
             const Divider(),
-            Expanded(
+            Flexible(
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(top: 6, bottom: 16),
                 itemCount: items.length,
                 itemBuilder: (context, index) {
                   final item = items[index];

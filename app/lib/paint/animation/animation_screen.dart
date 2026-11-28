@@ -1109,7 +1109,7 @@ class _EditorTimelineState extends State<_EditorTimeline> {
     final playheadX = widget.playheadSeconds * fps * _pxPerTick;
 
     return Container(
-      height: 202,
+      height: 208,
       decoration: BoxDecoration(
         color: C.panel,
         border: Border(top: BorderSide(color: C.hairline, width: 1)),
