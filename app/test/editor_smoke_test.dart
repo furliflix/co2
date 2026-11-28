@@ -31,4 +31,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('光影面板能打开且默认折叠高级参数', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(
+      const MaterialApp(home: PaintScreen(canvasSize: Size(200, 300))),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('滤镜与光影')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(t('柔光')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('更多参数')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
