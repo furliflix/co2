@@ -10,6 +10,7 @@ import '../model/export_format.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showExportSheet(BuildContext context, PaintController controller) {
   return showModalBottomSheet<void>(
@@ -84,15 +85,12 @@ class _ExportSheetState extends State<_ExportSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(t('导出'), style: T.title),
-              const Spacer(),
-              Text(
-                '${size.width.round()} × ${size.height.round()}',
-                style: T.caption,
-              ),
-            ],
+          SheetTitleBar(
+            title: t('导出'),
+            trailing: Text(
+              '${size.width.round()} × ${size.height.round()}',
+              style: T.caption,
+            ),
           ),
           const SizedBox(height: M.sm),
           Wrap(

@@ -39,78 +39,104 @@ class BrushDock extends StatelessWidget {
       builder: (context, _) {
         final brush = controller.brush;
         return Container(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          padding: EdgeInsets.fromLTRB(
+            showBrushButton ? 6 : 12,
+            4,
+            4,
+            4,
+          ),
           decoration: BoxDecoration(
             color: C.raised,
             borderRadius: BorderRadius.circular(M.rLg),
             boxShadow: M.floatShadow,
           ),
-          child: Column(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (showBrushButton) ...[
+              if (showBrushButton)
                 PressScale(
                   onTap: onOpenLibrary,
-                  child: SizedBox(
-                    height: 36,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: C.paper,
-                            borderRadius: BorderRadius.circular(M.rXs),
-                            border: Border.all(
-                              color: C.hairlineSoft,
-                              width: 1,
-                            ),
-                          ),
-                          child: Center(
-                            child: BrushPreview(
-                              brush: brush,
-                              size: 20,
-                              strokes:
-                                  brush.type == BrushType.watercolor ? 2 : 1,
-                            ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: C.paper,
+                          borderRadius: BorderRadius.circular(M.rXs),
+                          border: Border.all(
+                            color: C.hairlineSoft,
+                            width: 1,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            brush.displayName,
-                            style: T.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        child: Center(
+                          child: BrushPreview(
+                            brush: brush,
+                            size: 21,
+                            strokes:
+                                brush.type == BrushType.watercolor ? 2 : 1,
                           ),
                         ),
-                        SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: PressScale(
-                            onTap: onOpenSettings,
-                            child: Center(
-                              child: Icon(Icons.tune, size: 16, color: C.muted),
-                            ),
-                          ),
+                      ),
+                      const SizedBox(width: 9),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: Text(
+                          brush.displayName,
+                          style: T.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: PressScale(
-                            onTap: onOpenLibrary,
-                            child: Center(
-                              child:
-                                  Icon(Icons.grid_view, size: 16, color: C.muted),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                      ],
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, right: 8),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
+                    child: Text(
+                      brush.displayName,
+                      style: T.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
-              ],
+              if (showBrushButton)
+                SizedBox(
+                  width: 32,
+                  height: 34,
+                  child: PressScale(
+                    onTap: onOpenLibrary,
+                    child: Center(
+                      child: Tooltip(
+                        message: t('笔刷库'),
+                        child: Icon(
+                          Icons.grid_view,
+                          size: 16,
+                          color: C.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              SizedBox(
+                width: 32,
+                height: 34,
+                child: PressScale(
+                  onTap: onOpenSettings,
+                  child: Center(
+                    child: Tooltip(
+                      message: t('笔刷设置'),
+                      child: Icon(Icons.tune, size: 16, color: C.muted),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         );

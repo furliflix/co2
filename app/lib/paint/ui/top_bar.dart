@@ -18,18 +18,18 @@ class TopBar extends StatelessWidget {
     required this.onUndo,
     required this.onRedo,
     required this.onLayers,
-    required this.onExport,
     required this.onMore,
     this.onBack,
+    this.subtitle,
   });
 
   final String title;
+  final String? subtitle;
   final bool canUndo;
   final bool canRedo;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
   final VoidCallback onLayers;
-  final VoidCallback onExport;
   final VoidCallback onMore;
   final VoidCallback? onBack;
 
@@ -50,11 +50,24 @@ class TopBar extends StatelessWidget {
             const SizedBox(width: M.minTouch),
           const SizedBox(width: 2),
           Expanded(
-            child: Text(
-              title,
-              style: T.caption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: T.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: T.micro,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
             ),
           ),
           _BarAction(
@@ -71,11 +84,6 @@ class TopBar extends StatelessWidget {
             icon: Icons.layers_outlined,
             label: t('图层'),
             onTap: onLayers,
-          ),
-          _BarAction(
-            icon: Icons.share_outlined,
-            label: t('导出'),
-            onTap: onExport,
           ),
           _BarAction(
             icon: Icons.more_vert,

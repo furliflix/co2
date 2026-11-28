@@ -202,6 +202,11 @@ class _LayersSheetState extends State<_LayersSheet> {
                     label: t('新建图层'),
                     onTap: () => controller.addLayer(),
                   ),
+                  _HeaderAction(
+                    icon: Icons.close,
+                    label: t('关闭'),
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
                 ],
               ),
             ),

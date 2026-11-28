@@ -6,6 +6,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showMoreSheet(
   BuildContext context,
@@ -13,6 +14,7 @@ Future<void> showMoreSheet(
   VoidCallback? onSave,
   VoidCallback? onSaveAs,
   VoidCallback? onOpen,
+  VoidCallback? onExport,
   VoidCallback? onTransform,
   VoidCallback? onEffects,
   VoidCallback? onAdjust,
@@ -28,6 +30,7 @@ Future<void> showMoreSheet(
       onSave: onSave,
       onSaveAs: onSaveAs,
       onOpen: onOpen,
+      onExport: onExport,
       onTransform: onTransform,
       onEffects: onEffects,
       onAdjust: onAdjust,
@@ -43,6 +46,7 @@ class _MoreSheet extends StatelessWidget {
     this.onSave,
     this.onSaveAs,
     this.onOpen,
+    this.onExport,
     this.onTransform,
     this.onEffects,
     this.onAdjust,
@@ -54,6 +58,7 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onSave;
   final VoidCallback? onSaveAs;
   final VoidCallback? onOpen;
+  final VoidCallback? onExport;
   final VoidCallback? onTransform;
   final VoidCallback? onEffects;
   final VoidCallback? onAdjust;
@@ -70,8 +75,8 @@ class _MoreSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Text(t('更多'), style: T.title),
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: SheetTitleBar(title: t('更多')),
             ),
             _SheetSection(t('文件')),
             if (onSave != null)

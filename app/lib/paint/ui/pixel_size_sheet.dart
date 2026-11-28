@@ -7,6 +7,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import 'co2_chip.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 /// 像素画分辨率。常用方图一键选，也可以自己填宽高。
 Future<Size?> showPixelSizeSheet(BuildContext context) {
@@ -69,7 +70,7 @@ class _PixelSizeSheetState extends State<_PixelSizeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t('自选尺寸'), style: T.title),
+          SheetTitleBar(title: t('自选尺寸')),
           const SizedBox(height: M.sm),
           Wrap(
             spacing: 6,

@@ -8,6 +8,7 @@ import '../engine/paint_controller.dart';
 import '../model/brush_settings.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showBrushSettingsSheet(
   BuildContext context,
@@ -41,12 +42,9 @@ class _BrushSettingsSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(t('笔刷设置'), style: T.title),
-                  const Spacer(),
-                  Text(brush.displayName, style: T.caption),
-                ],
+              SheetTitleBar(
+                title: t('笔刷设置'),
+                trailing: Text(brush.displayName, style: T.caption),
               ),
 
               const SizedBox(height: M.xs),

@@ -11,6 +11,7 @@ import 'co2_slider.dart';
 import 'color_sheet.dart';
 import 'pill_switch.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showAdjustSheet(
   BuildContext context,
@@ -184,7 +185,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(t('图像调整'), style: T.title),
+            child: SheetTitleBar(title: t('图像调整')),
           ),
           const SizedBox(height: M.xs),
           Wrap(

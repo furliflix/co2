@@ -12,6 +12,7 @@ import '../model/color_input.dart';
 import '../model/pantone.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 /// 基本色：中性色 + 常用色相，不放装饰性配色。
 const List<Color> _basic = [
@@ -141,7 +142,7 @@ class _ColorSheetState extends State<_ColorSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(t('颜色'), style: T.title),
+              child: SheetTitleBar(title: t('颜色')),
             ),
             const SizedBox(height: M.xs),
             Row(

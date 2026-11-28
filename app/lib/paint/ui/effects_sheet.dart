@@ -16,6 +16,7 @@ import 'color_sheet.dart';
 import 'pill_switch.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showEffectsSheet(BuildContext context, PaintController controller) {
   return showModalBottomSheet<void>(
@@ -155,28 +156,25 @@ class _EffectsSheetState extends State<_EffectsSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Row(
-                children: [
-                  Text(t('滤镜与光影'), style: T.title),
-                  const Spacer(),
-                  PressScale(
-                    onTap: () => update(DocumentEffects.none),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: C.field,
-                        borderRadius: BorderRadius.circular(M.rMd),
-                      ),
-                      child: Text(
-                        t('重置'),
-                        style: T.caption.copyWith(color: C.ink),
-                      ),
+              child: SheetTitleBar(
+                title: t('滤镜与光影'),
+                trailing: PressScale(
+                  onTap: () => update(DocumentEffects.none),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: C.field,
+                      borderRadius: BorderRadius.circular(M.rMd),
+                    ),
+                    child: Text(
+                      t('重置'),
+                      style: T.caption.copyWith(color: C.ink),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
             Expanded(

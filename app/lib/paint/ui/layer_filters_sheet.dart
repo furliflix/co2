@@ -9,6 +9,7 @@ import '../model/layer_filters.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showLayerFiltersSheet(
   BuildContext context,
@@ -85,7 +86,7 @@ class _LayerFiltersSheetState extends State<_LayerFiltersSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(t('图层滤镜'), style: T.title),
+            child: SheetTitleBar(title: t('图层滤镜')),
           ),
           const SizedBox(height: M.xs),
           Wrap(

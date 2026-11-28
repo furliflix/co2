@@ -330,6 +330,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onSave: () => _save(),
       onSaveAs: _saveAs,
       onOpen: _openDocument,
+      onExport: _export,
       onTransform: _startTransform,
       onEffects: () => showEffectsSheet(context, _controller),
       onAdjust: () => showAdjustSheet(context, _controller),
@@ -489,15 +490,14 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                       AnimatedBuilder(
                         animation: _controller,
                         builder: (context, _) => TopBar(
-                          title: '${t(_documentName)} · '
-                              '${widget.canvasSize.width.round()} × '
+                          title: t(_documentName),
+                          subtitle: '${widget.canvasSize.width.round()} × '
                               '${widget.canvasSize.height.round()}',
                           canUndo: _controller.canUndo,
                           canRedo: _controller.canRedo,
                           onUndo: _controller.undo,
                           onRedo: _controller.redo,
                           onLayers: _openLayers,
-                          onExport: _export,
                           onMore: _openMore,
                           onBack: _close,
                         ),
@@ -1267,28 +1267,47 @@ class _RailButton extends StatelessWidget {
 }
 
 
-class _EdgeDrag extends StatelessWidget {
+class _EdgeDrag extends StatefulWidget {
   const _EdgeDrag({required this.label, required this.onDelta});
 
   final String label;
   final ValueChanged<double> onDelta;
 
   @override
+  State<_EdgeDrag> createState() => _EdgeDragState();
+}
+
+class _EdgeDragState extends State<_EdgeDrag> {
+  bool _active = false;
+
+  void _setActive(bool value) {
+    if (_active == value) return;
+    setState(() => _active = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: label,
+      label: widget.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onVerticalDragUpdate: (details) => onDelta(details.delta.dy),
+        onVerticalDragStart: (_) => _setActive(true),
+        onVerticalDragUpdate: (details) => widget.onDelta(details.delta.dy),
+        onVerticalDragEnd: (_) => _setActive(false),
+        onVerticalDragCancel: () => _setActive(false),
         child: SizedBox(
           width: 26,
           child: Center(
-            child: Container(
-              width: 2,
-              height: 72,
-              decoration: BoxDecoration(
-                color: C.hairline,
-                borderRadius: BorderRadius.circular(1),
+            child: AnimatedOpacity(
+              opacity: _active ? 1 : 0,
+              duration: const Duration(milliseconds: 120),
+              child: Container(
+                width: 3,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: C.accent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
           ),

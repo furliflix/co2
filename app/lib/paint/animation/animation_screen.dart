@@ -1558,15 +1558,18 @@ class _TransportButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: label,
-      button: true,
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: PressScale(
-          onTap: onTap,
-          child: Center(child: Icon(icon, size: 22, color: C.ink)),
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        button: true,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: PressScale(
+            onTap: onTap,
+            child: Center(child: Icon(icon, size: 22, color: C.ink)),
+          ),
         ),
       ),
     );
@@ -1589,16 +1592,19 @@ class _TimelineAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = color ?? (onTap == null ? C.disabled : C.muted);
-    return Semantics(
-      label: label,
-      button: true,
-      enabled: onTap != null,
-      child: SizedBox(
-        width: 40,
-        height: 38,
-        child: PressScale(
-          onTap: onTap,
-          child: Center(child: Icon(icon, size: 20, color: tint)),
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        button: true,
+        enabled: onTap != null,
+        child: SizedBox(
+          width: 40,
+          height: 38,
+          child: PressScale(
+            onTap: onTap,
+            child: Center(child: Icon(icon, size: 20, color: tint)),
+          ),
         ),
       ),
     );

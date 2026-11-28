@@ -10,6 +10,7 @@ import '../model/symmetry.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 Future<void> showAssistSheet(
   BuildContext context,
@@ -59,7 +60,7 @@ class _AssistSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t('辅助'), style: T.title),
+                SheetTitleBar(title: t('辅助')),
                 const SizedBox(height: M.sm),
                 Text(t('对称'), style: T.label),
                 const SizedBox(height: M.xs),
