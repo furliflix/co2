@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:co2/i18n/i18n.dart';
@@ -329,12 +330,21 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onSave: () => _save(),
       onSaveAs: _saveAs,
       onOpen: _openDocument,
+      onTransform: _startTransform,
       onEffects: () => showEffectsSheet(context, _controller),
       onAdjust: () => showAdjustSheet(context, _controller),
       onLayerFilters: () => showLayerFiltersSheet(context, _controller),
       onImmersive: () => setState(() => _immersive = true),
     );
     if (mounted) setState(() {});
+  }
+
+  void _startTransform() {
+    if (!_controller.beginTransform()) {
+      _toast(t('当前图层没有内容'));
+      return;
+    }
+    setState(() => _tool = PaintTool.pan);
   }
 
   Future<void> _openColor() async {
@@ -427,7 +437,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       );
     }
     final liquify = _controller.liquifyActive;
+    final transforming = _controller.transformActive;
     final showBrushDock = !liquify &&
+        !transforming &&
         (_tool == PaintTool.brush || _tool == PaintTool.eraser);
     final tablet = LayoutPrefs.isTabletOf(context);
 
@@ -502,7 +514,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                         animation: _controller,
                         builder: (context, _) => liquify
                             ? _liquifyDock()
-                            : ToolBar(
+                            : transforming
+                                ? _transformDock()
+                                : ToolBar(
                                 tool: _tool,
                                 color: _controller.brush.color,
                                 onTool: _selectTool,
@@ -517,6 +531,70 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  Widget _transformDock() => AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => Container(
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: C.panel,
+            border: Border(top: BorderSide(color: C.hairline, width: 1)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.open_with, size: 20, color: C.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      t('自由变换'),
+                      style: T.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '${(_controller.transformScale * 100).round()}% · '
+                      '${(_controller.transformRotation * 180 / math.pi).round()}°',
+                      style: T.micro,
+                    ),
+                  ],
+                ),
+              ),
+              PressScale(
+                onTap: () => _controller.resetTransform(),
+                child: SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Center(
+                    child: Icon(Icons.refresh, size: 18, color: C.muted),
+                  ),
+                ),
+              ),
+              Co2Chip(
+                label: t('取消'),
+                active: false,
+                onTap: () {
+                  _controller.cancelTransform();
+                  setState(() => _tool = PaintTool.brush);
+                },
+              ),
+              const SizedBox(width: 6),
+              Co2Chip(
+                label: t('完成'),
+                active: true,
+                onTap: () {
+                  _controller.commitTransform();
+                  setState(() => _tool = PaintTool.brush);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _liquifyDock() => _LiquifyDock(
         controller: _controller,

@@ -92,6 +92,10 @@ class _CanvasViewState extends State<CanvasView> {
   int? _selectPointer;
   Offset? _selectStart;
   int _peakPointers = 0;
+  Offset? _layerLast;
+  double _layerLastDistance = 0;
+  double _layerLastAngle = 0;
+  Offset? _layerLastCenter;
   bool _gestureMoved = false;
   DateTime? _gestureStart;
   int? _holdPointer;
@@ -203,6 +207,10 @@ class _CanvasViewState extends State<CanvasView> {
       _gestureMoved = false;
     }
     _peakPointers = math.max(_peakPointers, _pointers.length);
+    if (widget.controller.transformActive) {
+      _syncLayerGesture();
+      return;
+    }
     if (_pointers.length >= 2) _cancelHold();
     if (_pointers.length == 1 &&
         !stylus &&
@@ -310,6 +318,68 @@ class _CanvasViewState extends State<CanvasView> {
     _panPointer = null;
   }
 
+
+  void _syncLayerGesture() {
+    final points = _pointers.values.toList();
+    if (points.length >= 2) {
+      final a = points[0].position;
+      final b = points[1].position;
+      _layerLastDistance = (a - b).distance;
+      _layerLastAngle = math.atan2(b.dy - a.dy, b.dx - a.dx);
+      _layerLastCenter = (a + b) / 2;
+      _layerLast = null;
+    } else if (points.length == 1) {
+      _layerLast = points.first.position;
+      _layerLastDistance = 0;
+      _layerLastCenter = null;
+    } else {
+      _layerLast = null;
+      _layerLastDistance = 0;
+      _layerLastCenter = null;
+    }
+  }
+
+  void _applyLayerTransform() {
+    final points = _pointers.values.toList();
+    if (points.length >= 2) {
+      final a = points[0].position;
+      final b = points[1].position;
+      final distance = (a - b).distance;
+      final angle = math.atan2(b.dy - a.dy, b.dx - a.dx);
+      final center = (a + b) / 2;
+      final lastCenter = _layerLastCenter;
+      if (_layerLastDistance > 1 && lastCenter != null) {
+        var delta = angle - _layerLastAngle;
+        while (delta > math.pi) {
+          delta -= math.pi * 2;
+        }
+        while (delta < -math.pi) {
+          delta += math.pi * 2;
+        }
+        widget.controller.transformBy(
+          translate: (center - lastCenter) / widget.viewport.scale,
+          scaleFactor: distance / _layerLastDistance,
+          rotation: delta,
+        );
+      }
+      _layerLastDistance = distance;
+      _layerLastAngle = angle;
+      _layerLastCenter = center;
+      return;
+    }
+    if (points.length == 1) {
+      final position = points.first.position;
+      final last = _layerLast;
+      if (last != null) {
+        final delta = (position - last) / widget.viewport.scale;
+        if (delta != Offset.zero) {
+          widget.controller.transformBy(translate: delta);
+        }
+      }
+      _layerLast = position;
+    }
+  }
+
   void _onPointerMove(PointerMoveEvent event) {
     final sample = _pointers[event.pointer];
     if (sample == null) return;
@@ -321,6 +391,10 @@ class _CanvasViewState extends State<CanvasView> {
     sample.position = event.localPosition;
     sample.pressure = _pressure(event, sample.stylus);
 
+    if (widget.controller.transformActive) {
+      _applyLayerTransform();
+      return;
+    }
     if (_transformIds.isNotEmpty) {
       _applyTransform();
       return;
@@ -388,6 +462,16 @@ class _CanvasViewState extends State<CanvasView> {
   }
 
   void _onPointerUp(PointerEvent event) {
+    if (widget.controller.transformActive) {
+      _pointers.remove(event.pointer);
+      _syncLayerGesture();
+      if (_pointers.isEmpty) {
+        _peakPointers = 0;
+        _gestureStart = null;
+        _gestureMoved = false;
+      }
+      return;
+    }
     final transforming = _transformIds.isNotEmpty;
     if (_holdPointer == event.pointer) _cancelHold();
     _pointers.remove(event.pointer);
@@ -789,9 +873,20 @@ class _DocumentPainter extends CustomPainter {
         if (group != null && !group.visible) continue;
         final layerOpacity = layer.opacity * (group?.opacity ?? 1);
 
-        if (layer.isEmpty) continue;
+        final clipBase = layer.clipping ? clipBaseFor(layer) : null;
+        if (layer.clipping && clipBase != null &&
+            (!clipBase.visible || clipBase.isEmpty)) {
+          continue;
+        }
+        final transforming = controller.transformActive &&
+            controller.transformLayerId == layer.id;
+        if (layer.isEmpty && !transforming) continue;
         // 2D 视口剔除：完全在屏幕外的图层不重放操作。
-        if (!layer.documentBounds(document).overlaps(visible)) continue;
+        // 变换中的图层可能被拖回视口，不能按原包围盒剔掉。
+        if (!transforming &&
+            !layer.documentBounds(document).overlaps(visible)) {
+          continue;
+        }
         final mask = layer.mask;
         // 蒙版编辑时实时笔迹不进图层，走到下面的提示层。
         final liveHere =
@@ -800,11 +895,48 @@ class _DocumentPainter extends CustomPainter {
         final preview = controller.liquifyPreviewLayerId == layer.id
             ? controller.liquifyPreview
             : null;
-        final clipBase = layer.clipping ? clipBaseFor(layer) : null;
-        if (layer.clipping && clipBase != null &&
-            (!clipBase.visible || clipBase.isEmpty)) {
+
+        if (transforming) {
+          final source = controller.transformSource;
+          if (source == null) continue;
+          if (tilt) {
+            target.save();
+            target.translate(layer.z * 14, layer.z * 8);
+            target.scale(1 + layer.z * 0.04);
+          }
+          target.saveLayer(
+            documentRect,
+            Paint()
+              ..color = Color.fromRGBO(0, 0, 0, layerOpacity)
+              ..blendMode = layer.blend.mode,
+          );
+          target.save();
+          final center = Offset(
+            document.width / 2,
+            document.height / 2,
+          );
+          target.translate(
+            center.dx + controller.transformOffset.dx,
+            center.dy + controller.transformOffset.dy,
+          );
+          target.rotate(controller.transformRotation);
+          target.scale(controller.transformScale);
+          target.translate(-center.dx, -center.dy);
+          target.drawImage(source, Offset.zero, Paint());
+          target.restore();
+          if (clipBase != null) {
+            target.saveLayer(
+              documentRect,
+              Paint()..blendMode = BlendMode.dstIn,
+            );
+            target.drawPicture(clipBase.picture(document));
+            target.restore();
+          }
+          target.restore();
+          if (tilt) target.restore();
           continue;
         }
+
         final needsGroup = mask != null ||
             layerOpacity < 0.999 ||
             liveHere ||

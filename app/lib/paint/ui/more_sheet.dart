@@ -13,6 +13,7 @@ Future<void> showMoreSheet(
   VoidCallback? onSave,
   VoidCallback? onSaveAs,
   VoidCallback? onOpen,
+  VoidCallback? onTransform,
   VoidCallback? onEffects,
   VoidCallback? onAdjust,
   VoidCallback? onLayerFilters,
@@ -27,6 +28,7 @@ Future<void> showMoreSheet(
       onSave: onSave,
       onSaveAs: onSaveAs,
       onOpen: onOpen,
+      onTransform: onTransform,
       onEffects: onEffects,
       onAdjust: onAdjust,
       onLayerFilters: onLayerFilters,
@@ -41,6 +43,7 @@ class _MoreSheet extends StatelessWidget {
     this.onSave,
     this.onSaveAs,
     this.onOpen,
+    this.onTransform,
     this.onEffects,
     this.onAdjust,
     this.onLayerFilters,
@@ -51,6 +54,7 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onSave;
   final VoidCallback? onSaveAs;
   final VoidCallback? onOpen;
+  final VoidCallback? onTransform;
   final VoidCallback? onEffects;
   final VoidCallback? onAdjust;
   final VoidCallback? onLayerFilters;
@@ -60,104 +64,116 @@ class _MoreSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
-            child: Text(t('更多'), style: T.title),
-          ),
-          _SheetSection(t('文件')),
-          if (onSave != null)
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text(t('更多'), style: T.title),
+            ),
+            _SheetSection(t('文件')),
+            if (onSave != null)
+              _ActionRow(
+                icon: Icons.save_outlined,
+                title: t('保存作品'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onSave!();
+                },
+              ),
+            if (onSaveAs != null)
+              _ActionRow(
+                icon: Icons.save_as_outlined,
+                title: t('另存为'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onSaveAs!();
+                },
+              ),
+            if (onOpen != null)
+              _ActionRow(
+                icon: Icons.folder_open,
+                title: t('打开 .co2'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onOpen!();
+                },
+              ),
+            _SheetSection(t('编辑')),
+            if (onTransform != null)
+              _ActionRow(
+                icon: Icons.open_with,
+                title: t('自由变换'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onTransform!();
+                },
+              ),
+            _SheetSection(t('效果')),
+            if (onEffects != null)
+              _ActionRow(
+                icon: Icons.tune,
+                title: t('滤镜与光影'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onEffects!();
+                },
+              ),
+            if (onAdjust != null)
+              _ActionRow(
+                icon: Icons.gradient,
+                title: t('图像调整'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onAdjust!();
+                },
+              ),
+            if (onLayerFilters != null)
+              _ActionRow(
+                icon: Icons.auto_fix_high,
+                title: t('图层滤镜'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onLayerFilters!();
+                },
+              ),
             _ActionRow(
-              icon: Icons.save_outlined,
-              title: t('保存作品'),
+              icon: Icons.water_drop_outlined,
+              title: t('液化'),
               onTap: () {
                 Navigator.pop(context);
-                onSave!();
+                controller.enterLiquify();
               },
             ),
-          if (onSaveAs != null)
+            _SheetSection(t('视图')),
+            if (onImmersive != null)
+              _ActionRow(
+                icon: Icons.fullscreen,
+                title: t('沉浸模式'),
+                onTap: () {
+                  Navigator.pop(context);
+                  onImmersive!();
+                },
+              ),
+            _SheetSection(t('画布')),
             _ActionRow(
-              icon: Icons.save_as_outlined,
-              title: t('另存为'),
+              icon: Icons.layers_clear,
+              title: t('清空当前图层'),
               onTap: () {
+                controller.clearLayer();
                 Navigator.pop(context);
-                onSaveAs!();
               },
             ),
-          if (onOpen != null)
             _ActionRow(
-              icon: Icons.folder_open,
-              title: t('打开 .co2'),
-              onTap: () {
-                Navigator.pop(context);
-                onOpen!();
-              },
+              icon: Icons.delete_sweep,
+              title: t('清空画布'),
+              danger: true,
+              onTap: () => _confirmClear(context),
             ),
-          _SheetSection(t('效果')),
-          if (onEffects != null)
-            _ActionRow(
-              icon: Icons.tune,
-              title: t('滤镜与光影'),
-              onTap: () {
-                Navigator.pop(context);
-                onEffects!();
-              },
-            ),
-          if (onAdjust != null)
-            _ActionRow(
-              icon: Icons.gradient,
-              title: t('图像调整'),
-              onTap: () {
-                Navigator.pop(context);
-                onAdjust!();
-              },
-            ),
-          if (onLayerFilters != null)
-            _ActionRow(
-              icon: Icons.auto_fix_high,
-              title: t('图层滤镜'),
-              onTap: () {
-                Navigator.pop(context);
-                onLayerFilters!();
-              },
-            ),
-          _ActionRow(
-            icon: Icons.water_drop_outlined,
-            title: t('液化'),
-            onTap: () {
-              Navigator.pop(context);
-              controller.enterLiquify();
-            },
-          ),
-          _SheetSection(t('视图')),
-          if (onImmersive != null)
-            _ActionRow(
-              icon: Icons.fullscreen,
-              title: t('沉浸模式'),
-              onTap: () {
-                Navigator.pop(context);
-                onImmersive!();
-              },
-            ),
-          _SheetSection(t('画布')),
-          _ActionRow(
-            icon: Icons.layers_clear,
-            title: t('清空当前图层'),
-            onTap: () {
-              controller.clearLayer();
-              Navigator.pop(context);
-            },
-          ),
-          _ActionRow(
-            icon: Icons.delete_sweep,
-            title: t('清空画布'),
-            danger: true,
-            onTap: () => _confirmClear(context),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -167,10 +183,7 @@ class _MoreSheet extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(t('清空画布？'), style: T.title),
-        content: Text(
-          t('所有图层的笔迹和蒙版都会被移除，且不能撤销。'),
-          style: T.body,
-        ),
+        content: Text(t('所有图层的笔迹和蒙版都会被移除，且不能撤销。'), style: T.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -198,10 +211,7 @@ class _SheetSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-      child: Text(
-        title,
-        style: T.micro.copyWith(color: C.disabled),
-      ),
+      child: Text(title, style: T.micro.copyWith(color: C.disabled)),
     );
   }
 }
@@ -229,9 +239,7 @@ class _ActionRow extends StatelessWidget {
         child: Container(
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(M.rMd),
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(M.rMd)),
           child: Row(
             children: [
               Icon(icon, size: 22, color: tint),
@@ -240,9 +248,7 @@ class _ActionRow extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: T.label.copyWith(color: tint)),
-                  ],
+                  children: [Text(title, style: T.label.copyWith(color: tint))],
                 ),
               ),
             ],

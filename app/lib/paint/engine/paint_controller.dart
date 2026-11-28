@@ -554,6 +554,187 @@ class PaintController extends ChangeNotifier {
   int _liquifyWidth = 0;
   int _liquifyHeight = 0;
 
+  // ------------------------------------------------------------ 自由变换
+
+  bool _transformActive = false;
+  String? _transformLayerId;
+  Image? _transformSource;
+  List<LayerOp>? _transformOriginalOps;
+  Image? _transformOriginalMask;
+  Image? _transformOriginalHeight;
+  double _transformScale = 1;
+  double _transformRotation = 0;
+  Offset _transformOffset = Offset.zero;
+
+  bool get transformActive => _transformActive;
+  String? get transformLayerId => _transformLayerId;
+  Image? get transformSource => _transformSource;
+  double get transformScale => _transformScale;
+  double get transformRotation => _transformRotation;
+  Offset get transformOffset => _transformOffset;
+
+  bool beginTransform() {
+    final layer = activeLayer;
+    if (layer == null || !layer.canDraw || layer.isEmpty) return false;
+    _cancelTransformSession();
+
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    var source = layer.picture(canvasSize).toImageSync(width, height);
+    final mask = layer.mask;
+    if (mask != null) {
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawImage(source, Offset.zero, Paint());
+      canvas.drawImage(mask, Offset.zero, Paint()..blendMode = BlendMode.dstIn);
+      final picture = recorder.endRecording();
+      final masked = picture.toImageSync(width, height);
+      picture.dispose();
+      source.dispose();
+      source = masked;
+    }
+
+    _transformActive = true;
+    _transformLayerId = layer.id;
+    _transformSource = source;
+    _transformOriginalOps = List<LayerOp>.of(layer.ops);
+    _transformOriginalMask = layer.mask;
+    _transformOriginalHeight = layer.height;
+    _transformScale = 1;
+    _transformRotation = 0;
+    _transformOffset = Offset.zero;
+    _bump();
+    return true;
+  }
+
+  void transformBy({
+    Offset translate = Offset.zero,
+    double scaleFactor = 1,
+    double rotation = 0,
+  }) {
+    if (!_transformActive) return;
+    _transformOffset += translate;
+    if (scaleFactor.isFinite && scaleFactor > 0) {
+      _transformScale = (_transformScale * scaleFactor).clamp(0.05, 10.0);
+    }
+    if (rotation.isFinite) {
+      _transformRotation = (_transformRotation + rotation) % (math.pi * 2);
+    }
+    _bump();
+  }
+
+  void resetTransform() {
+    if (!_transformActive) return;
+    _transformScale = 1;
+    _transformRotation = 0;
+    _transformOffset = Offset.zero;
+    _bump();
+  }
+
+  void cancelTransform() {
+    if (!_transformActive) return;
+    _cancelTransformSession();
+    _bump();
+  }
+
+  void commitTransform() {
+    if (!_transformActive) return;
+    final layer = layerById(_transformLayerId);
+    final originalOps = _transformOriginalOps;
+    if (layer == null || originalOps == null) {
+      _cancelTransformSession();
+      _bump();
+      return;
+    }
+    final unchanged = (_transformScale - 1).abs() < 1e-3 &&
+        _transformRotation.abs() < 1e-3 &&
+        _transformOffset.distance < 0.5;
+    if (unchanged) {
+      _cancelTransformSession();
+      _bump();
+      return;
+    }
+
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final source = _transformSource;
+    final originalMask = _transformOriginalMask;
+    final originalHeight = _transformOriginalHeight;
+    final baked = source == null
+        ? null
+        : _renderTransformed(source, width, height);
+    final bakedHeight = originalHeight == null
+        ? null
+        : _renderTransformed(originalHeight, width, height);
+    if (baked == null) {
+      _cancelTransformSession();
+      _bump();
+      return;
+    }
+
+    layer.replaceOps([ImageOp(baked)]);
+    layer.mask = null;
+    layer.height = bakedHeight;
+    _cancelTransformSession();
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () {
+        layer.replaceOps(originalOps);
+        layer.mask = originalMask;
+        layer.height = originalHeight;
+        _bump();
+      },
+      redo: () {
+        layer.replaceOps([ImageOp(baked)]);
+        layer.mask = null;
+        layer.height = bakedHeight;
+        _bump();
+      },
+      dispose: () {
+        final imageUsed = layer.ops.any(
+          (op) => op is ImageOp && identical(op.image, baked),
+        );
+        if (!imageUsed) baked.dispose();
+        if (bakedHeight != null && !identical(layer.height, bakedHeight)) {
+          bakedHeight.dispose();
+        }
+      },
+    ));
+    _bump();
+  }
+
+  Image _renderTransformed(Image source, int width, int height) {
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    final center = Offset(width / 2, height / 2);
+    canvas.translate(
+      center.dx + _transformOffset.dx,
+      center.dy + _transformOffset.dy,
+    );
+    canvas.rotate(_transformRotation);
+    canvas.scale(_transformScale);
+    canvas.translate(-center.dx, -center.dy);
+    canvas.drawImage(source, Offset.zero, Paint());
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
+
+  void _cancelTransformSession() {
+    _transformActive = false;
+    _transformLayerId = null;
+    _transformSource?.dispose();
+    _transformSource = null;
+    _transformOriginalOps = null;
+    _transformOriginalMask = null;
+    _transformOriginalHeight = null;
+    _transformScale = 1;
+    _transformRotation = 0;
+    _transformOffset = Offset.zero;
+  }
+
   bool get liquifyActive => _liquifyActive;
   Image? get liquifyPreview => _liquifyPreview;
   String? get liquifyPreviewLayerId => _liquifyLayerId;
