@@ -55,6 +55,9 @@ class PaintLayer {
   /// Photoshop 那组混合模式；opacity 仍是独立可调项。
   LayerBlend blend = LayerBlend.normal;
 
+  /// 剪贴蒙版：只显示在下方同组图层的 alpha 范围内。
+  bool clipping = false;
+
   bool get multiply => blend == LayerBlend.multiply;
 
   /// -1..1 深度。只在倾斜预览里产生视差，导出仍按正视图。

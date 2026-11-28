@@ -341,4 +341,10 @@ const Map<String, Map<String, String>> translations = {
   '开发者': {'en': 'Developer', 'ja': '開発者', 'ko': '개발자', 'es': 'Desarrollador'},
   '许可证': {'en': 'License', 'ja': 'ライセンス', 'ko': '라이선스', 'es': 'Licencia'},
   '网站': {'en': 'Website', 'ja': 'ウェブサイト', 'ko': '웹사이트', 'es': 'Sitio web'},
+  '最慢': {'en': 'Worst', 'ja': '最大', 'ko': '최대', 'es': 'Peor'},
+  '缩放': {'en': 'Zoom', 'ja': 'ズーム', 'ko': '확대', 'es': 'Zoom'},
+  '笔触诊断': {'en': 'Stroke diagnostics', 'ja': 'ストローク診断', 'ko': '스트로크 진단', 'es': 'Diagnóstico de trazo'},
+  '剪贴蒙版': {'en': 'Clipping mask', 'ja': 'クリッピングマスク', 'ko': '클리핑 마스크', 'es': 'Máscara de recorte'},
+  '更多参数': {'en': 'More settings', 'ja': '詳細設定', 'ko': '추가 설정', 'es': 'Más ajustes'},
+  '收起': {'en': 'Less', 'ja': '閉じる', 'ko': '접기', 'es': 'Menos'},
 };

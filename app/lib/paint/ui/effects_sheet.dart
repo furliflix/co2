@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:co2/ui_kit.dart';
 import 'package:file_picker/file_picker.dart';
@@ -28,23 +29,33 @@ Future<void> showEffectsSheet(BuildContext context, PaintController controller) 
   );
 }
 
-class _EffectsSheet extends StatelessWidget {
+typedef _LightPreset = ({
+  String name,
+  double angle,
+  double intensity,
+  int bands,
+  double relief,
+  double shadow,
+  double ambient,
+  double rim,
+  Color color,
+});
+
+class _EffectsSheet extends StatefulWidget {
   const _EffectsSheet({required this.controller});
 
   final PaintController controller;
 
-  static final List<
-      ({
-        String name,
-        double angle,
-        double intensity,
-        int bands,
-        double relief,
-        double shadow,
-        double ambient,
-        double rim,
-        Color color,
-      })> _lightPresets = [
+  @override
+  State<_EffectsSheet> createState() => _EffectsSheetState();
+}
+
+class _EffectsSheetState extends State<_EffectsSheet> {
+  bool _advanced = false;
+
+  PaintController get controller => widget.controller;
+
+  static final List<_LightPreset> _lightPresets = [
     (
       name: t('柔光'),
       angle: 135,
@@ -121,6 +132,17 @@ class _EffectsSheet extends StatelessWidget {
     ),
   ];
 
+  bool _isLightPreset(DocumentEffects e, _LightPreset preset) =>
+      e.lightOn &&
+      (e.lightAngle - preset.angle).abs() < 0.5 &&
+      (e.lightIntensity - preset.intensity).abs() < 0.01 &&
+      e.lightBands == preset.bands &&
+      (e.relief - preset.relief).abs() < 0.01 &&
+      (e.shadowStrength - preset.shadow).abs() < 0.01 &&
+      (e.ambient - preset.ambient).abs() < 0.01 &&
+      (e.rimStrength - preset.rim).abs() < 0.01 &&
+      e.lightColor == preset.color;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -148,7 +170,10 @@ class _EffectsSheet extends StatelessWidget {
                         color: C.field,
                         borderRadius: BorderRadius.circular(M.rMd),
                       ),
-                      child: Text(t('重置'), style: T.caption.copyWith(color: C.ink)),
+                      child: Text(
+                        t('重置'),
+                        style: T.caption.copyWith(color: C.ink),
+                      ),
                     ),
                   ),
                 ],
@@ -158,6 +183,241 @@ class _EffectsSheet extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
+                  Row(
+                    children: [
+                      _SectionTitle(t('光影')),
+                      const Spacer(),
+                      PillSwitch(
+                        value: e.lightOn,
+                        onChanged: (v) => update(e.copyWith(lightOn: v)),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final preset in _lightPresets)
+                        Co2Chip(
+                          label: preset.name,
+                          active: _isLightPreset(e, preset),
+                          onTap: () => update(e.copyWith(
+                            lightOn: true,
+                            lightAngle: preset.angle,
+                            lightIntensity: preset.intensity,
+                            lightBands: preset.bands,
+                            relief: preset.relief,
+                            shadowStrength: preset.shadow,
+                            ambient: preset.ambient,
+                            rimStrength: preset.rim,
+                            lightColor: preset.color,
+                          )),
+                        ),
+                    ],
+                  ),
+                  if (e.lightOn) ...[
+                    const SizedBox(height: M.sm),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _LightPad(
+                          angle: e.lightAngle,
+                          onAngle: (v) => update(
+                            e.copyWith(lightOn: true, lightAngle: v),
+                          ),
+                        ),
+                        const SizedBox(width: M.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _ValueRow(
+                                label: t('强度'),
+                                value: _percent(e.lightIntensity),
+                                child: Co2Slider(
+                                  value: e.lightIntensity,
+                                  min: 0,
+                                  max: 1,
+                                  onChanged: (v) => update(
+                                    e.copyWith(
+                                      lightOn: true,
+                                      lightIntensity: v,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${t('角度')} ${e.lightAngle.round()}°',
+                                style: T.caption,
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      t('透视预览'),
+                                      style: T.caption,
+                                    ),
+                                  ),
+                                  PillSwitch(
+                                    value: controller.tiltPreview,
+                                    onChanged: controller.setTiltPreview,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: M.xs),
+                    PressScale(
+                      onTap: () => setState(() => _advanced = !_advanced),
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: C.field,
+                          borderRadius: BorderRadius.circular(M.rMd),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.tune, size: 16, color: C.muted),
+                            const SizedBox(width: 8),
+                            Text(
+                              _advanced ? t('收起') : t('更多参数'),
+                              style: T.caption.copyWith(color: C.ink),
+                            ),
+                            const Spacer(),
+                            Icon(
+                              _advanced
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                              size: 18,
+                              color: C.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_advanced) ...[
+                      const SizedBox(height: M.xs),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final shape in LightShape.values)
+                            Co2Chip(
+                              label: shape == LightShape.linear
+                                  ? t('线性')
+                                  : t('径向'),
+                              active: e.lightShape == shape,
+                              onTap: () =>
+                                  update(e.copyWith(lightShape: shape)),
+                            ),
+                          const SizedBox(width: 10),
+                          for (final blend in LightBlend.values)
+                            Co2Chip(
+                              label: blend.label,
+                              active: e.lightBlend == blend,
+                              onTap: () => update(e.copyWith(lightBlend: blend)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: M.xs),
+                      _ValueRow(
+                        label: t('分色阶'),
+                        value: e.lightBands == 0 ? t('关') : '${e.lightBands}',
+                        child: Co2Slider(
+                          value: e.lightBands.toDouble(),
+                          min: 0,
+                          max: 4,
+                          onChanged: (v) =>
+                              update(e.copyWith(lightBands: v.round())),
+                        ),
+                      ),
+                      _ValueRow(
+                        label: t('色温'),
+                        value: _percent(e.temperature),
+                        child: Co2Slider(
+                          value: e.temperature,
+                          min: -1,
+                          max: 1,
+                          onChanged: (v) => update(e.copyWith(temperature: v)),
+                        ),
+                      ),
+                      _ValueRow(
+                        label: t('浮雕'),
+                        value: _percent(e.relief),
+                        child: Co2Slider(
+                          value: e.relief,
+                          onChanged: (v) => update(e.copyWith(relief: v)),
+                        ),
+                      ),
+                      _ValueRow(
+                        label: t('阴影'),
+                        value: _percent(e.shadowStrength),
+                        child: Co2Slider(
+                          value: e.shadowStrength,
+                          onChanged: (v) =>
+                              update(e.copyWith(shadowStrength: v)),
+                        ),
+                      ),
+                      _ValueRow(
+                        label: t('环境光'),
+                        value: _percent(e.ambient),
+                        child: Co2Slider(
+                          value: e.ambient,
+                          onChanged: (v) => update(e.copyWith(ambient: v)),
+                        ),
+                      ),
+                      _ValueRow(
+                        label: t('边缘光'),
+                        value: _percent(e.rimStrength),
+                        child: Co2Slider(
+                          value: e.rimStrength,
+                          onChanged: (v) =>
+                              update(e.copyWith(rimStrength: v)),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(t('灯色'), style: T.caption),
+                            ),
+                            PressScale(
+                              onTap: () => showColorSheet(
+                                context,
+                                initial:
+                                    e.lightColor ?? const Color(0xFFFFE7C2),
+                                onChanged: (color) => update(
+                                  e.copyWith(lightOn: true, lightColor: color),
+                                ),
+                              ),
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color:
+                                      e.lightColor ?? const Color(0xFFFFE7C2),
+                                  shape: BoxShape.circle,
+                                  border:
+                                      Border.all(color: C.hairline, width: 1),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: M.xs),
+                      _GltfLightButton(controller: controller),
+                    ],
+                  ],
+                  const SizedBox(height: M.md),
+                  Divider(color: C.hairlineSoft, height: M.lg),
                   _SectionTitle(t('滤镜')),
                   Wrap(
                     spacing: 6,
@@ -240,185 +500,13 @@ class _EffectsSheet extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(t('反转色'), style: T.caption),
-                      ),
+                      Expanded(child: Text(t('反转色'), style: T.caption)),
                       PillSwitch(
                         value: e.invert,
                         onChanged: (v) => update(e.copyWith(invert: v)),
                       ),
                     ],
                   ),
-                  const SizedBox(height: M.md),
-                  Row(
-                    children: [
-                      _SectionTitle(t('光影')),
-                      const Spacer(),
-                      PillSwitch(
-                        value: e.lightOn,
-                        onChanged: (v) => update(e.copyWith(lightOn: v)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: M.xxs),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final preset in _lightPresets)
-                        Co2Chip(
-                          label: preset.name,
-                          active: false,
-                          onTap: () => update(e.copyWith(
-                            lightOn: true,
-                            lightAngle: preset.angle,
-                            lightIntensity: preset.intensity,
-                            lightBands: preset.bands,
-                            relief: preset.relief,
-                            shadowStrength: preset.shadow,
-                            ambient: preset.ambient,
-                            rimStrength: preset.rim,
-                            lightColor: preset.color,
-                          )),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: M.xs),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final shape in LightShape.values)
-                        Co2Chip(
-                          label: shape == LightShape.linear ? t('线性') : t('径向'),
-                          active: e.lightShape == shape,
-                          onTap: () => update(e.copyWith(lightShape: shape)),
-                        ),
-                      const SizedBox(width: 10),
-                      for (final blend in LightBlend.values)
-                        Co2Chip(
-                          label: blend.label,
-                          active: e.lightBlend == blend,
-                          onTap: () => update(e.copyWith(lightBlend: blend)),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: M.xs),
-                  _ValueRow(
-                    label: t('角度'),
-                    value: '${e.lightAngle.round()}°',
-                    child: Co2Slider(
-                      value: e.lightAngle,
-                      min: 0,
-                      max: 360,
-                      onChanged: (v) => update(e.copyWith(lightAngle: v)),
-                    ),
-                  ),
-                  _ValueRow(
-                    label: t('分色阶'),
-                    value: e.lightBands == 0 ? t('关') : '${e.lightBands}',
-                    child: Co2Slider(
-                      value: e.lightBands.toDouble(),
-                      min: 0,
-                      max: 4,
-                      onChanged: (v) =>
-                          update(e.copyWith(lightBands: v.round())),
-                    ),
-                  ),
-                  _ValueRow(
-                    label: t('强度'),
-                    value: _percent(e.lightIntensity),
-                    child: Co2Slider(
-                      value: e.lightIntensity,
-                      min: 0,
-                      max: 1,
-                      onChanged: (v) => update(e.copyWith(lightIntensity: v)),
-                    ),
-                  ),
-                  _ValueRow(
-                    label: t('色温'),
-                    value: _percent(e.temperature),
-                    child: Co2Slider(
-                      value: e.temperature,
-                      min: -1,
-                      max: 1,
-                      onChanged: (v) => update(e.copyWith(temperature: v)),
-                    ),
-                  ),
-                  _ValueRow(
-                    label: t('浮雕'),
-                    value: _percent(e.relief),
-                    child: Co2Slider(
-                      value: e.relief,
-                      onChanged: (v) => update(e.copyWith(relief: v)),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(t('透视预览'), style: T.caption),
-                      ),
-                      PillSwitch(
-                        value: controller.tiltPreview,
-                        onChanged: controller.setTiltPreview,
-                      ),
-                    ],
-                  ),
-                  _ValueRow(
-                    label: t('阴影'),
-                    value: _percent(e.shadowStrength),
-                    child: Co2Slider(
-                      value: e.shadowStrength,
-                      onChanged: (v) =>
-                          update(e.copyWith(shadowStrength: v)),
-                    ),
-                  ),
-                  _ValueRow(
-                    label: t('环境光'),
-                    value: _percent(e.ambient),
-                    child: Co2Slider(
-                      value: e.ambient,
-                      onChanged: (v) => update(e.copyWith(ambient: v)),
-                    ),
-                  ),
-                  _ValueRow(
-                    label: t('边缘光'),
-                    value: _percent(e.rimStrength),
-                    child: Co2Slider(
-                      value: e.rimStrength,
-                      onChanged: (v) => update(e.copyWith(rimStrength: v)),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(t('灯色'), style: T.caption),
-                        ),
-                        PressScale(
-                          onTap: () => showColorSheet(
-                            context,
-                            initial: e.lightColor ?? const Color(0xFFFFE7C2),
-                            onChanged: (color) => update(
-                              e.copyWith(lightOn: true, lightColor: color),
-                            ),
-                          ),
-                          child: Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: e.lightColor ?? const Color(0xFFFFE7C2),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: C.hairline, width: 1),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: M.sm),
-                  _GltfLightButton(controller: controller),
                 ],
               ),
             ),
@@ -439,6 +527,87 @@ class _EffectsSheet extends StatelessWidget {
 
   static String _percent(double value) =>
       '${value >= 0 ? '+' : ''}${(value * 100).round()}%';
+}
+
+/// 拖动的光源：圆点方向就是光来的方向，距离不影响强度。
+class _LightPad extends StatelessWidget {
+  const _LightPad({required this.angle, required this.onAngle});
+
+  final double angle;
+  final ValueChanged<double> onAngle;
+
+  static const double _size = 104;
+
+  void _emit(Offset local) {
+    final dx = local.dx - _size / 2;
+    final dy = local.dy - _size / 2;
+    if (dx.abs() + dy.abs() < 2) return;
+    var degrees = math.atan2(dx, -dy) * 180 / math.pi;
+    if (degrees < 0) degrees += 360;
+    onAngle(degrees);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radians = angle * math.pi / 180;
+    final radius = _size / 2 - 14;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (details) => _emit(details.localPosition),
+      onPanDown: (details) => _emit(details.localPosition),
+      onPanUpdate: (details) => _emit(details.localPosition),
+      child: Container(
+        width: _size,
+        height: _size,
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rMd),
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Stack(
+          children: [
+            Center(
+              child: Container(
+                width: _size * 0.58,
+                height: _size * 0.58,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: C.hairlineSoft, width: 1),
+                ),
+              ),
+            ),
+            Center(
+              child: Container(
+                width: 1,
+                height: _size * 0.66,
+                color: C.hairlineSoft,
+              ),
+            ),
+            Center(
+              child: Container(
+                width: _size * 0.66,
+                height: 1,
+                color: C.hairlineSoft,
+              ),
+            ),
+            Positioned(
+              left: _size / 2 + math.sin(radians) * radius - 11,
+              top: _size / 2 - math.cos(radians) * radius - 11,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: C.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: C.paper, width: 2),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _SectionTitle extends StatelessWidget {

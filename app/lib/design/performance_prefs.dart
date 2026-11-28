@@ -59,6 +59,9 @@ class PerformancePrefs {
   static final ValueNotifier<PerformanceLevel> generalLevel =
       ValueNotifier(PerformanceLevel.light);
 
+  /// 画布上的帧时间/缩放读数，用来在真机上量笔触卡顿。
+  static final ValueNotifier<bool> diagnostics = ValueNotifier(false);
+
   /// 通用档位是主开关，和单项设置取更保守的一边。
   static bool get effectiveSleepHidden =>
       sleepHiddenLayers.value || generalLevel.value != PerformanceLevel.none;
@@ -103,6 +106,7 @@ class PerformancePrefs {
       for (final value in PerformanceLevel.values) {
         if (value.name == raw['generalLevel']) generalLevel.value = value;
       }
+      diagnostics.value = raw['diagnostics'] as bool? ?? false;
     } catch (_) {
       // 读不到就用默认。
     }
@@ -115,6 +119,7 @@ class PerformancePrefs {
       'compression': strokeCompression.value.name,
       'undoLimit': undoLimit.value,
       'generalLevel': generalLevel.value.name,
+      'diagnostics': diagnostics.value,
     });
     try {
       if (kIsWeb) {

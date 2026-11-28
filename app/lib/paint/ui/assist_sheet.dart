@@ -20,10 +20,8 @@ Future<void> showAssistSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _AssistSheet(
-      controller: controller,
-      onSelection: onSelection,
-    ),
+    builder: (_) =>
+        _AssistSheet(controller: controller, onSelection: onSelection),
   );
 }
 
@@ -56,103 +54,105 @@ class _AssistSheet extends StatelessWidget {
         final perspective = controller.perspective;
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t('辅助'), style: T.title),
-              const SizedBox(height: M.sm),
-              Text(t('对称'), style: T.label),
-              const SizedBox(height: M.xs),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final (mode, label) in _symmetryModes)
-                    Co2Chip(
-                      label: label,
-                      active: symmetry.mode == mode,
-                      onTap: () =>
-                          controller.setSymmetry(symmetry.copyWith(mode: mode)),
-                    ),
-                ],
-              ),
-              if (symmetry.mode == SymmetryMode.radial) ...[
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('辅助'), style: T.title),
+                const SizedBox(height: M.sm),
+                Text(t('对称'), style: T.label),
                 const SizedBox(height: M.xs),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    SizedBox(
-                      width: 56,
-                      child: Text(t('份数'), style: T.caption),
-                    ),
-                    Expanded(
-                      child: Co2Slider(
-                        value: symmetry.segments.toDouble(),
-                        min: 2,
-                        max: 12,
-                        onChanged: (value) => controller.setSymmetry(
-                          symmetry.copyWith(segments: value.round()),
+                    for (final (mode, label) in _symmetryModes)
+                      Co2Chip(
+                        label: label,
+                        active: symmetry.mode == mode,
+                        onTap: () => controller.setSymmetry(
+                          symmetry.copyWith(mode: mode),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        '${symmetry.segments}',
-                        style: T.value,
-                        textAlign: TextAlign.right,
-                      ),
-                    ),
                   ],
                 ),
-              ],
-              const SizedBox(height: M.md),
-              Text(t('透视'), style: T.label),
-              const SizedBox(height: M.xs),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final (mode, label) in _perspectiveModes)
-                    Co2Chip(
-                      label: label,
-                      active: perspective.mode == mode,
-                      onTap: () => controller
-                          .setPerspective(perspective.copyWith(mode: mode)),
-                    ),
-                ],
-              ),
-              if (onSelection != null) ...[
-                const SizedBox(height: M.lg),
-                Text(t('选区'), style: T.micro.copyWith(color: C.disabled)),
-                const SizedBox(height: M.xs),
-                PressScale(
-                  onTap: () {
-                    Navigator.pop(context);
-                    onSelection!();
-                  },
-                  child: Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: C.field,
-                      borderRadius: BorderRadius.circular(M.rMd),
-                      border: Border.all(color: C.hairlineSoft, width: 1),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.crop_free, size: 20, color: C.accent),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(t('手绘选区'), style: T.label),
+                if (symmetry.mode == SymmetryMode.radial) ...[
+                  const SizedBox(height: M.xs),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 56,
+                        child: Text(t('份数'), style: T.caption),
+                      ),
+                      Expanded(
+                        child: Co2Slider(
+                          value: symmetry.segments.toDouble(),
+                          min: 2,
+                          max: 12,
+                          onChanged: (value) => controller.setSymmetry(
+                            symmetry.copyWith(segments: value.round()),
+                          ),
                         ),
-                        Icon(Icons.chevron_right, size: 18, color: C.muted),
-                      ],
+                      ),
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          '${symmetry.segments}',
+                          style: T.value,
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: M.md),
+                Text(t('透视'), style: T.label),
+                const SizedBox(height: M.xs),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (mode, label) in _perspectiveModes)
+                      Co2Chip(
+                        label: label,
+                        active: perspective.mode == mode,
+                        onTap: () => controller.setPerspective(
+                          perspective.copyWith(mode: mode),
+                        ),
+                      ),
+                  ],
+                ),
+                if (onSelection != null) ...[
+                  const SizedBox(height: M.lg),
+                  Text(t('选区'), style: T.micro.copyWith(color: C.disabled)),
+                  const SizedBox(height: M.xs),
+                  PressScale(
+                    onTap: () {
+                      Navigator.pop(context);
+                      onSelection!();
+                    },
+                    child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: C.field,
+                        borderRadius: BorderRadius.circular(M.rMd),
+                        border: Border.all(color: C.hairlineSoft, width: 1),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.crop_free, size: 20, color: C.accent),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(t('手绘选区'), style: T.label)),
+                          Icon(Icons.chevron_right, size: 18, color: C.muted),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },

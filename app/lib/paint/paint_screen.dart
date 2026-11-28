@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../design/co2_colors.dart';
 import '../design/layout_prefs.dart';
+import '../design/performance_prefs.dart';
 import '../ui_scope.dart';
 import 'document/document_codec.dart';
 import 'document/document_store.dart';
@@ -36,6 +37,7 @@ import 'ui/effects_sheet.dart';
 import 'ui/export_sheet.dart';
 import 'ui/layers_sheet.dart';
 import 'ui/more_sheet.dart';
+import 'ui/paint_stats_hud.dart';
 import 'ui/press_scale.dart';
 import 'ui/tool_bar.dart';
 import 'ui/top_bar.dart';
@@ -81,8 +83,10 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   bool _importing = false;
   bool _libraryOpen = false;
   bool _immersive = false;
+  bool _rectSelect = false;
   String? _edgeHint;
   Timer? _edgeTimer;
+  Timer? _autosaveTimer;
 
   double get _dockInset {
     switch (_tool) {
@@ -104,6 +108,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _documentPath = widget.documentPath;
+    _controller.addListener(_scheduleAutosave);
   }
 
   @override
@@ -120,6 +125,18 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       case AppLifecycleState.inactive:
         break;
     }
+  }
+
+  /// 停笔几秒后自动落盘；只在已经有过保存路径的作品上生效。
+  ///
+  /// 浏览器端保存会弹分享面板，不能静默触发，所以网页版仍只靠手动保存。
+  void _scheduleAutosave() {
+    if (kIsWeb || _closing) return;
+    if (_documentPath == null && _saveAsName == null) return;
+    _autosaveTimer?.cancel();
+    _autosaveTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) _save(silent: true);
+    });
   }
 
   /// 保存成 .co2。第一次保存时生成文件名，之后覆盖同一个文件。
@@ -213,6 +230,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   Future<void> _close() async {
     if (_closing) return;
     _closing = true;
+    _autosaveTimer?.cancel();
     await _save(silent: true);
     if (!mounted) return;
     setState(() => _canPop = true);
@@ -230,6 +248,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _edgeTimer?.cancel();
+    _autosaveTimer?.cancel();
+    _controller.removeListener(_scheduleAutosave);
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _viewport.dispose();
@@ -571,6 +591,20 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             tool: _tool,
             fitBottomInset: _dockInset,
             onToggleImmersive: () => setState(() => _immersive = true),
+            rectangleSelect: _rectSelect,
+          ),
+        ),
+        Positioned(
+          left: 8,
+          top: 8,
+          child: AnimatedBuilder(
+            animation: PerformancePrefs.diagnostics,
+            builder: (context, _) => PerformancePrefs.diagnostics.value
+                ? PaintStatsHud(
+                    controller: _controller,
+                    viewport: _viewport,
+                  )
+                : const SizedBox.shrink(),
           ),
         ),
         if (showBrushDock) ..._edgeSliders(),
@@ -625,11 +659,15 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
           child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
-              if (_controller.selection == null || _controller.maskEditing) {
+              if (_controller.maskEditing ||
+                  (_controller.selection == null &&
+                      _tool != PaintTool.select)) {
                 return const SizedBox.shrink();
               }
               return _SelectionBanner(
-                region: _controller.selection!,
+                region: _controller.selection,
+                rectangular: _rectSelect,
+                onShape: (rect) => setState(() => _rectSelect = rect),
                 onInvert: _controller.invertSelection,
                 onErase: _controller.eraseSelection,
                 onClear: () {
@@ -766,49 +804,84 @@ class _LiquifyDock extends StatelessWidget {
 class _SelectionBanner extends StatelessWidget {
   const _SelectionBanner({
     required this.region,
+    required this.rectangular,
+    required this.onShape,
     required this.onInvert,
     required this.onErase,
     required this.onClear,
   });
 
-  final SelectionRegion region;
+  final SelectionRegion? region;
+  final bool rectangular;
+  final ValueChanged<bool> onShape;
   final VoidCallback onInvert;
   final VoidCallback onErase;
   final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
+    final active = region;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      padding: const EdgeInsets.fromLTRB(12, 5, 6, 5),
       decoration: BoxDecoration(
         color: C.raised,
         borderRadius: BorderRadius.circular(M.rMd),
         boxShadow: M.floatShadow,
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.crop_free, size: 18, color: C.accent),
-          const SizedBox(width: 8),
-          Text(t('选区'), style: T.caption.copyWith(color: C.ink)),
-          const SizedBox(width: 6),
-          Text(
-            '${region.rect.width.round()} × ${region.rect.height.round()}',
-            style: T.micro,
-          ),
-          const Spacer(),
-          Co2Chip(label: t('反选'), active: region.inverted, onTap: onInvert),
-          const SizedBox(width: 6),
-          Co2Chip(label: t('清除'), active: false, onTap: onErase),
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: PressScale(
-              onTap: onClear,
-              child: Center(
-                child: Icon(Icons.close, size: 16, color: C.muted),
+          Row(
+            children: [
+              Icon(Icons.crop_free, size: 18, color: C.accent),
+              const SizedBox(width: 6),
+              Text(t('选区'), style: T.caption.copyWith(color: C.ink)),
+              if (active != null) ...[
+                const SizedBox(width: 4),
+                Text(
+                  '${active.rect.width.round()} × '
+                  '${active.rect.height.round()}',
+                  style: T.micro,
+                ),
+              ],
+              const Spacer(),
+              Co2Chip(
+                label: t('手绘选区'),
+                active: !rectangular,
+                onTap: () => onShape(false),
               ),
-            ),
+              const SizedBox(width: 4),
+              Co2Chip(
+                label: t('矩形选区'),
+                active: rectangular,
+                onTap: () => onShape(true),
+              ),
+              SizedBox(
+                width: 34,
+                height: 34,
+                child: PressScale(
+                  onTap: onClear,
+                  child: Center(
+                    child: Icon(Icons.close, size: 16, color: C.muted),
+                  ),
+                ),
+              ),
+            ],
           ),
+          if (active != null)
+            Row(
+              children: [
+                const Spacer(),
+                Co2Chip(
+                  label: t('反选'),
+                  active: active.inverted,
+                  onTap: onInvert,
+                ),
+                const SizedBox(width: 6),
+                Co2Chip(label: t('清除'), active: false, onTap: onErase),
+                const SizedBox(width: 28),
+              ],
+            ),
         ],
       ),
     );

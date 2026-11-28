@@ -39,6 +39,7 @@ class CanvasView extends StatefulWidget {
     this.onionOpacity = 0.22,
     this.paperColor,
     this.onToggleImmersive,
+    this.rectangleSelect = false,
   });
 
   final PaintController controller;
@@ -55,6 +56,9 @@ class CanvasView extends StatefulWidget {
 
   /// 四指轻点：切换全屏，和 Procreate 的四指轻点一致。
   final VoidCallback? onToggleImmersive;
+
+  /// 选区工具拖出矩形，而不是手绘套索。
+  final bool rectangleSelect;
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
 
@@ -86,6 +90,7 @@ class _CanvasViewState extends State<CanvasView> {
   int? _panPointer;
   int? _liquifyPointer;
   int? _selectPointer;
+  Offset? _selectStart;
   int _peakPointers = 0;
   bool _gestureMoved = false;
   DateTime? _gestureStart;
@@ -262,9 +267,10 @@ class _CanvasViewState extends State<CanvasView> {
           _lastPan = event.localPosition;
         case PaintTool.select:
           _selectPointer = event.pointer;
+          _selectStart = widget.viewport.toDocument(event.localPosition);
           _selectPoints
             ..clear()
-            ..add(widget.viewport.toDocument(event.localPosition));
+            ..add(_selectStart!);
       }
     }
   }
@@ -289,6 +295,7 @@ class _CanvasViewState extends State<CanvasView> {
     _cancelHold();
     _discardStroke();
     _selectPointer = null;
+    _selectStart = null;
     _selectPoints.clear();
     _gradientPointer = null;
     _gradientStart = null;
@@ -320,6 +327,13 @@ class _CanvasViewState extends State<CanvasView> {
     }
     if (_selectPointer == event.pointer) {
       final point = widget.viewport.toDocument(event.localPosition);
+      if (widget.rectangleSelect) {
+        final start = _selectStart;
+        if (start != null) {
+          widget.controller.setSelection(Rect.fromPoints(start, point));
+        }
+        return;
+      }
       if (_selectPoints.isEmpty ||
           (point - _selectPoints.last).distance > 2 / widget.viewport.scale) {
         _selectPoints.add(point);
@@ -424,12 +438,24 @@ class _CanvasViewState extends State<CanvasView> {
       }
     }
     if (_selectPointer == event.pointer) {
+      if (widget.rectangleSelect && _selectStart != null) {
+        widget.controller.setSelection(
+          Rect.fromPoints(
+            _selectStart!,
+            widget.viewport.toDocument(event.localPosition),
+          ),
+        );
+      }
       _selectPointer = null;
       final region = widget.controller.selection;
-      if (_selectPoints.length < 3 || region == null ||
-          (region.rect.width < 4 && region.rect.height < 4)) {
-        widget.controller.clearSelection();
-      }
+      final tooSmall = widget.rectangleSelect
+          ? (region == null ||
+              (region.rect.width < 4 && region.rect.height < 4))
+          : (_selectPoints.length < 3 ||
+              region == null ||
+              (region.rect.width < 4 && region.rect.height < 4));
+      if (tooSmall) widget.controller.clearSelection();
+      _selectStart = null;
       _selectPoints.clear();
     }
     if (_liquifyPointer == event.pointer) {
@@ -743,6 +769,19 @@ class _DocumentPainter extends CustomPainter {
       size.height / viewport.scale,
     );
 
+    PaintLayer? clipBaseFor(PaintLayer layer) {
+      final layers = controller.layers;
+      final index = layers.indexOf(layer);
+      if (index <= 0) return null;
+      for (var i = index - 1; i >= 0; i--) {
+        final candidate = layers[i];
+        if (candidate.groupId != layer.groupId) continue;
+        if (candidate.isBackground) return null;
+        return candidate;
+      }
+      return null;
+    }
+
     void paintLayers(Canvas target) {
       for (final layer in controller.layers) {
         if (!layer.visible || layer.isBackground) continue;
@@ -761,10 +800,16 @@ class _DocumentPainter extends CustomPainter {
         final preview = controller.liquifyPreviewLayerId == layer.id
             ? controller.liquifyPreview
             : null;
+        final clipBase = layer.clipping ? clipBaseFor(layer) : null;
+        if (layer.clipping && clipBase != null &&
+            (!clipBase.visible || clipBase.isEmpty)) {
+          continue;
+        }
         final needsGroup = mask != null ||
             layerOpacity < 0.999 ||
             liveHere ||
             preview != null ||
+            layer.clipping ||
             layer.blend != LayerBlend.normal;
 
         if (!needsGroup) {
@@ -847,6 +892,16 @@ class _DocumentPainter extends CustomPainter {
                 : null,
           );
           if (region != null) target.restore();
+        }
+        if (clipBase != null) {
+          // drawPicture 不接受 Paint；用 dstIn 的 saveLayer 把本层
+          // 按下方图层的 alpha 收窄。
+          target.saveLayer(
+            documentRect,
+            Paint()..blendMode = BlendMode.dstIn,
+          );
+          target.drawPicture(clipBase.picture(document));
+          target.restore();
         }
         target.restore();
         if (tilt) target.restore();

@@ -112,6 +112,7 @@ class DocumentCodec {
         'opacity': layer.opacity,
         'isBackground': layer.isBackground,
         'alphaLock': layer.alphaLock,
+        'clipping': layer.clipping,
         'blend': layer.blend.name,
         'multiply': layer.multiply,
         'z': layer.z,
@@ -222,6 +223,7 @@ class DocumentCodec {
         isBackground: raw['isBackground'] as bool,
       )
         ..alphaLock = raw['alphaLock'] as bool? ?? false
+        ..clipping = raw['clipping'] as bool? ?? false
         ..blend = LayerBlend.values.byName(
           raw['blend'] as String? ??
               ((raw['multiply'] as bool? ?? false)

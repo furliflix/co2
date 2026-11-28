@@ -326,6 +326,23 @@ class _LayersSheetState extends State<_LayersSheet> {
               ),
             if (_moreOpen && active != null && active.canDraw)
               Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.link, size: 18, color: C.muted),
+                    const SizedBox(width: 8),
+                    Text(t('剪贴蒙版'), style: T.caption),
+                    const Spacer(),
+                    PillSwitch(
+                      value: active.clipping,
+                      onChanged: (v) =>
+                          controller.setLayerClipping(active.id, v),
+                    ),
+                  ],
+                ),
+              ),
+            if (_moreOpen && active != null && active.canDraw)
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

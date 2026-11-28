@@ -212,6 +212,7 @@ class _PerformancePage extends StatelessWidget {
         PerformancePrefs.strokeCompression,
         PerformancePrefs.undoLimit,
         PerformancePrefs.generalLevel,
+        PerformancePrefs.diagnostics,
       ]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,6 +248,14 @@ class _PerformancePage extends StatelessWidget {
                 value: PerformancePrefs.pauseEffectsWhileDrawing.value,
                 onChanged: (v) {
                   PerformancePrefs.pauseEffectsWhileDrawing.value = v;
+                  PerformancePrefs.save();
+                },
+              ),
+              _SwitchRow(
+                label: t('笔触诊断'),
+                value: PerformancePrefs.diagnostics.value,
+                onChanged: (v) {
+                  PerformancePrefs.diagnostics.value = v;
                   PerformancePrefs.save();
                 },
               ),

@@ -373,6 +373,13 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  void setLayerClipping(String id, bool value) {
+    final layer = layerById(id);
+    if (layer == null || layer.clipping == value) return;
+    layer.clipping = value;
+    _bump();
+  }
+
   void setLayerBlend(String id, LayerBlend blend) {
     final layer = layerById(id);
     if (layer == null) return;
