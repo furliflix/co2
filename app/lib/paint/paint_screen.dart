@@ -141,7 +141,6 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   /// 浏览器端保存会弹分享面板，不能静默触发，所以网页版仍只靠手动保存。
   void _scheduleAutosave() {
     if (kIsWeb || _closing) return;
-    if (_documentPath == null && _saveAsName == null) return;
     _autosaveTimer?.cancel();
     _autosaveTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) _save(silent: true);

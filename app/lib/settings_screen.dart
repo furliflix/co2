@@ -8,6 +8,9 @@ import 'design/performance_prefs.dart';
 import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
+import 'cloud/cloud_page.dart';
+import 'cloud/cloud_prefs.dart';
+import 'cloud/cloud_provider.dart';
 import 'i18n/i18n.dart';
 import 'paint/ui/pill_switch.dart';
 import 'paint/ui/press_scale.dart';
@@ -51,6 +54,25 @@ class SettingsScreen extends StatelessWidget {
                         title: t('布局'),
                         value: t(LayoutPrefs.mode.value.labelKey),
                         onTap: () => _push(context, '布局', () => _LayoutPage()),
+                      ),
+                      ValueListenableBuilder<CloudConfig>(
+                        valueListenable: CloudPrefs.config,
+                        builder: (context, config, _) {
+                          final provider =
+                              cloudProviderById(config.providerId);
+                          return _SettingRow(
+                            icon: Icons.cloud_outlined,
+                            title: t('云存储'),
+                            value: config.configured
+                                ? (provider?.name ?? t('已配置'))
+                                : t('未设置'),
+                            onTap: () => _push(
+                              context,
+                              '云存储',
+                              () => const CloudPage(),
+                            ),
+                          );
+                        },
                       ),
                       _SettingRow(
                         icon: Icons.translate,

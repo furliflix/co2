@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/services.dart';
 import 'package:co2/ui_kit.dart';
 
@@ -8,9 +10,11 @@ import 'design/layout_prefs.dart';
 import 'design/performance_prefs.dart';
 import 'home_screen.dart';
 import 'i18n/i18n.dart';
+import 'stability/crash_log.dart';
 import 'paint/color_memory.dart';
 import 'paint/grain_texture.dart';
 import 'paint/lighting_shader.dart';
+import 'cloud/cloud_prefs.dart';
 import 'paint/brush_store.dart';
 
 Future<void> main() async {
@@ -22,8 +26,19 @@ Future<void> main() async {
   LayoutPrefs.load();
   PerformancePrefs.load();
   await BrushStore.load();
+  await CloudPrefs.load();
   await GrainTexture.ensure();
   await LightingShader.load();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    CrashLog.record(details.exception, details.stack);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    CrashLog.record(error, stack);
+    return true;
+  };
+
   runApp(const Co2App());
 }
 
