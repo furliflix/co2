@@ -9,6 +9,11 @@ class BrushSettings {
     this.taper = 0.75,
     this.height = 0,
     this.pressureOpacity = 0.45,
+    this.grain = 0.3,
+    this.grainScale = 1.0,
+    this.clump = 0.2,
+    this.textureAngle = 0,
+    this.seed = 0,
   });
 
   /// 印章间距倍率。越小越连续、越慢；越大越像一串珠子。
@@ -29,12 +34,32 @@ class BrushSettings {
   /// 0..1 压感透明度：轻按更透、重按更实。0 表示不响应压力。
   final double pressureOpacity;
 
+  /// 0..1 自然纹理的颗粒/碎屑强度。
+  final double grain;
+
+  /// 颗粒频率倍率，越大碎屑越密。
+  final double grainScale;
+
+  /// 0..1 结块程度：一次落笔聚成几颗。
+  final double clump;
+
+  /// 纹理方向（度），树皮、木纹这类沿一个方向梳开。
+  final double textureAngle;
+
+  /// 确定性纹理种子，不同预设用不同随机序列。
+  final int seed;
+
   BrushSettings copyWith({
     double? spacing,
     double? hardness,
     double? flow,
     double? taper,
     double? pressureOpacity,
+    double? grain,
+    double? grainScale,
+    double? clump,
+    double? textureAngle,
+    int? seed,
   }) {
     return BrushSettings(
       spacing: spacing ?? this.spacing,
@@ -42,6 +67,11 @@ class BrushSettings {
       flow: flow ?? this.flow,
       taper: taper ?? this.taper,
       pressureOpacity: pressureOpacity ?? this.pressureOpacity,
+      grain: grain ?? this.grain,
+      grainScale: grainScale ?? this.grainScale,
+      clump: clump ?? this.clump,
+      textureAngle: textureAngle ?? this.textureAngle,
+      seed: seed ?? this.seed,
     );
   }
 
@@ -78,6 +108,25 @@ class BrushSettings {
         BrushType.gouache => const BrushSettings(
             hardness: 0.55, flow: 0.9, taper: 0.5, height: 0.5),
         BrushType.custom => const BrushSettings(hardness: 1.0, taper: 0.5),
+        BrushType.nature => const BrushSettings(
+            spacing: 0.9,
+            hardness: 0.8,
+            flow: 0.9,
+            taper: 0.35,
+            height: 0.55,
+            grain: 0.55,
+            clump: 0.35,
+          ),
+        BrushType.impasto => const BrushSettings(
+            spacing: 0.65,
+            hardness: 0.8,
+            flow: 0.9,
+            taper: 0.35,
+            height: 1.0,
+            pressureOpacity: 0.55,
+            grain: 0.35,
+            clump: 0.25,
+          ),
       };
 
   Map<String, Object?> toJson() => {
@@ -87,6 +136,11 @@ class BrushSettings {
         'taper': taper,
         'height': height,
         'pressureOpacity': pressureOpacity,
+        'grain': grain,
+        'grainScale': grainScale,
+        'clump': clump,
+        'textureAngle': textureAngle,
+        'seed': seed,
       };
 
   static BrushSettings fromJson(Map<String, dynamic>? raw) {
@@ -99,6 +153,11 @@ class BrushSettings {
       height: (raw['height'] as num?)?.toDouble() ?? 0,
       pressureOpacity:
           (raw['pressureOpacity'] as num?)?.toDouble() ?? 0.45,
+      grain: (raw['grain'] as num?)?.toDouble() ?? 0.3,
+      grainScale: (raw['grainScale'] as num?)?.toDouble() ?? 1.0,
+      clump: (raw['clump'] as num?)?.toDouble() ?? 0.2,
+      textureAngle: (raw['textureAngle'] as num?)?.toDouble() ?? 0,
+      seed: (raw['seed'] as num?)?.toInt() ?? 0,
     );
   }
 }

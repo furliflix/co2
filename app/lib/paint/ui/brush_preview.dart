@@ -74,7 +74,5 @@ class _PreviewPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PreviewPainter oldDelegate) =>
-      oldDelegate.brush.type != brush.type ||
-      oldDelegate.brush.tip?.id != brush.tip?.id ||
-      oldDelegate.strokes != strokes;
+      oldDelegate.brush != brush || oldDelegate.strokes != strokes;
 }

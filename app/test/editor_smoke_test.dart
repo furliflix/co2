@@ -93,4 +93,20 @@ void main() {
     expect(find.text(t('青橙')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('笔刷库有 200+ 支并可搜索', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(
+      const MaterialApp(home: PaintScreen(canvasSize: Size(200, 300))),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byIcon(Icons.grid_view));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t('{n} 支笔', {'n': '216'})), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, t('花岗岩'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(t('花岗岩')), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }

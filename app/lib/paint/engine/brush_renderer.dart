@@ -157,6 +157,10 @@ class BrushRenderer {
         _splatter(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.gouache:
         _gouache(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.nature:
+        _nature(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.impasto:
+        _impasto(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.custom:
         _custom(canvas, points, brush, paint, color, alpha, cumulative);
     }
@@ -826,6 +830,228 @@ class BrushRenderer {
       canvas.scale(radius);
       canvas.drawCircle(Offset.zero, 1, paint);
       canvas.restore();
+    }
+  }
+
+  // ------------------------------------------------------------ 自然纹理
+
+  /// 程序化自然纹理：碎屑/团块沿笔迹分布，硬质做多边形石片，软质做模糊团雾。
+  static void _nature(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final s = brush.settings;
+    final stamps = _resample(
+      points,
+      math.max(0.8, brush.size * 0.11 * s.spacing),
+    );
+    final total = _totalTravelled(stamps);
+    final soft = s.hardness < 0.35;
+    final clumps = 1 + (s.clump * 4).round();
+    final angle = s.textureAngle * math.pi / 180;
+    final stretch = 1 + s.grainScale * 0.9;
+
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(
+              stamp.travelled,
+              total,
+              brush.size,
+              s.taper,
+            );
+      final factor = _pressureAlpha(brush, stamp.pressure);
+      final radius =
+          math.max(0.6, brush.size * (0.45 + 0.55 * stamp.pressure) / 2 * taper);
+      final base = s.seed * 131 + i * 17;
+      for (var c = 0; c < clumps; c++) {
+        final n1 = _noise(base + c, 51);
+        final n2 = _noise(base + c, 52);
+        final n3 = _noise(base + c, 53);
+        final offset = Offset(
+          (n1 - 0.5) * radius * 1.25,
+          (n2 - 0.5) * radius * 1.25,
+        );
+        final shardRadius = radius * (0.22 + 0.26 * n3) *
+            (1 - s.clump * 0.18);
+        final a = alpha *
+            factor *
+            (0.18 + 0.5 * n3) *
+            (0.55 + 0.45 * s.flow);
+        paint.color = color.withValues(alpha: a);
+        if (soft) {
+          paint.maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            math.max(0.4, shardRadius * 0.5),
+          );
+          canvas.drawCircle(stamp.position + offset, shardRadius, paint);
+          paint.maskFilter = null;
+        } else {
+          canvas.save();
+          canvas.translate(
+            stamp.position.dx + offset.dx,
+            stamp.position.dy + offset.dy,
+          );
+          canvas.rotate(angle + (n1 - 0.5) * 1.6);
+          canvas.scale(stretch, 1.0 - s.clump * 0.25);
+          canvas.drawPath(
+            _shard(shardRadius, base + c * 7),
+            paint,
+          );
+          canvas.restore();
+        }
+      }
+
+      // 石面/砂面的细碎颗粒。
+      final flecks = (s.grain * 7).round();
+      for (var k = 0; k < flecks; k++) {
+        final f = _noise(base + k, 61);
+        final g = _noise(base + k, 62);
+        final h = _noise(base + k, 63);
+        paint.color = color.withValues(
+          alpha: alpha * factor * (0.06 + 0.2 * h),
+        );
+        canvas.drawCircle(
+          stamp.position +
+              Offset((f - 0.5) * radius * 1.4, (g - 0.5) * radius * 1.4),
+          math.max(0.3, radius * (0.025 + 0.06 * h) * s.grainScale),
+          paint,
+        );
+      }
+    }
+  }
+
+  static Path _shard(double radius, int seed) {
+    final path = Path();
+    const sides = 5;
+    for (var i = 0; i < sides; i++) {
+      final n = _noise(seed + i, 71);
+      final r = radius * (0.5 + 0.7 * n);
+      final a = i / sides * math.pi * 2 + (n - 0.5) * 0.6;
+      final point = Offset(math.cos(a) * r, math.sin(a) * r);
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    return path;
+  }
+
+  // ------------------------------------------------------------ 高级厚涂
+
+  /// 高级厚涂：底层颜料 + 偏移阴影 + 鬃毛脊线 + 左上高光。
+  ///
+  /// 和旧「厚涂」不同，这一支沿行笔方向画多条脊线，并保留真实的高光层，
+  /// 配合 height 高度图在 2.5D 光照下会立起来。
+  static void _impasto(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final s = brush.settings;
+    final stamps = _resample(
+      points,
+      math.max(0.7, brush.size * 0.07 * s.spacing),
+    );
+    final total = _totalTravelled(stamps);
+    final ridges = 2 + (s.grain * 4).round();
+
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final prev = stamps[math.max(0, i - 1)].position;
+      final next = stamps[math.min(stamps.length - 1, i + 1)].position;
+      final dir = next - prev;
+      final length = dir.distance;
+      final tangent = length < 0.01
+          ? const Offset(1, 0)
+          : Offset(dir.dx / length, dir.dy / length);
+      final normal = Offset(-tangent.dy, tangent.dx);
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(
+              stamp.travelled,
+              total,
+              brush.size,
+              s.taper,
+            );
+      final factor = _pressureAlpha(brush, stamp.pressure);
+      final radius = math.max(
+        0.7,
+        brush.size * (0.55 + 0.45 * stamp.pressure) / 2 * taper,
+      );
+      final a = alpha * factor * s.flow;
+
+      // 底层颜料。
+      paint.style = PaintingStyle.fill;
+      paint.color = color.withValues(alpha: a * 0.65);
+      canvas.drawCircle(stamp.position, radius * 0.88, paint);
+
+      // 右下阴影，让颜料看起来有厚度。
+      paint.color = Color.lerp(color, const Color(0xFF000000), 0.38)!
+          .withValues(alpha: a * 0.35);
+      canvas.drawCircle(
+        stamp.position + Offset(radius * 0.16, radius * 0.2),
+        radius * 0.78,
+        paint,
+      );
+
+      // 沿行笔方向的鬃毛脊线。
+      paint.style = PaintingStyle.stroke;
+      paint.strokeWidth = math.max(0.6, radius * (0.08 + 0.08 * s.grain));
+      paint.strokeCap = StrokeCap.round;
+      for (var k = 0; k < ridges; k++) {
+        final n = _noise(s.seed + i * 13 + k, 81);
+        final spread = ridges == 1 ? 0.0 : (k / (ridges - 1) * 2 - 1);
+        final offset = normal * spread * radius * 0.62;
+        final wobble = (n - 0.5) * radius * 0.25;
+        final from = stamp.position +
+            offset +
+            tangent * (-radius * 0.3) +
+            normal * wobble;
+        final to = stamp.position +
+            offset +
+            tangent * (radius * 0.35) +
+            normal * wobble;
+        paint.color = Color.lerp(color, const Color(0xFFFFFFFF), 0.42)!
+            .withValues(alpha: a * (0.18 + 0.3 * n));
+        canvas.drawLine(from, to, paint);
+      }
+      paint.style = PaintingStyle.fill;
+
+      // 左上方高光。
+      paint.color = Color.lerp(color, const Color(0xFFFFFFFF), 0.62)!
+          .withValues(alpha: a * 0.42);
+      canvas.drawCircle(
+        stamp.position - Offset(radius * 0.2, radius * 0.26),
+        radius * 0.42,
+        paint,
+      );
+
+      // 细碎颜料颗粒。
+      final flecks = (s.grain * 4).round();
+      for (var k = 0; k < flecks; k++) {
+        final f = _noise(s.seed + i * 9 + k, 91);
+        final g = _noise(s.seed + i * 9 + k, 92);
+        paint.color = color.withValues(alpha: a * (0.08 + 0.18 * f));
+        canvas.drawCircle(
+          stamp.position +
+              Offset((f - 0.5) * radius * 1.3, (g - 0.5) * radius * 1.3),
+          math.max(0.3, radius * 0.035),
+          paint,
+        );
+      }
     }
   }
 

@@ -12,6 +12,10 @@ void main() {
     }
     expect(brushPresets.map((p) => p.type).toSet().length,
         greaterThanOrEqualTo(10));
+    expect(brushPresets.length, greaterThanOrEqualTo(200));
+    expect(brushPresets.map((p) => p.name).toSet().length, brushPresets.length);
+    expect(brushPresets.any((p) => p.type == BrushType.nature), isTrue);
+    expect(brushPresets.any((p) => p.type == BrushType.impasto), isTrue);
   });
 
   test('应用预设会写入类型、手感与尺寸', () {

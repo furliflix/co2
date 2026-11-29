@@ -82,7 +82,6 @@ class BrushDrawer extends StatelessWidget {
   }
 
   Widget _content(BuildContext context) {
-    final brush = controller.brush;
     final tips = controller.tips;
 
     return Column(
@@ -93,6 +92,11 @@ class BrushDrawer extends StatelessWidget {
           child: Row(
             children: [
               Text(t('笔刷库'), style: T.title),
+              const SizedBox(width: 8),
+              Text(
+                t('{n} 支笔', {'n': '${brushPresets.length}'}),
+                style: T.micro,
+              ),
               const Spacer(),
               SizedBox(
                 width: M.minTouch,
@@ -109,44 +113,10 @@ class BrushDrawer extends StatelessWidget {
         ),
         const Divider(),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            children: [
-              for (final category in BrushCategory.values) ...[
-                _SectionLabel(category.label),
-                for (final preset
-                    in brushPresets.where((p) => p.category == category))
-                  _BrushRow(
-                    brush: preset.apply(brush.copyWith(tip: brush.tip)),
-                    name: preset.name,
-                    hint: preset.type.hint,
-                    selected: _matchesPreset(brush, preset),
-                    strokes: preset.type == BrushType.watercolor ? 2 : 1,
-                    onTap: () => controller.applyPreset(preset),
-                  ),
-              ],
-              const SizedBox(height: 8),
-              _SectionLabel(t('导入')),
-              if (tips.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Text(
-                    t('还没有导入的笔刷。支持 Photoshop 的 .abr（采样笔尖）。'),
-                    style: T.caption.copyWith(color: C.disabled),
-                  ),
-                )
-              else
-                for (final tip in tips)
-                  _BrushRow(
-                    brush: brush.copyWith(type: BrushType.custom, tip: tip),
-                    name: tip.name,
-                    hint: t('位图笔尖'),
-                    selected:
-                        brush.type == BrushType.custom && brush.tip?.id == tip.id,
-                    onTap: () => onTipSelected(tip),
-                  ),
-              const SizedBox(height: 12),
-            ],
+          child: _BrushSearchList(
+            controller: controller,
+            tips: tips,
+            onTipSelected: onTipSelected,
           ),
         ),
         const Divider(),
@@ -179,6 +149,149 @@ class BrushDrawer extends StatelessWidget {
     );
   }
 }
+
+class _BrushSearchList extends StatefulWidget {
+  const _BrushSearchList({
+    required this.controller,
+    required this.tips,
+    required this.onTipSelected,
+  });
+
+  final PaintController controller;
+  final List<BrushTip> tips;
+  final ValueChanged<BrushTip> onTipSelected;
+
+  @override
+  State<_BrushSearchList> createState() => _BrushSearchListState();
+}
+
+class _BrushSearchListState extends State<_BrushSearchList> {
+  final TextEditingController _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brush = widget.controller.brush;
+    final query = _query.text.trim().toLowerCase();
+    final items = <Object>[];
+
+    void addPresets(BrushCategory? only) {
+      for (final category in BrushCategory.values) {
+        if (only != null && category != only) continue;
+        final presets = brushPresets
+            .where((preset) =>
+                (only != null || query.isEmpty || _matchesQuery(preset, query)) &&
+                (only == null || preset.category == category))
+            .toList();
+        if (presets.isEmpty) continue;
+        if (query.isEmpty) items.add(category);
+        items.addAll(presets);
+      }
+    }
+
+    if (query.isEmpty) {
+      addPresets(null);
+    } else {
+      for (final preset in brushPresets) {
+        if (_matchesQuery(preset, query)) items.add(preset);
+      }
+    }
+
+    items.add(_importHeader);
+    final tips = widget.tips
+        .where((tip) => query.isEmpty || tip.name.toLowerCase().contains(query))
+        .toList();
+    if (tips.isEmpty) {
+      items.add(_importEmpty);
+    } else {
+      items.addAll(tips);
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+          child: TextField(
+            controller: _query,
+            style: T.body,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: C.field,
+              hintText: t('搜索笔刷'),
+              hintStyle: T.caption,
+              prefixIcon: Icon(Icons.search, size: 18, color: C.muted),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(M.rMd),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              if (item is BrushCategory) {
+                return _SectionLabel(item.label);
+              }
+              if (item == _importHeader) {
+                return _SectionLabel(t('导入'));
+              }
+              if (item == _importEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    t('还没有导入的笔刷。支持 Photoshop 的 .abr（采样笔尖）。'),
+                    style: T.caption.copyWith(color: C.disabled),
+                  ),
+                );
+              }
+              if (item is BrushPreset) {
+                return _BrushRow(
+                  brush: item.apply(brush.copyWith(tip: brush.tip)),
+                  name: item.name,
+                  hint: item.hint ?? item.type.hint,
+                  selected: _matchesPreset(brush, item),
+                  strokes: item.type == BrushType.watercolor ? 2 : 1,
+                  onTap: () => widget.controller.applyPreset(item),
+                );
+              }
+              final tip = item as BrushTip;
+              return _BrushRow(
+                brush: brush.copyWith(type: BrushType.custom, tip: tip),
+                name: tip.name,
+                hint: t('位图笔尖'),
+                selected:
+                    brush.type == BrushType.custom && brush.tip?.id == tip.id,
+                onTap: () => widget.onTipSelected(tip),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  bool _matchesQuery(BrushPreset preset, String query) {
+    return preset.name.toLowerCase().contains(query) ||
+        (preset.hint ?? '').toLowerCase().contains(query) ||
+        preset.category.label.toLowerCase().contains(query);
+  }
+}
+
+const _importHeader = 'import';
+const _importEmpty = 'no-import';
 
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
@@ -277,5 +390,11 @@ bool _matchesPreset(Brush brush, BrushPreset preset) {
       (a.hardness - b.hardness).abs() < 0.01 &&
       (a.flow - b.flow).abs() < 0.01 &&
       (a.taper - b.taper).abs() < 0.01 &&
-      (a.height - b.height).abs() < 0.01;
+      (a.height - b.height).abs() < 0.01 &&
+      (a.pressureOpacity - b.pressureOpacity).abs() < 0.01 &&
+      (a.grain - b.grain).abs() < 0.01 &&
+      (a.grainScale - b.grainScale).abs() < 0.01 &&
+      (a.clump - b.clump).abs() < 0.01 &&
+      (a.textureAngle - b.textureAngle).abs() < 0.01 &&
+      a.seed == b.seed;
 }

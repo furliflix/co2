@@ -3,7 +3,7 @@ import 'package:co2/i18n/i18n.dart';
 import 'brush.dart';
 import 'brush_settings.dart';
 
-enum BrushCategory { sketch, ink, paint, texture, special }
+enum BrushCategory { sketch, ink, paint, pro, texture, nature, special }
 
 extension BrushCategoryInfo on BrushCategory {
   String get label => switch (this) {
@@ -12,6 +12,8 @@ extension BrushCategoryInfo on BrushCategory {
         BrushCategory.paint => t('上色'),
         BrushCategory.texture => t('纹理'),
         BrushCategory.special => t('特殊'),
+        BrushCategory.nature => t('自然纹理'),
+        BrushCategory.pro => t('高级笔刷'),
       };
 }
 
@@ -24,6 +26,7 @@ class BrushPreset {
     required this.size,
     this.opacity = 1.0,
     required this.category,
+    this.hint,
   });
 
   final String name;
@@ -32,6 +35,7 @@ class BrushPreset {
   final double size;
   final double opacity;
   final BrushCategory category;
+  final String? hint;
 
   Brush apply(Brush brush) => brush.copyWith(
         type: type,
@@ -42,7 +46,7 @@ class BrushPreset {
 }
 
 /// 内置预设。命名尽量贴近 Photoshop 的习惯叫法。
-final List<BrushPreset> brushPresets = [
+final List<BrushPreset> _builtInPresets = [
   // 素描
   BrushPreset(
     name: t('2B 铅笔'),
@@ -172,5 +176,122 @@ final List<BrushPreset> brushPresets = [
         spacing: 0.7, hardness: 0.05, flow: 0.5, taper: 0.6),
     size: 90,
     category: BrushCategory.special,
+  ),
+];
+
+/// 自然纹理和高级厚涂用同一套渲染器，通过颗粒、结块、方向和种子生成不同手感。
+class _Archetype {
+  const _Archetype(
+    this.name,
+    this.size, {
+    this.hardness = 0.8,
+    this.spacing = 1.0,
+    this.flow = 0.9,
+    this.height = 0.55,
+    this.grain = 0.5,
+    this.clump = 0.3,
+    this.angle = 0,
+  });
+
+  final String name;
+  final double size;
+  final double hardness;
+  final double spacing;
+  final double flow;
+  final double height;
+  final double grain;
+  final double clump;
+  final double angle;
+}
+
+const List<_Archetype> _natureBases = [
+  _Archetype('砂岩', 38, hardness: 0.86, grain: 0.7, clump: 0.5, angle: 12),
+  _Archetype('花岗岩', 44, hardness: 0.95, grain: 0.8, clump: 0.65, angle: -18),
+  _Archetype('玄武岩', 46, hardness: 0.98, grain: 0.75, clump: 0.6, angle: 28),
+  _Archetype('卵石', 52, hardness: 0.9, grain: 0.45, clump: 0.35, angle: 0),
+  _Archetype('树皮', 40, hardness: 0.82, grain: 0.6, clump: 0.25, angle: 90),
+  _Archetype('干裂土', 46, hardness: 0.88, grain: 0.7, clump: 0.5, angle: 35),
+  _Archetype('粗砂', 34, hardness: 0.85, spacing: 1.3, flow: 0.8, grain: 0.9, clump: 0.15),
+  _Archetype('苔藓', 40, hardness: 0.45, spacing: 0.9, flow: 0.7, height: 0.3, grain: 0.5, clump: 0.55),
+  _Archetype('枯叶', 38, hardness: 0.72, grain: 0.55, clump: 0.3, angle: 55),
+  _Archetype('云雾', 64, hardness: 0.12, spacing: 0.7, flow: 0.55, height: 0.15, grain: 0.2, clump: 0.6),
+  _Archetype('水渍', 56, hardness: 0.25, spacing: 0.8, flow: 0.55, height: 0.1, grain: 0.35, clump: 0.45),
+  _Archetype('铁锈', 42, hardness: 0.9, grain: 0.75, clump: 0.5, angle: 20),
+  _Archetype('旧墙', 50, hardness: 0.82, grain: 0.65, clump: 0.4, angle: -8),
+  _Archetype('木纹', 42, hardness: 0.86, grain: 0.45, clump: 0.25, angle: 0),
+  _Archetype('麻布', 40, hardness: 0.9, spacing: 1.1, grain: 0.6, clump: 0.2, angle: 45),
+  _Archetype('报纸', 44, hardness: 0.75, spacing: 1.2, grain: 0.5, clump: 0.15, angle: 0),
+  _Archetype('炭渣', 34, hardness: 0.8, spacing: 0.85, grain: 0.8, clump: 0.55),
+  _Archetype('雪地', 58, hardness: 0.2, spacing: 0.75, flow: 0.5, height: 0.25, grain: 0.3, clump: 0.5),
+];
+
+const List<_Archetype> _proBases = [
+  _Archetype('高级厚涂', 82, hardness: 0.82, spacing: 0.65, flow: 0.95, height: 1.0, grain: 0.5, clump: 0.2),
+  _Archetype('刮刀厚涂', 96, hardness: 0.92, spacing: 0.55, flow: 1.0, height: 1.0, grain: 0.35, clump: 0.15, angle: 45),
+  _Archetype('鬃毛厚涂', 74, hardness: 0.88, spacing: 0.5, flow: 0.95, height: 0.95, grain: 0.45, clump: 0.1),
+  _Archetype('湿边厚涂', 78, hardness: 0.6, spacing: 0.7, flow: 0.85, height: 0.85, grain: 0.3, clump: 0.3),
+  _Archetype('油画堆叠', 88, hardness: 0.78, spacing: 0.6, flow: 1.0, height: 1.0, grain: 0.55, clump: 0.25),
+  _Archetype('岩彩', 64, hardness: 0.9, spacing: 0.75, flow: 0.9, height: 0.8, grain: 0.7, clump: 0.35),
+  _Archetype('石膏', 70, hardness: 0.7, spacing: 0.8, flow: 0.85, height: 0.9, grain: 0.5, clump: 0.2),
+  _Archetype('泥塑', 66, hardness: 0.75, spacing: 0.7, flow: 0.9, height: 1.0, grain: 0.6, clump: 0.3),
+];
+
+List<BrushPreset> _makeSeries({
+  required List<_Archetype> bases,
+  required BrushType type,
+  required BrushCategory category,
+  required int variants,
+  required int seedBase,
+}) {
+  final out = <BrushPreset>[];
+  for (var b = 0; b < bases.length; b++) {
+    final base = bases[b];
+    for (var v = 0; v < variants; v++) {
+      final k = variants == 1 ? 0.5 : v / (variants - 1);
+      final size = base.size * (0.55 + 0.9 * k);
+      final grain = (base.grain * (0.65 + 0.55 * k)).clamp(0.0, 1.0);
+      final clump = (base.clump * (0.7 + 0.55 * k)).clamp(0.0, 1.0);
+      final settings = BrushSettings(
+        spacing: (base.spacing * (0.7 + 0.6 * k)).clamp(0.35, 2.5),
+        hardness: (base.hardness * (0.82 + 0.28 * k)).clamp(0.02, 1.0),
+        flow: (base.flow * (0.85 + 0.2 * k)).clamp(0.15, 1.0),
+        taper: (0.15 + 0.5 * (1 - k)).clamp(0.0, 1.0),
+        height: (base.height * (0.75 + 0.45 * k)).clamp(0.0, 1.0),
+        pressureOpacity: (0.3 + 0.4 * (1 - k)).clamp(0.0, 1.0),
+        grain: grain,
+        grainScale: 0.5 + 1.8 * k,
+        clump: clump,
+        textureAngle: base.angle + (k - 0.5) * 70,
+        seed: seedBase + b * 17 + v * 3,
+      );
+      out.add(BrushPreset(
+        name: '${t(base.name)} ${(v + 1).toString().padLeft(2, '0')}',
+        type: type,
+        settings: settings,
+        size: size,
+        opacity: type == BrushType.nature ? 0.92 + 0.08 * k : 1.0,
+        category: category,
+        hint: '${size.round()} px · ${t('颗粒')} ${(grain * 100).round()}%',
+      ));
+    }
+  }
+  return out;
+}
+
+final List<BrushPreset> brushPresets = [
+  ..._builtInPresets,
+  ..._makeSeries(
+    bases: _natureBases,
+    type: BrushType.nature,
+    category: BrushCategory.nature,
+    variants: 8,
+    seedBase: 1000,
+  ),
+  ..._makeSeries(
+    bases: _proBases,
+    type: BrushType.impasto,
+    category: BrushCategory.pro,
+    variants: 7,
+    seedBase: 9000,
   ),
 ];
