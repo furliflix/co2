@@ -506,4 +506,10 @@ const Map<String, Map<String, String>> translations = {
   '华为云': {'en': 'Huawei Drive', 'ja': 'Huawei ドライブ', 'ko': '화웨이 드라이브', 'es': 'Huawei Drive'},
   'CPU 光影兼容模式': {'en': 'CPU lighting compatibility mode', 'ja': 'CPU ライティング互換モード', 'ko': 'CPU 조명 호환 모드', 'es': 'Modo de compatibilidad de iluminación CPU'},
   'CPU 光影兼容模式会跳过 fragment shader，光影会变慢，但不会把 GPU shader 异常带进画布。': {'en': 'CPU lighting mode skips the fragment shader. Lighting is slower, but GPU shader errors cannot reach the canvas.', 'ja': 'CPU ライティングモードは fragment shader をスキップします。光影は遅くなりますが、GPU shader の異常をキャンバスに持ち込みません。', 'ko': 'CPU 조명 모드는 프래그먼트 셰이더를 건너뜁니다. 조명은 느려지지만 GPU 셰이더 오류가 캔버스로 전달되지 않습니다.', 'es': 'El modo de iluminación CPU omite el shader de fragmentos. La iluminación es más lenta, pero los errores del shader GPU no llegan al lienzo.'},
+  '套索': {'en': 'Lasso', 'ja': '投げ縄', 'ko': '올가미', 'es': 'Lazo'},
+  '缝隙检测': {'en': 'Gap detection', 'ja': '隙間検出', 'ko': '틈새 감지', 'es': 'Detección de huecos'},
+  '吸管取合并色': {'en': 'Eyedropper samples merged color', 'ja': 'スポイトが統合色を取得', 'ko': '스포이드가 병합 색상 추출', 'es': 'El cuentagotas toma el color combinado'},
+  '油漆桶缝隙检测': {'en': 'Paint bucket gap detection', 'ja': '塗りつぶしの隙間検出', 'ko': '페인트 통 틈새 감지', 'es': 'Detección de huecos del bote de pintura'},
+  '工具': {'en': 'Tools', 'ja': 'ツール', 'ko': '도구', 'es': 'Herramientas'},
+  '吸管与填充': {'en': 'Eyedropper & fill', 'ja': 'スポイトと塗りつぶし', 'ko': '스포이드 및 채우기', 'es': 'Cuentagotas y relleno'},
 };

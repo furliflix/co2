@@ -65,6 +65,12 @@ class PerformancePrefs {
   /// 兼容模式：不做 GPU shader 光影，改用 2D 高度图/渐变路径。
   static final ValueNotifier<bool> cpuLighting = ValueNotifier(false);
 
+  /// 油漆桶把小的线条缝隙当成边界，避免颜色从断线处漏出去。
+  static final ValueNotifier<bool> fillGap = ValueNotifier(true);
+
+  /// 吸管默认取合并后的颜色；关掉后只取当前图层。
+  static final ValueNotifier<bool> sampleMerged = ValueNotifier(true);
+
   /// 通用档位是主开关，和单项设置取更保守的一边。
   static bool get effectiveSleepHidden =>
       sleepHiddenLayers.value || generalLevel.value != PerformanceLevel.none;
@@ -111,6 +117,8 @@ class PerformancePrefs {
       }
       diagnostics.value = raw['diagnostics'] as bool? ?? false;
       cpuLighting.value = raw['cpuLighting'] as bool? ?? false;
+      fillGap.value = raw['fillGap'] as bool? ?? true;
+      sampleMerged.value = raw['sampleMerged'] as bool? ?? true;
     } catch (_) {
       // 读不到就用默认。
     }
@@ -125,6 +133,8 @@ class PerformancePrefs {
       'generalLevel': generalLevel.value.name,
       'diagnostics': diagnostics.value,
       'cpuLighting': cpuLighting.value,
+      'fillGap': fillGap.value,
+      'sampleMerged': sampleMerged.value,
     });
     try {
       if (kIsWeb) {

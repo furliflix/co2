@@ -104,7 +104,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       case PaintTool.eraser:
         return 56;
       case PaintTool.fill:
-        return 68;
+        return 104;
       case PaintTool.eyedropper:
       case PaintTool.pan:
       case PaintTool.select:
@@ -969,6 +969,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                 region: _controller.selection,
                 rectangular: _rectSelect,
                 onShape: (rect) => setState(() => _rectSelect = rect),
+                onFill: () =>
+                    _controller.fillSelection(color: _controller.brush.color),
                 onInvert: _controller.invertSelection,
                 onErase: _controller.eraseSelection,
                 onClear: () {
@@ -1204,6 +1206,7 @@ class _SelectionBanner extends StatelessWidget {
     required this.region,
     required this.rectangular,
     required this.onShape,
+    required this.onFill,
     required this.onInvert,
     required this.onErase,
     required this.onClear,
@@ -1212,6 +1215,7 @@ class _SelectionBanner extends StatelessWidget {
   final SelectionRegion? region;
   final bool rectangular;
   final ValueChanged<bool> onShape;
+  final VoidCallback onFill;
   final VoidCallback onInvert;
   final VoidCallback onErase;
   final VoidCallback onClear;
@@ -1233,7 +1237,10 @@ class _SelectionBanner extends StatelessWidget {
             children: [
               Icon(Icons.crop_free, size: 18, color: C.accent),
               const SizedBox(width: 8),
-              Text(t('选区'), style: T.button.copyWith(color: C.ink)),
+              Text(
+                rectangular ? t('矩形选区') : t('套索'),
+                style: T.button.copyWith(color: C.ink),
+              ),
               if (active != null) ...[
                 const SizedBox(width: 8),
                 Text(
@@ -1255,27 +1262,27 @@ class _SelectionBanner extends StatelessWidget {
               ),
             ],
           ),
-          Row(
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
             children: [
               Co2Chip(
-                label: t('手绘选区'),
+                label: t('套索'),
                 active: !rectangular,
                 onTap: () => onShape(false),
               ),
-              const SizedBox(width: 4),
               Co2Chip(
                 label: t('矩形选区'),
                 active: rectangular,
                 onTap: () => onShape(true),
               ),
-              const Spacer(),
               if (active != null) ...[
+                Co2Chip(label: t('填充'), active: false, onTap: onFill),
                 Co2Chip(
                   label: t('反选'),
                   active: active.inverted,
                   onTap: onInvert,
                 ),
-                const SizedBox(width: 4),
                 Co2Chip(label: t('清除'), active: false, onTap: onErase),
               ],
             ],

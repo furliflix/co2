@@ -89,6 +89,13 @@ class DocumentCodec {
               'type': 'eraseRegion',
               'region': op.region.toJson(),
             });
+          case FillRegionOp():
+            ops.add({
+              'type': 'fillRegion',
+              'region': op.region.toJson(),
+              'color': op.color.toARGB32(),
+              if (op.locked) 'locked': true,
+            });
           case GradientOp():
             ops.add({
               'type': 'gradient',
@@ -264,6 +271,16 @@ class DocumentCodec {
             SelectionRegion.fromJson(
               (opRaw['region'] as Map).cast<String, dynamic>(),
             )!,
+          ));
+          continue;
+        }
+        if (opRaw['type'] == 'fillRegion') {
+          layer.addOp(FillRegionOp(
+            region: SelectionRegion.fromJson(
+              (opRaw['region'] as Map).cast<String, dynamic>(),
+            )!,
+            color: Color((opRaw['color'] as num).toInt()),
+            locked: opRaw['locked'] as bool? ?? false,
           ));
           continue;
         }

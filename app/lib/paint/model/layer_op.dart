@@ -67,6 +67,34 @@ class EraseRegionOp extends LayerOp {
   }
 }
 
+/// 把整个套索区域直接填成一种颜色。进历史，可撤销。
+class FillRegionOp extends LayerOp {
+  const FillRegionOp({
+    required this.region,
+    required this.color,
+    this.locked = false,
+  });
+
+  final SelectionRegion region;
+  final Color color;
+
+  /// 填色时图层是否开了 Alpha 锁定；锁定只影响这一次操作。
+  final bool locked;
+
+  @override
+  void paint(Canvas canvas, Size documentSize) {
+    canvas.save();
+    canvas.clipPath(region.toPath(documentSize), doAntiAlias: true);
+    canvas.drawRect(
+      Offset.zero & documentSize,
+      Paint()
+        ..color = color
+        ..blendMode = locked ? BlendMode.srcATop : BlendMode.srcOver,
+    );
+    canvas.restore();
+  }
+}
+
 /// 线性 / 径向渐变，从当前笔色到透明。进历史，可撤销。
 class GradientOp extends LayerOp {
   const GradientOp({

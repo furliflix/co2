@@ -10,6 +10,7 @@ import '../model/fill_mode.dart';
 import 'brush_preview.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
+import 'pill_switch.dart';
 import 'press_scale.dart';
 
 /// 浮在画布上的笔刷条：当前笔刷与入口。
@@ -177,7 +178,7 @@ class FillDock extends StatelessWidget {
                   ),
               ],
             ),
-            if (!controller.fillMode.isGradient)
+            if (!controller.fillMode.isGradient) ...[
               _ParameterRow(
                 label: t('容差'),
                 value: '${(controller.fillTolerance * 100).round()}%',
@@ -186,6 +187,18 @@ class FillDock extends StatelessWidget {
                   onChanged: controller.setFillTolerance,
                 ),
               ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(t('缝隙检测'), style: T.caption),
+                  ),
+                  PillSwitch(
+                    value: controller.fillGapDetection,
+                    onChanged: controller.setFillGapDetection,
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

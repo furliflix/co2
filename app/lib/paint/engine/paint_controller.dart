@@ -308,6 +308,22 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  bool get fillGapDetection => PerformancePrefs.fillGap.value;
+
+  void setFillGapDetection(bool value) {
+    PerformancePrefs.fillGap.value = value;
+    PerformancePrefs.save();
+    _bump();
+  }
+
+  bool get sampleMerged => PerformancePrefs.sampleMerged.value;
+
+  void setSampleMerged(bool value) {
+    PerformancePrefs.sampleMerged.value = value;
+    PerformancePrefs.save();
+    _bump();
+  }
+
   void addTips(List<BrushTip> tips) {
     if (tips.isEmpty) return;
     _tips.addAll(tips);
@@ -354,6 +370,29 @@ class PaintController extends ChangeNotifier {
   void clearSelection() {
     if (_selection == null) return;
     _selection = null;
+    _bump();
+  }
+
+  /// 把整个套索区域直接填成当前笔色，可撤销。
+  void fillSelection({Color? color}) {
+    final layer = activeLayer;
+    final region = _selection;
+    if (layer == null || !layer.canDraw || region == null || !region.isActive) {
+      return;
+    }
+    _clearRedo();
+    final op = FillRegionOp(
+      region: region,
+      color: color ?? _brush.color,
+      locked: layer.alphaLock,
+    );
+    layer.addOp(op);
+    _rebuildHeightFor(layer);
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.detachOp(op),
+      redo: () => layer.addOp(op),
+    ));
     _bump();
   }
 
@@ -1156,6 +1195,7 @@ class PaintController extends ChangeNotifier {
         seedY: seedY,
         tolerance: (tolerance.clamp(0.0, 1.0) * 255).round(),
         color: color,
+        gap: fillGapDetection,
       );
       if (mask == null) return;
 
@@ -1197,6 +1237,7 @@ class PaintController extends ChangeNotifier {
     required int seedY,
     required int tolerance,
     required Color color,
+    required bool gap,
   }) async {
     final total = width * height;
     final visited = Uint8List(total);
@@ -1216,6 +1257,42 @@ class PaintController extends ChangeNotifier {
           (pixels[o + 3] - sa).abs() <= tolerance;
     }
 
+    Uint8List? blocked;
+    if (gap) {
+      final barrier = Uint8List(total);
+      for (var i = 0; i < total; i++) {
+        if (!matches(i)) barrier[i] = 1;
+      }
+      final horizontal = Uint8List(total);
+      for (var y = 0; y < height; y++) {
+        final row = y * width;
+        for (var x = 0; x < width; x++) {
+          final i = row + x;
+          if (barrier[i] == 1 ||
+              (x > 0 && barrier[i - 1] == 1) ||
+              (x + 1 < width && barrier[i + 1] == 1)) {
+            horizontal[i] = 1;
+          }
+        }
+      }
+      blocked = Uint8List(total);
+      for (var y = 0; y < height; y++) {
+        final row = y * width;
+        for (var x = 0; x < width; x++) {
+          final i = row + x;
+          if (horizontal[i] == 1 ||
+              (y > 0 && horizontal[i - width] == 1) ||
+              (y + 1 < height && horizontal[i + width] == 1)) {
+            blocked[i] = 1;
+          }
+        }
+      }
+      blocked[seedY * width + seedX] = 0;
+    }
+
+    bool allowed(int index) =>
+        (blocked == null || blocked[index] == 0) && matches(index);
+
     // decodeImageFromPixels 要的是预乘 alpha。
     final alpha = (color.a * 255).round();
     final pr = (color.r * 255 * alpha / 255).round();
@@ -1228,7 +1305,7 @@ class PaintController extends ChangeNotifier {
     void push(int x, int y) {
       if (y < 0 || y >= height) return;
       final index = y * width + x;
-      if (visited[index] != 0 || !matches(index)) return;
+      if (visited[index] != 0 || !allowed(index)) return;
       visited[index] = 1;
       stack.add(index);
     }
@@ -1244,13 +1321,13 @@ class PaintController extends ChangeNotifier {
 
       while (left - 1 >= 0) {
         final next = rowStart + left - 1;
-        if (visited[next] != 0 || !matches(next)) break;
+        if (visited[next] != 0 || !allowed(next)) break;
         visited[next] = 1;
         left--;
       }
       while (right + 1 < width) {
         final next = rowStart + right + 1;
-        if (visited[next] != 0 || !matches(next)) break;
+        if (visited[next] != 0 || !allowed(next)) break;
         visited[next] = 1;
         right++;
       }
@@ -1273,7 +1350,7 @@ class PaintController extends ChangeNotifier {
         for (var x = left; x <= right + 1; x++) {
           final inside = x <= right &&
               visited[ny * width + x] == 0 &&
-              matches(ny * width + x);
+              allowed(ny * width + x);
           if (inside && span < 0) {
             span = x;
           } else if (!inside && span >= 0) {
@@ -1298,7 +1375,14 @@ class PaintController extends ChangeNotifier {
     final y = point.dy.floor();
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
 
-    final flat = await _flatten();
+    final Image flat;
+    if (sampleMerged) {
+      flat = await _flatten();
+    } else {
+      final layer = activeLayer;
+      if (layer == null || layer.isEmpty) return null;
+      flat = layer.picture(canvasSize).toImageSync(width, height);
+    }
     final data = await flat.toByteData(format: ImageByteFormat.rawRgba);
     flat.dispose();
     if (data == null) return null;

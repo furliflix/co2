@@ -26,4 +26,13 @@ void main() {
     expect(String.fromCharCodes(bytes!.take(6)), 'GIF89a');
     project.dispose();
   });
+
+  testWidgets('APNG 导出可编码', (tester) async {
+    final project = AnimationProject(canvasSize: const Size(32, 32), fps: 12);
+    project.addFrame();
+    final bytes = await tester.runAsync(() => AnimationStore.apngBytes(project));
+    expect(bytes, isNotNull);
+    expect(bytes!.take(8).toList(), [137, 80, 78, 71, 13, 10, 26, 10]);
+    project.dispose();
+  });
 }

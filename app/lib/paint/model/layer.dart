@@ -130,7 +130,7 @@ class PaintLayer {
       switch (op) {
         case StrokeOp():
           rect = op.stroke.bounds;
-        case ImageOp() || GradientOp() || EraseRegionOp():
+        case ImageOp() || GradientOp() || EraseRegionOp() || FillRegionOp():
           rect = ui.Offset.zero & document;
       }
       result = result == null ? rect : result.expandToInclude(rect);

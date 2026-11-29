@@ -50,6 +50,12 @@ class SettingsScreen extends StatelessWidget {
                         onTap: () => _push(context, '性能', () => _PerformancePage()),
                       ),
                       _SettingRow(
+                        icon: Icons.tune,
+                        title: t('工具'),
+                        value: t('吸管与填充'),
+                        onTap: () => _push(context, '工具', () => _ToolsPage()),
+                      ),
+                      _SettingRow(
                         icon: Icons.devices_outlined,
                         title: t('布局'),
                         value: t(LayoutPrefs.mode.value.labelKey),
@@ -354,6 +360,38 @@ class _SwitchRow extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: T.value)),
           PillSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolsPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        PerformancePrefs.fillGap,
+        PerformancePrefs.sampleMerged,
+      ]),
+      builder: (context, _) => _Group(
+        children: [
+          _SwitchRow(
+            label: t('吸管取合并色'),
+            value: PerformancePrefs.sampleMerged.value,
+            onChanged: (v) {
+              PerformancePrefs.sampleMerged.value = v;
+              PerformancePrefs.save();
+            },
+          ),
+          _SwitchRow(
+            label: t('油漆桶缝隙检测'),
+            value: PerformancePrefs.fillGap.value,
+            onChanged: (v) {
+              PerformancePrefs.fillGap.value = v;
+              PerformancePrefs.save();
+            },
+          ),
         ],
       ),
     );

@@ -14,7 +14,7 @@
 | 音频 | 导入 mp3 / m4a / wav / aac / ogg；按音频时间定位画面，支持打标记 |
 | 播放 | 循环 / 一次 / 往返；播放时按性能档位隐藏洋葱皮、参考和部分效果 |
 | 工程 | `.co2m`（ZIP：project.json + frames/*.co2 + references/*.png + audio/track.*） |
-| 导出 | 序列帧 ZIP、GIF、Android MP4（H.264，MediaCodec） |
+| 导出 | 序列帧 ZIP、GIF、APNG、Android MP4（H.264，MediaCodec） |
 
 骨骼动画已从产品中移除，不再保留模型、编辑器或工程字段。动画模块专注手书逐帧。
 
@@ -60,7 +60,7 @@ audio/track.<ext>     # 原始音频
 ## 4. 导出
 
 - **序列帧 ZIP**：每帧 PNG，按帧号命名。
-- **GIF**：按 holds 展开帧数后编码，适合快速预览。
+- **GIF / APNG**：按每帧 hold 设置显示时长；APNG 保留透明和更完整的颜色。
 - **MP4**：Android 端通过 `co2/video` MethodChannel 调用 MediaCodec / MediaMuxer，H.264；网页端不提供。
 - 视频导出当前不含音轨，音轨保留在工程里用于卡点。
 

@@ -66,6 +66,17 @@ void main() {
     expect(await tester.runAsync(() => _alpha(controller, 6, 40)), 0);
   });
 
+  testWidgets('套索可以直接填充并可撤销', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.setSelection(const Rect.fromLTWH(8, 8, 32, 32));
+    controller.fillSelection(color: const Color(0xFFFF0000));
+    expect(await tester.runAsync(() => _alpha(controller, 16, 16)),
+        greaterThan(200));
+    expect(await tester.runAsync(() => _alpha(controller, 50, 50)), 0);
+    controller.undo();
+    expect(await tester.runAsync(() => _alpha(controller, 16, 16)), 0);
+  });
+
   test('反选包含区域取反', () {
     final region = SelectionRegion(const Rect.fromLTWH(0, 0, 10, 10));
     final inverted =

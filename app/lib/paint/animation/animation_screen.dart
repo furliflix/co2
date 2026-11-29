@@ -572,6 +572,11 @@ class _AnimationScreenState extends State<AnimationScreen> {
                   onTap: () => Navigator.pop(sheetContext, 'gif'),
                 ),
                 _ProjectAction(
+                  icon: Icons.animation,
+                  label: 'APNG',
+                  onTap: () => Navigator.pop(sheetContext, 'apng'),
+                ),
+                _ProjectAction(
                   icon: Icons.movie_outlined,
                   label: t('导出视频'),
                   onTap: () => Navigator.pop(sheetContext, 'mp4'),
@@ -612,6 +617,20 @@ class _AnimationScreenState extends State<AnimationScreen> {
         ShareParams(
           files: [
             XFile.fromData(bytes, name: 'animation.gif', mimeType: 'image/gif'),
+          ],
+        ),
+      );
+    } else if (action == 'apng') {
+      final bytes = await AnimationStore.apngBytes(_project);
+      if (bytes == null || !mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: 'animation.apng',
+              mimeType: 'image/apng',
+            ),
           ],
         ),
       );
