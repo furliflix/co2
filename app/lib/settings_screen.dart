@@ -8,6 +8,9 @@ import 'design/performance_prefs.dart';
 import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
+import 'ai/ai_prefs.dart';
+import 'ai/ai_provider.dart';
+import 'ai/ai_settings_screen.dart';
 import 'cloud/cloud_page.dart';
 import 'cloud/cloud_prefs.dart';
 import 'cloud/cloud_provider.dart';
@@ -60,6 +63,25 @@ class SettingsScreen extends StatelessWidget {
                         title: t('布局'),
                         value: t(LayoutPrefs.mode.value.labelKey),
                         onTap: () => _push(context, '布局', () => _LayoutPage()),
+                      ),
+                      ValueListenableBuilder<AiConfig>(
+                        valueListenable: AiPrefs.config,
+                        builder: (context, config, _) {
+                          final provider =
+                              aiProviderById(config.providerId);
+                          return _SettingRow(
+                            icon: Icons.auto_awesome,
+                            title: t('AI 模型'),
+                            value: config.configured
+                                ? '${provider?.name ?? ''} · ${config.model}'
+                                : t('未配置'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AiSettingsScreen(),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       ValueListenableBuilder<CloudConfig>(
                         valueListenable: CloudPrefs.config,

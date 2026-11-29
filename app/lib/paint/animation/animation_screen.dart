@@ -14,6 +14,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../../design/performance_prefs.dart';
 import '../../ui_scope.dart';
+import '../../ai/ai_sheet.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/paint_tool.dart';
 import '../ui/brush_dock.dart';
@@ -445,6 +446,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                 onTool: (tool) => setState(() => _tool = tool),
                 onColor: _openColor,
                 onAssist: () {},
+                onAi: _openAi,
               ),
             ),
             _EditorTimeline(
@@ -490,6 +492,25 @@ class _AnimationScreenState extends State<AnimationScreen> {
       ),
     );
   }
+
+  Future<void> _openAi() => showAiSheet(
+        context,
+        _project.controller,
+        extraContext: {
+          'mode': 'animation',
+          'animation': {
+            'fps': _project.fps,
+            'frameCount': _project.frameCount,
+            'activeIndex': _project.activeIndex,
+            'holds': [
+              for (var i = 0; i < _project.frameCount; i++)
+                _project.holdFor(i),
+            ],
+            'playMode': _project.playMode.name,
+            'markers': _project.markers,
+          },
+        },
+      );
 
   Future<void> _openColor() async {
     await showColorSheet(

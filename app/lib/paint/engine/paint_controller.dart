@@ -1400,6 +1400,84 @@ class PaintController extends ChangeNotifier {
     );
   }
 
+  /// 给 AI 的结构化画布参数：只有坐标、图层、帧和效果参数，没有像素。
+  Map<String, Object?> aiContext() {
+    List<double> rect(Rect value) =>
+        [value.left, value.top, value.right, value.bottom];
+
+    final layers = <Map<String, Object?>>[];
+    var totalStrokes = 0;
+    for (final layer in _layers) {
+      if (layer.isBackground || layer.isEmpty) continue;
+      final strokes = <Map<String, Object?>>[];
+      for (final op in layer.ops) {
+        if (op is! StrokeOp) continue;
+        final simplified = op.stroke.simplified(2.0);
+        final points = simplified.points;
+        final step = math.max(1, (points.length / 32).ceil());
+        strokes.add({
+          'brush': op.stroke.brush.type.name,
+          'size': op.stroke.brush.size,
+          'erase': op.stroke.brush.erase,
+          'points': [
+            for (var i = 0; i < points.length; i += step)
+              [
+                points[i].position.dx,
+                points[i].position.dy,
+                points[i].pressure,
+              ],
+          ],
+          'bounds': rect(op.stroke.bounds),
+        });
+        if (strokes.length >= 80) break;
+      }
+      totalStrokes += strokes.length;
+      layers.add({
+        'name': layer.name,
+        'visible': layer.visible,
+        'opacity': layer.opacity,
+        'blend': layer.blend.name,
+        'alphaLock': layer.alphaLock,
+        'clipping': layer.clipping,
+        'bounds': rect(layer.documentBounds(canvasSize)),
+        'strokes': strokes,
+      });
+    }
+
+    final selection = _selection;
+    final selectionData = selection == null
+        ? null
+        : {
+            'bounds': rect(selection.rect),
+            'inverted': selection.inverted,
+            'points': [
+              for (var i = 0;
+                  i < selection.points.length;
+                  i += math.max(1, (selection.points.length / 64).ceil()))
+                [selection.points[i].dx, selection.points[i].dy],
+            ],
+          };
+
+    return {
+      'source': 'vector-coordinates',
+      'canvas': {
+        'width': canvasSize.width,
+        'height': canvasSize.height,
+      },
+      'activeLayer': activeLayer?.name,
+      'layers': layers,
+      'totalStrokes': totalStrokes,
+      'selection': selectionData,
+      'effects': {
+        'light': effects.hasLight,
+        'lightAngle': effects.lightAngle,
+        'lightIntensity': effects.lightIntensity,
+        'bands': effects.lightBands,
+        'relief': effects.relief,
+      },
+    };
+  }
+
   // ---------------------------------------------------------------- 导出
 
   /// 文档缩略图（PNG），主界面「最近」列表用。

@@ -109,4 +109,17 @@ void main() {
     expect(find.textContaining(t('花岗岩')), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('画布内可以唤出 AI 助手', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(
+      const MaterialApp(home: PaintScreen(canvasSize: Size(200, 300))),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byIcon(Icons.auto_awesome));
+    await tester.pumpAndSettle();
+    expect(find.text(t('AI 助手')), findsOneWidget);
+    expect(find.text(t('走路循环')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

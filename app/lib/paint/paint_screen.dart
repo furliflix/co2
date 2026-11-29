@@ -29,6 +29,7 @@ import 'model/liquify.dart';
 import 'model/selection.dart';
 import 'model/paint_tool.dart';
 import 'ui/adjust_sheet.dart';
+import '../ai/ai_sheet.dart';
 import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
 import 'ui/co2_chip.dart';
@@ -348,6 +349,12 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     );
     if (mounted) setState(() {});
   }
+
+  Future<void> _openAi() => showAiSheet(
+        context,
+        _controller,
+        extraContext: const {'mode': 'paint'},
+      );
 
   Future<void> _openBrushMaker() async {
     setState(() => _libraryOpen = false);
@@ -673,6 +680,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                         onTool: _selectTool,
                         onColor: _openColor,
                         onAssist: _openAssist,
+                        onAi: _openAi,
                       ),
                       Expanded(
                         child: _canvasArea(
@@ -730,6 +738,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                                 onTool: _selectTool,
                                 onColor: _openColor,
                                 onAssist: _openAssist,
+                                onAi: _openAi,
                               ),
                       ),
                     ],
@@ -1353,6 +1362,7 @@ class _ToolRail extends StatelessWidget {
     required this.onTool,
     required this.onColor,
     required this.onAssist,
+    required this.onAi,
   });
 
   final PaintController controller;
@@ -1360,6 +1370,7 @@ class _ToolRail extends StatelessWidget {
   final ValueChanged<PaintTool> onTool;
   final VoidCallback onColor;
   final VoidCallback onAssist;
+  final VoidCallback onAi;
 
   @override
   Widget build(BuildContext context) {
@@ -1446,6 +1457,12 @@ class _ToolRail extends StatelessWidget {
                 active: false,
                 onTap: onAssist,
                 child: icon(Icons.straighten, false),
+              ),
+              _RailButton(
+                label: 'AI',
+                active: false,
+                onTap: onAi,
+                child: icon(Icons.auto_awesome, false),
               ),
             ],
           ),

@@ -20,6 +20,7 @@ class ToolBar extends StatelessWidget {
     required this.onTool,
     required this.onColor,
     required this.onAssist,
+    required this.onAi,
   });
 
   final PaintTool tool;
@@ -27,6 +28,7 @@ class ToolBar extends StatelessWidget {
   final ValueChanged<PaintTool> onTool;
   final VoidCallback onColor;
   final VoidCallback onAssist;
+  final VoidCallback onAi;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +96,14 @@ class ToolBar extends StatelessWidget {
               active: false,
               onTap: onAssist,
               icon: const Icon(Icons.straighten, size: 22),
+            ),
+          ),
+          Expanded(
+            child: _ToolItem(
+              label: 'AI',
+              active: false,
+              onTap: onAi,
+              icon: const Icon(Icons.auto_awesome, size: 22),
             ),
           ),
         ],

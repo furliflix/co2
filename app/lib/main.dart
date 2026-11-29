@@ -15,6 +15,7 @@ import 'paint/color_memory.dart';
 import 'paint/grain_texture.dart';
 import 'paint/lighting_shader.dart';
 import 'cloud/cloud_prefs.dart';
+import 'ai/ai_prefs.dart';
 import 'paint/brush_store.dart';
 
 Future<void> main() async {
@@ -27,6 +28,7 @@ Future<void> main() async {
   PerformancePrefs.load();
   await BrushStore.load();
   await CloudPrefs.load();
+  await AiPrefs.load();
   await GrainTexture.ensure();
   await LightingShader.load();
 
