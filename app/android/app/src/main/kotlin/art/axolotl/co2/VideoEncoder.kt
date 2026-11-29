@@ -1,4 +1,4 @@
-package art.furware.co2
+package art.axolotl.co2
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

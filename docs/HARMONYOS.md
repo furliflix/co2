@@ -87,7 +87,7 @@ export FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
 
 ```bash
 cd app
-flutter create --platforms ohos .     # 生成 ohos/（bundle: hart.furware.co2）
+flutter create --platforms ohos .     # 生成 ohos/（bundle: art.axolotl.co2）
 flutter build hap --debug             # 127 MB，JIT
 flutter build hap --release           # 23.9 MB，AOT（libapp.so 6 MB + libflutter.so 16 MB）
 ```
@@ -119,7 +119,7 @@ flutter build hap --release           # 23.9 MB，AOT（libapp.so 6 MB + libflut
 ```bash
 # 1) 自建 EC 根 CA → App CA → App 证书，导出 PKCS12（co2.p12, 别名 co2debug）
 # 2) 把 App 证书写进 UnsgnedDebugProfileTemplate.json 的 development-certificate，
-#    bundle-name 改成 hart.furware.co2
+#    bundle-name 改成 art.axolotl.co2
 # 3) 用 SDK 工具链自带的 OpenHarmonyProfileDebug.pem + OpenHarmony.p12
 #    （密码 123456）签 profile：
 java -jar hap-sign-tool.jar sign-profile \
@@ -136,9 +136,9 @@ java -jar hap-sign-tool.jar sign-profile \
 ## 5. 现在这个 HAP 能做什么、不能做什么
 
 - **能**：在 OpenHarmony 开发板或允许侧载的调试设备上安装运行，验证画布、笔刷、UI、多语言。
-  应用名 CO2、包名 `hart.furware.co2`、最低 API 5.1.0(18)。
-  注意：鸿蒙包名刻意与 Android 的 `art.furware.co2` 不同，避免同一开发者在两个平台
-  使用相同包名被 AGC 判定冲突。
+  应用名 CO2、包名 `art.axolotl.co2`、最低 API 5.1.0(18)。
+  Android 与当前自签 HAP 都使用 `art.axolotl.co2`；如果 AGC 要求与 Android 区分，
+  上架前在 `ohos/AppScope/app.json5` 改 bundleName 并重签 profile。
 - **不能**：装到零售版 HarmonyOS NEXT 手机。华为设备只信任 AGC 签发的证书，
   必须用华为开发者账号做正式签名；上架应用市场也只认这种签名。
 - **还不能用**：`.co2` 保存/打开、ABR 导入、导出分享——`path_provider`、`file_picker`、

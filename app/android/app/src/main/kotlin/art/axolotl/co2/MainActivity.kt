@@ -1,4 +1,4 @@
-package art.furware.co2
+package art.axolotl.co2
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

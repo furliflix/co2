@@ -73,10 +73,7 @@ class LightingShader {
         ..setFloat(11, ambient.clamp(0.0, 1.0))
         ..setFloat(12, rim.clamp(0.0, 1.0))
         ..setImageSampler(1, height ?? _emptyHeight());
-      return ui.ImageFilter.shader(
-        shader,
-        filterQuality: ui.FilterQuality.low,
-      );
+      return ui.ImageFilter.shader(shader);
     } catch (error) {
       // 某些 GPU/驱动接受 shader 创建但拒绝 uniform；本进程永久回退 2D 光影。
       debugPrint('CO2 lighting shader disabled: $error');
