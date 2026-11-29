@@ -37,3 +37,5 @@ app/ohos/signing/
 
 # Flutter 崩溃日志
 app/flutter_*.log
+
+release/
