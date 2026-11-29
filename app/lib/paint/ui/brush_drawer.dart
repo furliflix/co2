@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:co2/i18n/i18n.dart';
 
 import 'package:co2/ui_kit.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -9,8 +10,11 @@ import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/brush.dart';
 import '../model/brush_presets.dart';
+import '../model/custom_brush.dart';
+import '../brush_store.dart';
 import 'brush_preview.dart';
 import 'press_scale.dart';
+import 'sheet_title_bar.dart';
 
 /// 笔刷库：从左侧滑出的抽屉。
 ///
@@ -23,6 +27,8 @@ class BrushDrawer extends StatelessWidget {
     required this.open,
     required this.onClose,
     required this.onImport,
+    required this.onCreateBrush,
+    required this.onImportCustom,
     required this.importing,
     required this.onTypeSelected,
     required this.onTipSelected,
@@ -32,6 +38,8 @@ class BrushDrawer extends StatelessWidget {
   final bool open;
   final VoidCallback onClose;
   final VoidCallback onImport;
+  final VoidCallback onCreateBrush;
+  final VoidCallback onImportCustom;
   final bool importing;
   final ValueChanged<BrushType> onTypeSelected;
   final ValueChanged<BrushTip> onTipSelected;
@@ -116,6 +124,8 @@ class BrushDrawer extends StatelessWidget {
           child: _BrushSearchList(
             controller: controller,
             tips: tips,
+            onCreateBrush: onCreateBrush,
+            onImportCustom: onImportCustom,
             onTipSelected: onTipSelected,
           ),
         ),
@@ -154,11 +164,15 @@ class _BrushSearchList extends StatefulWidget {
   const _BrushSearchList({
     required this.controller,
     required this.tips,
+    required this.onCreateBrush,
+    required this.onImportCustom,
     required this.onTipSelected,
   });
 
   final PaintController controller;
   final List<BrushTip> tips;
+  final VoidCallback onCreateBrush;
+  final VoidCallback onImportCustom;
   final ValueChanged<BrushTip> onTipSelected;
 
   @override
@@ -169,7 +183,18 @@ class _BrushSearchListState extends State<_BrushSearchList> {
   final TextEditingController _query = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    BrushStore.brushes.addListener(_storeChanged);
+  }
+
+  void _storeChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    BrushStore.brushes.removeListener(_storeChanged);
     _query.dispose();
     super.dispose();
   }
@@ -190,8 +215,38 @@ class _BrushSearchListState extends State<_BrushSearchList> {
             .toList();
         if (presets.isEmpty) continue;
         if (query.isEmpty) items.add(category);
-        items.addAll(presets);
+        String? group;
+        for (final preset in presets) {
+          if (query.isEmpty &&
+              preset.group != null &&
+              preset.group != group) {
+            group = preset.group;
+            items.add(_BrushGroup(group!));
+          }
+          items.add(preset);
+        }
       }
+    }
+
+    final custom = BrushStore.brushes.value
+        .where((brush) =>
+            query.isEmpty || brush.name.toLowerCase().contains(query))
+        .toList();
+    final tips = widget.tips
+        .where((tip) => query.isEmpty || tip.name.toLowerCase().contains(query))
+        .toList();
+    final showCustom = query.isEmpty || custom.isNotEmpty || tips.isNotEmpty;
+    if (showCustom) {
+      items.add(_customHeader);
+      if (query.isEmpty) items.add(_createAction);
+      items.addAll(custom);
+      items.add(_abrHeader);
+      if (tips.isEmpty) {
+        if (query.isEmpty) items.add(_importEmpty);
+      } else {
+        items.addAll(tips);
+      }
+      if (query.isEmpty) items.add(_importAction);
     }
 
     if (query.isEmpty) {
@@ -200,16 +255,6 @@ class _BrushSearchListState extends State<_BrushSearchList> {
       for (final preset in brushPresets) {
         if (_matchesQuery(preset, query)) items.add(preset);
       }
-    }
-
-    items.add(_importHeader);
-    final tips = widget.tips
-        .where((tip) => query.isEmpty || tip.name.toLowerCase().contains(query))
-        .toList();
-    if (tips.isEmpty) {
-      items.add(_importEmpty);
-    } else {
-      items.addAll(tips);
     }
 
     return Column(
@@ -245,16 +290,46 @@ class _BrushSearchListState extends State<_BrushSearchList> {
               if (item is BrushCategory) {
                 return _SectionLabel(item.label);
               }
-              if (item == _importHeader) {
-                return _SectionLabel(t('导入'));
+              if (item is _BrushGroup) {
+                return _GroupLabel(item.label);
+              }
+              if (item == _customHeader) {
+                return _SectionLabel(t('自定义笔刷'));
+              }
+              if (item == _createAction) {
+                return _BrushAction(
+                  icon: Icons.add,
+                  label: t('制作笔刷'),
+                  onTap: widget.onCreateBrush,
+                );
+              }
+              if (item == _abrHeader) {
+                return _SectionLabel(t('从 .abr 导入'));
               }
               if (item == _importEmpty) {
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
                   child: Text(
                     t('还没有导入的笔刷。支持 Photoshop 的 .abr（采样笔尖）。'),
                     style: T.caption.copyWith(color: C.disabled),
                   ),
+                );
+              }
+              if (item == _importAction) {
+                return _BrushAction(
+                  icon: Icons.file_upload_outlined,
+                  label: t('导入 .co2p'),
+                  onTap: widget.onImportCustom,
+                );
+              }
+              if (item is CustomBrush) {
+                return _BrushRow(
+                  brush: _brushForCustom(item, brush),
+                  name: item.name,
+                  hint: item.hasTip ? t('位图笔尖') : item.type.hint,
+                  selected: _matchesCustom(brush, item),
+                  onTap: () => _applyCustom(item),
+                  onMore: () => _customMenu(item),
                 );
               }
               if (item is BrushPreset) {
@@ -283,6 +358,103 @@ class _BrushSearchListState extends State<_BrushSearchList> {
     );
   }
 
+  Brush _brushForCustom(CustomBrush custom, Brush current) {
+    final tip = custom.tip;
+    if (tip != null) {
+      return current.copyWith(
+        type: BrushType.custom,
+        tip: tip,
+        settings: custom.settings,
+        size: custom.size,
+        opacity: custom.opacity,
+      );
+    }
+    return custom.toPreset().apply(current.copyWith(tip: current.tip));
+  }
+
+  bool _matchesCustom(Brush brush, CustomBrush custom) {
+    final tip = custom.tip;
+    if (tip != null) {
+      return brush.type == BrushType.custom &&
+          brush.tip?.id == tip.id &&
+          (brush.size - custom.size).abs() < 0.1;
+    }
+    return brush.type == custom.type &&
+        (brush.size - custom.size).abs() < 0.1 &&
+        (brush.opacity - custom.opacity).abs() < 0.01 &&
+        (brush.settings.spacing - custom.settings.spacing).abs() < 0.01;
+  }
+
+  void _applyCustom(CustomBrush custom) {
+    final tip = custom.tip;
+    if (tip != null) {
+      widget.controller.setTip(tip);
+      widget.controller.setSettings(custom.settings);
+      widget.controller.setSize(custom.size);
+      widget.controller.setOpacity(custom.opacity);
+    } else {
+      widget.controller.applyPreset(custom.toPreset());
+    }
+  }
+
+  Future<void> _customMenu(CustomBrush custom) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTitleBar(title: custom.name),
+            _BrushAction(
+              icon: Icons.ios_share,
+              label: t('导出 .co2p'),
+              onTap: () => Navigator.pop(sheetContext, 'export'),
+            ),
+            _BrushAction(
+              icon: Icons.delete_outline,
+              label: t('删除笔刷'),
+              danger: true,
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    if (action == 'delete') {
+      await BrushStore.delete(custom);
+      return;
+    }
+    try {
+      final bytes = await BrushStore.exportBytes(custom);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              name: '${custom.name}.co2p',
+              mimeType: 'application/octet-stream',
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              t('导出失败：{error}', {'error': '$error'}),
+              style: T.body,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   bool _matchesQuery(BrushPreset preset, String query) {
     return preset.name.toLowerCase().contains(query) ||
         (preset.hint ?? '').toLowerCase().contains(query) ||
@@ -290,8 +462,76 @@ class _BrushSearchListState extends State<_BrushSearchList> {
   }
 }
 
-const _importHeader = 'import';
+const _customHeader = 'custom';
+const _createAction = 'create';
+const _abrHeader = 'abr';
 const _importEmpty = 'no-import';
+const _importAction = 'import-co2p';
+
+class _BrushAction extends StatelessWidget {
+  const _BrushAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = danger ? C.danger : C.ink;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: PressScale(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: C.field.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(M.rMd),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: tint),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(label, style: T.label.copyWith(color: tint)),
+              ),
+              Icon(Icons.chevron_right, size: 16, color: C.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrushGroup {
+  const _BrushGroup(this.label);
+  final String label;
+}
+
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 4, 16, 2),
+      child: Text(
+        text,
+        style: T.micro.copyWith(color: C.muted, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
 
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
@@ -314,6 +554,7 @@ class _BrushRow extends StatelessWidget {
     required this.hint,
     required this.selected,
     required this.onTap,
+    this.onMore,
     this.strokes = 1,
   });
 
@@ -322,6 +563,7 @@ class _BrushRow extends StatelessWidget {
   final String hint;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onMore;
   final int strokes;
 
   @override
@@ -370,6 +612,21 @@ class _BrushRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onMore != null)
+                SizedBox(
+                  width: 34,
+                  height: 44,
+                  child: PressScale(
+                    onTap: onMore,
+                    child: Center(
+                      child: Icon(
+                        Icons.more_horiz,
+                        size: 18,
+                        color: C.muted,
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(width: 8),
             ],
           ),

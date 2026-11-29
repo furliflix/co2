@@ -27,6 +27,7 @@ class BrushPreset {
     this.opacity = 1.0,
     required this.category,
     this.hint,
+    this.group,
   });
 
   final String name;
@@ -36,6 +37,9 @@ class BrushPreset {
   final double opacity;
   final BrushCategory category;
   final String? hint;
+
+  /// 二级分组（自然纹理按岩石/树皮/沙土等再分一层）。
+  final String? group;
 
   Brush apply(Brush brush) => brush.copyWith(
         type: type,
@@ -242,6 +246,7 @@ List<BrushPreset> _makeSeries({
   required BrushCategory category,
   required int variants,
   required int seedBase,
+  List<String>? groups,
 }) {
   final out = <BrushPreset>[];
   for (var b = 0; b < bases.length; b++) {
@@ -272,6 +277,7 @@ List<BrushPreset> _makeSeries({
         opacity: type == BrushType.nature ? 0.92 + 0.08 * k : 1.0,
         category: category,
         hint: '${size.round()} px · ${t('颗粒')} ${(grain * 100).round()}%',
+        group: groups == null ? null : t(groups[b]),
       ));
     }
   }
@@ -286,6 +292,13 @@ final List<BrushPreset> brushPresets = [
     category: BrushCategory.nature,
     variants: 8,
     seedBase: 1000,
+    groups: const [
+      '岩石', '岩石', '岩石', '岩石',
+      '树皮与木纹', '沙土', '沙土', '植物',
+      '植物', '天气与水', '天气与水', '金属与墙面',
+      '金属与墙面', '树皮与木纹', '织物与纸张', '织物与纸张',
+      '炭与雪', '天气与水',
+    ],
   ),
   ..._makeSeries(
     bases: _proBases,
@@ -293,5 +306,8 @@ final List<BrushPreset> brushPresets = [
     category: BrushCategory.pro,
     variants: 7,
     seedBase: 9000,
+    groups: const [
+      '堆叠', '刀法', '刀法', '堆叠', '堆叠', '材质', '材质', '材质',
+    ],
   ),
 ];

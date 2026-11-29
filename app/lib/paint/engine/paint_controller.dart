@@ -1327,6 +1327,29 @@ class PaintController extends ChangeNotifier {
     return data?.buffer.asUint8List();
   }
 
+  /// 把当前选区里的内容裁出来当笔尖。返回的 Image 由调用方负责释放。
+  Future<Image?> captureBrushTip({int maxSize = 512}) async {
+    final region = _selection;
+    final layer = activeLayer;
+    if (region == null || layer == null || layer.isEmpty) return null;
+    final rect = region.rect.intersect(Offset.zero & canvasSize);
+    if (rect.width < 2 || rect.height < 2) return null;
+    final longest = math.max(rect.width, rect.height);
+    final scale = math.min(1.0, maxSize / longest);
+    final width = math.max(1, (rect.width * scale).round());
+    final height = math.max(1, (rect.height * scale).round());
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(scale);
+    canvas.translate(-rect.left, -rect.top);
+    canvas.clipPath(region.toPath(canvasSize), doAntiAlias: true);
+    canvas.drawPicture(layer.picture(canvasSize));
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
+
   Future<Uint8List?> exportPng() async {
     final flat = await _flatten();
     final data = await flat.toByteData(format: ImageByteFormat.png);

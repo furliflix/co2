@@ -11,6 +11,7 @@ import 'i18n/i18n.dart';
 import 'paint/color_memory.dart';
 import 'paint/grain_texture.dart';
 import 'paint/lighting_shader.dart';
+import 'paint/brush_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +21,7 @@ Future<void> main() async {
   ColorMemory.load();
   LayoutPrefs.load();
   PerformancePrefs.load();
+  await BrushStore.load();
   await GrainTexture.ensure();
   await LightingShader.load();
   runApp(const Co2App());

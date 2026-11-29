@@ -19,10 +19,12 @@ import '../design/co2_metrics.dart';
 import '../design/co2_type.dart';
 import 'abr/abr_loader.dart';
 import 'abr/abr_parser.dart';
+import 'brush_store.dart';
 import 'engine/canvas_viewport.dart';
 import 'color_memory.dart';
 import 'engine/paint_controller.dart';
 import 'model/brush.dart';
+import 'model/custom_brush.dart';
 import 'model/liquify.dart';
 import 'model/selection.dart';
 import 'model/paint_tool.dart';
@@ -34,6 +36,7 @@ import 'ui/co2_slider.dart';
 import 'ui/layer_filters_sheet.dart';
 import 'ui/eraser_icon.dart';
 import 'ui/brush_drawer.dart';
+import 'ui/brush_maker_sheet.dart';
 import 'ui/brush_settings_sheet.dart';
 import 'ui/canvas_view.dart';
 import 'ui/color_sheet.dart';
@@ -345,6 +348,62 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onImmersive: () => setState(() => _immersive = true),
     );
     if (mounted) setState(() {});
+  }
+
+  Future<void> _openBrushMaker() async {
+    setState(() => _libraryOpen = false);
+    final tip = await _controller.captureBrushTip();
+    if (!mounted) {
+      tip?.dispose();
+      return;
+    }
+    if (tip == null) {
+      _toast(t('先在画布上圈出笔尖'));
+      return;
+    }
+    final saved = await showBrushMakerSheet(
+      context,
+      controller: _controller,
+      tip: tip,
+    );
+    if (saved == null) {
+      tip.dispose();
+      return;
+    }
+    _applyCustomBrush(saved);
+    _toast(t('笔刷已保存'));
+  }
+
+  Future<void> _importCustomBrush() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['co2p'],
+      );
+      if (files.isEmpty) return;
+      final saved = await BrushStore.importBytes(
+        await files.first.readAsBytes(),
+      );
+      if (!mounted) return;
+      _applyCustomBrush(saved);
+      _toast(t('笔刷已保存'));
+    } catch (error) {
+      if (mounted) {
+        _toast(t('导入笔刷失败：{error}', {'error': '$error'}));
+      }
+    }
+  }
+
+  void _applyCustomBrush(CustomBrush brush) {
+    final tip = brush.tip;
+    if (tip != null) {
+      _controller.setTip(tip);
+      _controller.setSettings(brush.settings);
+      _controller.setSize(brush.size);
+      _controller.setOpacity(brush.opacity);
+    } else {
+      _controller.applyPreset(brush.toPreset());
+    }
   }
 
   Future<void> _startRecording() async {
@@ -944,6 +1003,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             open: _libraryOpen,
             onClose: () => setState(() => _libraryOpen = false),
             onImport: _importAbr,
+            onCreateBrush: _openBrushMaker,
+            onImportCustom: _importCustomBrush,
             importing: _importing,
             onTypeSelected: _selectBrushType,
             onTipSelected: _selectTip,
