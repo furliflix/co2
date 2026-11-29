@@ -634,7 +634,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                     height: 40,
                     decoration: BoxDecoration(
                       color: C.panel,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(M.rSm),
                       border: Border.all(color: C.hairline, width: 1),
                     ),
                     child: Icon(Icons.fullscreen_exit, size: 20, color: C.muted),
@@ -857,7 +857,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                 decoration: BoxDecoration(
                   color: C.raised,
                   borderRadius: BorderRadius.circular(M.rMd),
-                  boxShadow: M.floatShadow,
+                  border: Border.all(color: C.hairline, width: 1),
                 ),
                 child: Text(_edgeHint!, style: T.caption),
               ),
@@ -1037,7 +1037,7 @@ class _RecordPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: C.raised,
         borderRadius: BorderRadius.circular(M.rPill),
-        boxShadow: M.floatShadow,
+        border: Border.all(color: C.hairline, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1221,11 +1221,11 @@ class _SelectionBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = region;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 5, 6, 5),
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
       decoration: BoxDecoration(
         color: C.raised,
-        borderRadius: BorderRadius.circular(M.rMd),
-        boxShadow: M.floatShadow,
+        borderRadius: BorderRadius.circular(M.rSm),
+        border: Border.all(color: C.hairline, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1233,17 +1233,31 @@ class _SelectionBanner extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.crop_free, size: 18, color: C.accent),
-              const SizedBox(width: 6),
-              Text(t('选区'), style: T.caption.copyWith(color: C.ink)),
+              const SizedBox(width: 8),
+              Text(t('选区'), style: T.button.copyWith(color: C.ink)),
               if (active != null) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: 8),
                 Text(
                   '${active.rect.width.round()} × '
                   '${active.rect.height.round()}',
-                  style: T.micro,
+                  style: T.value,
                 ),
               ],
               const Spacer(),
+              SizedBox(
+                width: 34,
+                height: 34,
+                child: PressScale(
+                  onTap: onClear,
+                  child: Center(
+                    child: Icon(Icons.close, size: 18, color: C.muted),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
               Co2Chip(
                 label: t('手绘选区'),
                 active: !rectangular,
@@ -1255,32 +1269,18 @@ class _SelectionBanner extends StatelessWidget {
                 active: rectangular,
                 onTap: () => onShape(true),
               ),
-              SizedBox(
-                width: 34,
-                height: 34,
-                child: PressScale(
-                  onTap: onClear,
-                  child: Center(
-                    child: Icon(Icons.close, size: 16, color: C.muted),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (active != null)
-            Row(
-              children: [
-                const Spacer(),
+              const Spacer(),
+              if (active != null) ...[
                 Co2Chip(
                   label: t('反选'),
                   active: active.inverted,
                   onTap: onInvert,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 Co2Chip(label: t('清除'), active: false, onTap: onErase),
-                const SizedBox(width: 28),
               ],
-            ),
+            ],
+          ),
         ],
       ),
     );
@@ -1304,7 +1304,7 @@ class _MaskBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: C.raised,
         borderRadius: BorderRadius.circular(M.rMd),
-        boxShadow: M.floatShadow,
+        border: Border.all(color: C.hairline, width: 1),
       ),
       child: Row(
         children: [

@@ -6,7 +6,7 @@
 |---|---|---|
 | <img src="docs/screenshots/home.png" width="220"> | <img src="docs/screenshots/editor.png" width="220"> | <img src="docs/screenshots/brushes.png" width="220"> |
 
-界面语言沿用 [DESIGN-CO2.md](DESIGN-CO2.md)：单一蓝色强调色、深色工作台、仅有浮层和作品带阴影、无装饰渐变。
+界面结构采用 [DESIGN-nvidia.md](DESIGN-nvidia.md)，主色由 NVIDIA 绿替换为蓝色 `#2F80FF`：黑色顶/底栏与 hero、纸白正文、2px 方角、1px 发丝线、无阴影、单一强调色、卡片 corner square。
 
 **浅色 / 深色**：主界面右上角的按钮切换（跟随系统 / 浅色 / 深色，存本地）。两套配色各有取舍：深色是工作台、浅色沿用原文档的白纸+灰台+Action Blue。深色模式下字阶收回 2%、字距放松 0.06px——浅色字在深底上会「发胀」，不调就跟浅色模式不一样大。
 

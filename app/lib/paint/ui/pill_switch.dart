@@ -1,6 +1,7 @@
 import 'package:co2/ui_kit.dart';
 
 import '../../design/co2_colors.dart';
+import '../../design/co2_metrics.dart';
 
 /// 胶囊开关：开 = 强调色底 + 白色圆钮，关 = 浅色槽 + 灰钮。
 class PillSwitch extends StatelessWidget {
@@ -13,9 +14,9 @@ class PillSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  static const double _width = 48;
-  static const double _height = 28;
-  static const double _thumb = 22;
+  static const double _width = 44;
+  static const double _height = 26;
+  static const double _thumb = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -30,11 +31,8 @@ class PillSwitch extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: value ? C.accent : C.field,
-          borderRadius: BorderRadius.circular(_height / 2),
-          border: Border.all(
-            color: value ? C.accent : C.hairline,
-            width: 1,
-          ),
+          borderRadius: BorderRadius.circular(M.rSm),
+          border: Border.all(color: C.hairline, width: 1),
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 160),
@@ -43,12 +41,9 @@ class PillSwitch extends StatelessWidget {
           child: Container(
             width: _thumb,
             height: _thumb,
-            decoration: const BoxDecoration(
-              color: Color(0xFFFFFFFF),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(color: Color(0x33000000), blurRadius: 3),
-              ],
+            decoration: BoxDecoration(
+              color: value ? C.onAccent : C.muted,
+              borderRadius: BorderRadius.circular(M.rXs),
             ),
           ),
         ),

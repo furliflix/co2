@@ -48,7 +48,7 @@ class BrushDock extends StatelessWidget {
           decoration: BoxDecoration(
             color: C.raised,
             borderRadius: BorderRadius.circular(M.rLg),
-            boxShadow: M.floatShadow,
+            border: Border.all(color: C.hairline, width: 1),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -160,7 +160,7 @@ class FillDock extends StatelessWidget {
         decoration: BoxDecoration(
           color: C.raised,
           borderRadius: BorderRadius.circular(M.rLg),
-          boxShadow: M.floatShadow,
+          border: Border.all(color: C.hairline, width: 1),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

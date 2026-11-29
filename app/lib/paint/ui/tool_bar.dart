@@ -33,8 +33,8 @@ class ToolBar extends StatelessWidget {
     return Container(
       height: M.toolBar,
       decoration: BoxDecoration(
-        color: C.panel,
-        border: Border(top: BorderSide(color: C.hairline, width: 1)),
+        color: C.chrome,
+        border: Border(top: BorderSide(color: C.chromeHairline, width: 1)),
       ),
       child: Row(
         children: [
@@ -127,15 +127,15 @@ class _ToolItem extends StatelessWidget {
           onTap: onTap,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: active ? C.field : Colors.transparent,
-              borderRadius: BorderRadius.circular(M.rMd),
+              color: active ? C.onChrome : Colors.transparent,
+              borderRadius: BorderRadius.circular(M.rSm),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconTheme(
                   data: IconThemeData(
-                    color: active ? C.accent : C.muted,
+                    color: active ? C.chrome : C.chromeMuted,
                     size: 22,
                   ),
                   child: icon,
@@ -150,7 +150,7 @@ class _ToolItem extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: T.micro.copyWith(
-                      color: active ? C.accent : C.muted,
+                      color: active ? C.chrome : C.chromeMuted,
                     ),
                   ),
                 ),
@@ -175,7 +175,11 @@ class _ColorDot extends StatelessWidget {
     return Container(
       width: 26,
       height: 26,
-      decoration: BoxDecoration(color: C.field, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: C.chromeField,
+        shape: BoxShape.circle,
+        border: Border.all(color: C.chromeHairline, width: 1),
+      ),
       alignment: Alignment.center,
       child: Container(
         width: 16,

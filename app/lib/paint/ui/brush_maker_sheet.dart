@@ -271,7 +271,7 @@ class _BrushMakerSheetState extends State<_BrushMakerSheet> {
               ),
               child: Text(
                 _saving ? t('保存中…') : t('保存笔刷'),
-                style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
+                style: T.button.copyWith(color: C.onAccent),
               ),
             ),
           ),

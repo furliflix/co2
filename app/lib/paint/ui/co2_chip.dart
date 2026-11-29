@@ -25,20 +25,19 @@ class Co2Chip extends StatelessWidget {
       // 注意：Container 一旦设置 alignment 就会吃满可用宽度，
       // 在 Wrap 里会变成整行。用 Row(min) 保持收缩并让文字垂直居中。
       child: Container(
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: active ? C.field : Colors.transparent,
-          borderRadius: BorderRadius.circular(M.rMd),
+          color: active ? C.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(M.rSm),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,
-              style: T.caption.copyWith(
-                color: active ? C.accent : C.muted,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+              style: T.button.copyWith(
+                color: active ? C.onInk : C.body,
               ),
             ),
           ],

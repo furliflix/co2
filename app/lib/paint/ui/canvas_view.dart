@@ -756,18 +756,14 @@ class _DocumentPainter extends CustomPainter {
       document.height * viewport.scale,
     );
 
-    // 作品阴影是系统里唯一给内容的阴影：让白纸从暗背景里浮起来。
-    // 落笔期间跳过：大画布的阴影路径重算是网页端最贵的固定开销之一。
-    if (viewport.live == null) {
-    canvas.drawShadow(
-      Path()..addRect(rect),
-      C.variant == Co2Variant.dark
-          ? const Color(0xFF000000)
-          : const Color(0x40000000),
-      20,
-      false,
+    // NVIDIA 体系不用阴影：用一条发丝线把纸面从工作台里框出来。
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = C.hairline,
     );
-    }
 
     canvas.save();
     canvas.clipRect(rect);

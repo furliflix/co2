@@ -9,11 +9,11 @@ ThemeData buildCo2Theme() {
   final scheme = ColorScheme(
     brightness: dark ? Brightness.dark : Brightness.light,
     primary: C.accent,
-    onPrimary: Color(0xFFFFFFFF),
+    onPrimary: C.onAccent,
     primaryContainer: C.accentPressed,
-    onPrimaryContainer: Color(0xFFFFFFFF),
+    onPrimaryContainer: C.onAccent,
     secondary: C.accent,
-    onSecondary: Color(0xFFFFFFFF),
+    onSecondary: C.onAccent,
     surface: C.panel,
     onSurface: C.ink,
     surfaceContainerHighest: C.raised,
@@ -72,6 +72,7 @@ ThemeData buildCo2Theme() {
       showDragHandle: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(M.rLg)),
+        side: BorderSide(color: C.hairline, width: 1),
       ),
     ),
     dialogTheme: DialogThemeData(
@@ -80,6 +81,7 @@ ThemeData buildCo2Theme() {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(M.rLg)),
+        side: BorderSide(color: C.hairline, width: 1),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -87,6 +89,10 @@ ThemeData buildCo2Theme() {
       contentTextStyle: T.body,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(M.rSm),
+        side: BorderSide(color: C.hairline, width: 1),
+      ),
     ),
   );
 }

@@ -180,7 +180,7 @@ class _LayerFiltersSheetState extends State<_LayerFiltersSheet> {
               ),
               child: Text(
                 t('应用'),
-                style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
+                style: T.button.copyWith(color: C.onAccent),
               ),
             ),
           ),

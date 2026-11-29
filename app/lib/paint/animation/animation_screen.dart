@@ -324,7 +324,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: C.panel,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(M.rSm),
                       border: Border.all(color: C.hairline, width: 1),
                     ),
                     child: Icon(
@@ -509,7 +509,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
       useSafeArea: true,
       backgroundColor: C.panel,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(M.rSm)),
       ),
       builder: (sheetContext) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
@@ -919,8 +919,8 @@ class _Header extends StatelessWidget {
       height: M.topBar,
       padding: const EdgeInsets.only(right: 6),
       decoration: BoxDecoration(
-        color: C.panel,
-        border: Border(bottom: BorderSide(color: C.hairline, width: 1)),
+        color: C.chrome,
+        border: Border(bottom: BorderSide(color: C.chromeHairline, width: 1)),
       ),
       child: Row(
         children: [
@@ -937,7 +937,7 @@ class _Header extends StatelessWidget {
           Expanded(
             child: Text(
               '${t('动画')} · $fps fps',
-              style: T.label,
+              style: T.label.copyWith(color: C.onChrome),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -970,7 +970,7 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = onTap == null ? C.disabled : C.muted;
+    final tint = onTap == null ? C.chromeDisabled : C.onChrome;
     return Semantics(
       label: label,
       button: true,
@@ -1109,7 +1109,7 @@ class _EditorTimelineState extends State<_EditorTimeline> {
     final playheadX = widget.playheadSeconds * fps * _pxPerTick;
 
     return Container(
-      height: 208,
+      height: 220,
       decoration: BoxDecoration(
         color: C.panel,
         border: Border(top: BorderSide(color: C.hairline, width: 1)),
@@ -1428,12 +1428,12 @@ class _EditorTimelineState extends State<_EditorTimeline> {
               child: Container(
                 decoration: BoxDecoration(
                   color: C.accent,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(M.rSm),
                 ),
                 child: Icon(
                   widget.playing ? Icons.pause : Icons.play_arrow,
                   size: 22,
-                  color: const Color(0xFFFFFFFF),
+                  color: C.onAccent,
                 ),
               ),
             ),
@@ -1867,7 +1867,7 @@ class _FrameTileState extends State<_FrameTile> {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 decoration: BoxDecoration(
                   color: const Color(0x99000000),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(2),
                 ),
                 child: Text(
                   '${widget.index + 1}',
@@ -1886,7 +1886,7 @@ class _FrameTileState extends State<_FrameTile> {
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0x99000000),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                   child: Text(
                     '×${widget.hold}',

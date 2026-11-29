@@ -23,6 +23,8 @@ class Co2Palette {
     required this.checkerA,
     required this.checkerB,
     required this.scrim,
+    required this.onAccent,
+    required this.onInk,
   });
 
   final Color ground;
@@ -43,49 +45,55 @@ class Co2Palette {
   final Color checkerA;
   final Color checkerB;
   final Color scrim;
+  final Color onAccent;
+  final Color onInk;
 }
 
 const _dark = Co2Palette(
-  ground: Color(0xFF121214),
-  panel: Color(0xFF1C1C1E),
-  raised: Color(0xFF272729),
-  pressed: Color(0xFF2A2A2C),
-  field: Color(0xFF3A3A3C),
-  ink: Color(0xFFF5F5F7),
-  body: Color(0xFFE8E8ED),
-  muted: Color(0xFFA1A1A6),
-  disabled: Color(0xFF6E6E73),
-  accent: Color(0xFF2997FF),
-  accentPressed: Color(0xFF0071E3),
-  hairline: Color(0xFF3A3A3C),
-  hairlineSoft: Color(0xFF2C2C2E),
-  danger: Color(0xFFFF453A),
+  ground: Color(0xFF000000),
+  panel: Color(0xFF000000),
+  raised: Color(0xFF1A1A1A),
+  pressed: Color(0xFF242424),
+  field: Color(0xFF1A1A1A),
+  ink: Color(0xFFFFFFFF),
+  body: Color(0xFFFFFFFF),
+  muted: Color(0xB3FFFFFF),
+  disabled: Color(0xFF757575),
+  accent: Color(0xFF2F80FF),
+  accentPressed: Color(0xFF1E5FCC),
+  hairline: Color(0xFF5E5E5E),
+  hairlineSoft: Color(0xFF2B2B2B),
+  danger: Color(0xFFE52020),
   paper: Color(0xFFFFFFFF),
-  checkerA: Color(0xFF2C2C2E),
-  checkerB: Color(0xFF232325),
-  scrim: Color(0x8A000000),
+  checkerA: Color(0xFF1A1A1A),
+  checkerB: Color(0xFF101010),
+  scrim: Color(0xB3000000),
+  onAccent: Color(0xFF000000),
+  onInk: Color(0xFF000000),
 );
 
-/// 浅色沿用原文档的浅色体系：白纸 + 灰工作台 + Action Blue。
+/// 浅色：纸白正文 + 软灰分区 + 黑色文字，强调色只换成蓝色。
 const _light = Co2Palette(
-  ground: Color(0xFFE8E8EB),
+  ground: Color(0xFFF7F7F7),
   panel: Color(0xFFFFFFFF),
   raised: Color(0xFFFFFFFF),
-  pressed: Color(0xFFF2F2F5),
-  field: Color(0xFFEBEBEF),
-  ink: Color(0xFF1D1D1F),
-  body: Color(0xFF1D1D1F),
-  muted: Color(0xFF6E6E73),
-  disabled: Color(0xFFAEAEB2),
-  accent: Color(0xFF0066CC),
-  accentPressed: Color(0xFF0071E3),
-  hairline: Color(0xFFD6D6DB),
-  hairlineSoft: Color(0xFFE7E7EB),
-  danger: Color(0xFFD70015),
+  pressed: Color(0xFFEEEEEE),
+  field: Color(0xFFF7F7F7),
+  ink: Color(0xFF000000),
+  body: Color(0xFF1A1A1A),
+  muted: Color(0xFF757575),
+  disabled: Color(0xFFA7A7A7),
+  accent: Color(0xFF2F80FF),
+  accentPressed: Color(0xFF1E5FCC),
+  hairline: Color(0xFFCCCCCC),
+  hairlineSoft: Color(0xFFE8E8E8),
+  danger: Color(0xFFE52020),
   paper: Color(0xFFFFFFFF),
-  checkerA: Color(0xFFF0F0F3),
-  checkerB: Color(0xFFE6E6EA),
-  scrim: Color(0x55000000),
+  checkerA: Color(0xFFF2F2F2),
+  checkerB: Color(0xFFE8E8E8),
+  scrim: Color(0x99000000),
+  onAccent: Color(0xFF000000),
+  onInk: Color(0xFFFFFFFF),
 );
 
 /// 全局取色入口。
@@ -97,12 +105,9 @@ abstract final class C {
 
   static Co2Palette get palette => variant == Co2Variant.dark ? _dark : _light;
 
-  /// 深色模式下浅色文字会「发胀」，看着比浅色模式大一号。
-  /// 收回 2% 之后两边视觉尺寸才对得上。
-  static double get typeScale => variant == Co2Variant.dark ? 0.98 : 1.0;
-
-  /// 深色底上的字要更松一点点，才不会挤成一块。
-  static double get trackingAdjust => variant == Co2Variant.dark ? 0.06 : 0.0;
+  /// NVIDIA 字阶两套表面共用，不按主题缩放。
+  static double get typeScale => 1.0;
+  static double get trackingAdjust => 0.0;
 
   static Color get ground => palette.ground;
   static Color get panel => palette.panel;
@@ -122,7 +127,17 @@ abstract final class C {
   static Color get checkerA => palette.checkerA;
   static Color get checkerB => palette.checkerB;
   static Color get scrim => palette.scrim;
+  static Color get onAccent => palette.onAccent;
+  static Color get onInk => palette.onInk;
 
   /// 画笔默认墨色，不随主题变。
   static const Color inkDefault = Color(0xFF1D1D1F);
+
+  /// NVIDIA 的黑色 chrome：顶栏、底栏、hero 无论明暗都是纯黑。
+  static const Color chrome = Color(0xFF000000);
+  static const Color onChrome = Color(0xFFFFFFFF);
+  static const Color chromeMuted = Color(0xB3FFFFFF);
+  static const Color chromeDisabled = Color(0xFF757575);
+  static const Color chromeHairline = Color(0xFF5E5E5E);
+  static const Color chromeField = Color(0xFF1A1A1A);
 }

@@ -5,6 +5,7 @@ import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
 
 import 'design/co2_colors.dart';
+import 'design/corner_square.dart';
 import 'ui_scope.dart';
 import 'design/co2_metrics.dart';
 import 'design/co2_type.dart';
@@ -67,41 +68,62 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: C.chrome,
+                border: Border.all(color: C.chromeHairline, width: 1),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: 'CO', style: T.display),
-                          TextSpan(
-                            text: '2',
-                            style: T.display.copyWith(color: C.accent),
-                          ),
-                        ]),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
+                              TextSpan(children: [
+                                TextSpan(
+                                  text: 'CO',
+                                  style: T.display.copyWith(
+                                    color: C.onChrome,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: '2',
+                                  style: T.display.copyWith(
+                                    color: C.accent,
+                                  ),
+                                ),
+                              ]),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Canvas of Our Own',
+                              style: T.caption.copyWith(
+                                color: C.chromeMuted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Canvas of Our Own',
-                        style: T.caption.copyWith(letterSpacing: 0.4),
+                      _SettingsButton(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SettingsScreen(),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                _SettingsButton(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SettingsScreen(),
-                    ),
-                  ),
-                ),
-              ],
+                  const SizedBox(height: M.lg),
+                  _CreateButton(onTap: _showCreateSheet),
+                ],
+              ),
             ),
-            const SizedBox(height: M.xl),
-            _CreateButton(onTap: _showCreateSheet),
             const SizedBox(height: M.lg),
             if (_recentError != null) ...[
               _SectionLabel(t('最近')),
@@ -190,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
       constraints: const BoxConstraints(maxWidth: 640),
       backgroundColor: C.panel,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(M.rSm)),
       ),
       builder: (_) => _CreateSheet(onAnimation: _startAnimation),
     );
@@ -284,38 +306,23 @@ class _CreateButton extends StatelessWidget {
     return PressScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: C.accent,
-          borderRadius: BorderRadius.circular(M.rLg),
+          borderRadius: BorderRadius.circular(M.rSm),
         ),
         child: Row(
           children: [
-            const Icon(Icons.add, size: 26, color: Colors.white),
-            const SizedBox(width: 12),
+            Icon(Icons.add, size: 20, color: C.onAccent),
+            const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t('创作'),
-                    style: T.title.copyWith(color: Colors.white),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    t('选择纸张、比例或像素尺寸'),
-                    style: T.micro.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                ],
+              child: Text(
+                t('创作'),
+                style: T.button.copyWith(color: C.onAccent),
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: 22,
-              color: Colors.white.withValues(alpha: 0.9),
-            ),
+            Icon(Icons.arrow_forward, size: 18, color: C.onAccent),
           ],
         ),
       ),
@@ -581,12 +588,14 @@ class _ScreenCanvasCard extends StatelessWidget {
         height: 64,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: C.field,
-          borderRadius: BorderRadius.circular(M.rLg),
-          border: Border.all(color: C.hairlineSoft, width: 1),
+          color: C.raised,
+          borderRadius: BorderRadius.circular(M.rSm),
+          border: Border.all(color: C.hairline, width: 1),
         ),
         child: Row(
           children: [
+            const CornerSquare(size: 12),
+            const SizedBox(width: 10),
             Icon(Icons.phone_iphone, size: 20, color: C.accent),
             const SizedBox(width: 12),
             Expanded(
@@ -624,7 +633,8 @@ class _CloseButton extends StatelessWidget {
         height: 36,
         decoration: BoxDecoration(
           color: C.field,
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(M.rSm),
+          border: Border.all(color: C.hairline, width: 1),
         ),
         child: Icon(Icons.close, size: 18, color: C.muted),
       ),
@@ -641,7 +651,13 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: M.xs),
-      child: Text(text, style: T.micro.copyWith(color: C.disabled)),
+      child: Row(
+        children: [
+          const CornerSquare(size: 12),
+          const SizedBox(width: 8),
+          Text(text, style: T.micro.copyWith(color: C.muted)),
+        ],
+      ),
     );
   }
 }
@@ -686,11 +702,16 @@ class _CardShell extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: C.field,
-          borderRadius: BorderRadius.circular(M.rLg),
-          border: Border.all(color: C.hairlineSoft, width: 1),
+          color: C.raised,
+          borderRadius: BorderRadius.circular(M.rSm),
+          border: Border.all(color: C.hairline, width: 1),
         ),
-        child: child,
+        child: Stack(
+          children: [
+            child,
+            const Positioned(top: 0, left: 0, child: CornerSquare(size: 12)),
+          ],
+        ),
       ),
     );
   }
@@ -864,9 +885,9 @@ class _RecentRow extends StatelessWidget {
         height: 64,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: C.panel,
-          borderRadius: BorderRadius.circular(M.rMd),
-          border: Border.all(color: C.hairlineSoft, width: 1),
+          color: C.raised,
+          borderRadius: BorderRadius.circular(M.rSm),
+          border: Border.all(color: C.hairline, width: 1),
         ),
         child: Row(
           children: [
@@ -906,6 +927,7 @@ class _RecentRow extends StatelessWidget {
               ),
             ),
             Icon(Icons.chevron_right, size: 18, color: C.muted),
+            const SizedBox(width: 6),
           ],
         ),
       ),
@@ -937,14 +959,14 @@ class _SettingsButton extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: C.panel,
-          shape: BoxShape.circle,
-          border: Border.all(color: C.hairlineSoft, width: 1),
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(M.rSm),
+          border: Border.all(color: C.chromeHairline, width: 1),
         ),
         child: Icon(
           Icons.settings_outlined,
           size: 20,
-          color: C.muted,
+          color: C.onChrome,
         ),
       ),
     );

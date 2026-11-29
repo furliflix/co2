@@ -253,7 +253,7 @@ class _AdjustSheetState extends State<_AdjustSheet> {
               ),
               child: Text(
                 t('应用'),
-                style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
+                style: T.button.copyWith(color: C.onAccent),
               ),
             ),
           ),

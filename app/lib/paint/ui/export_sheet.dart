@@ -146,7 +146,7 @@ class _ExportSheetState extends State<_ExportSheet> {
               ),
               child: Text(
                 _busy ? t('导出中…') : t('导出并分享'),
-                style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
+                style: T.button.copyWith(color: C.onAccent),
               ),
             ),
           ),

@@ -104,9 +104,9 @@ class _Group extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: C.panel,
-        borderRadius: BorderRadius.circular(M.rLg),
-        border: Border.all(color: C.hairlineSoft, width: 1),
+        color: C.raised,
+        borderRadius: BorderRadius.circular(M.rSm),
+        border: Border.all(color: C.hairline, width: 1),
       ),
       child: Column(
         children: [
@@ -114,7 +114,7 @@ class _Group extends StatelessWidget {
             if (i > 0)
               Padding(
                 padding: const EdgeInsets.only(left: 52),
-                child: Container(height: 1, color: C.hairlineSoft),
+                child: Container(height: 1, color: C.hairline),
               ),
             children[i],
           ],
@@ -450,8 +450,8 @@ class _TopBar extends StatelessWidget {
     return Container(
       height: M.topBar,
       decoration: BoxDecoration(
-        color: C.panel,
-        border: Border(bottom: BorderSide(color: C.hairline, width: 1)),
+        color: C.chrome,
+        border: Border(bottom: BorderSide(color: C.chromeHairline, width: 1)),
       ),
       child: Row(
         children: [
@@ -461,12 +461,12 @@ class _TopBar extends StatelessWidget {
             child: PressScale(
               onTap: onBack,
               child: Center(
-                child: Icon(Icons.arrow_back, size: 22, color: C.ink),
+                child: Icon(Icons.arrow_back, size: 22, color: C.onChrome),
               ),
             ),
           ),
           const SizedBox(width: 4),
-          Text(title, style: T.label),
+          Text(title, style: T.label.copyWith(color: C.onChrome)),
         ],
       ),
     );

@@ -237,7 +237,7 @@ class _ColorSheetState extends State<_ColorSheet> {
                 ),
                 child: Text(
                   t('完成'),
-                  style: T.label.copyWith(color: const Color(0xFFFFFFFF)),
+                  style: T.button.copyWith(color: C.onAccent),
                 ),
               ),
             ),
@@ -725,9 +725,6 @@ class _SaturationValueField extends StatelessWidget {
                         color: const Color(0xFFFFFFFF),
                         width: 2,
                       ),
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x59000000), blurRadius: 6),
-                      ],
                     ),
                   ),
                 ),

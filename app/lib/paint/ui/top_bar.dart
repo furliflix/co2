@@ -38,8 +38,8 @@ class TopBar extends StatelessWidget {
     return Container(
       height: M.topBar,
       decoration: BoxDecoration(
-        color: C.panel,
-        border: Border(bottom: BorderSide(color: C.hairline, width: 1)),
+        color: C.chrome,
+        border: Border(bottom: BorderSide(color: C.chromeHairline, width: 1)),
       ),
       child: Row(
         children: [
@@ -56,14 +56,14 @@ class TopBar extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: T.label,
+                  style: T.label.copyWith(color: C.onChrome),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: T.micro,
+                    style: T.micro.copyWith(color: C.chromeMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -126,7 +126,7 @@ class _BarAction extends StatelessWidget {
             child: Icon(
               icon,
               size: 22,
-              color: onTap == null ? C.disabled : C.ink,
+              color: onTap == null ? C.chromeDisabled : C.onChrome,
             ),
           ),
         ),

@@ -73,6 +73,7 @@ class BrushDrawer extends StatelessWidget {
               bottom: 0,
               width: width,
               child: Container(
+                clipBehavior: Clip.hardEdge,
                 decoration: BoxDecoration(
                   color: C.raised,
                   border: Border(right: BorderSide(color: C.hairline, width: 1)),
