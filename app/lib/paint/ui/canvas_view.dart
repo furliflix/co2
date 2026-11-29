@@ -1041,7 +1041,9 @@ class _DocumentPainter extends CustomPainter {
       }
     }
 
-    final shaderFilter = effects.hasLight
+    var shaderFilter = effects.hasLight &&
+            !PerformancePrefs.cpuLighting.value &&
+            LightingShader.available
         ? LightingShader.filter(
             size: document,
             angle: effects.lightAngle,
@@ -1056,10 +1058,16 @@ class _DocumentPainter extends CustomPainter {
           )
         : null;
     if (shaderFilter != null) {
-      canvas.saveLayer(
-        documentRect,
-        Paint()..imageFilter = shaderFilter,
-      );
+      try {
+        canvas.saveLayer(
+          documentRect,
+          Paint()..imageFilter = shaderFilter,
+        );
+      } catch (error) {
+        // 即使驱动在 saveLayer 才拒绝 shader，也只丢掉光影，不打断这一帧。
+        debugPrint('CO2 lighting layer disabled: $error');
+        shaderFilter = null;
+      }
     }
 
     paintLayers(canvas);

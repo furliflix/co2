@@ -504,4 +504,6 @@ const Map<String, Map<String, String>> translations = {
   '123云盘': {'en': '123 Cloud', 'ja': '123 クラウド', 'ko': '123 클라우드', 'es': '123 Cloud'},
   '百度云': {'en': 'Baidu Netdisk', 'ja': 'Baidu ネットディスク', 'ko': '바이두 넷디스크', 'es': 'Baidu Netdisk'},
   '华为云': {'en': 'Huawei Drive', 'ja': 'Huawei ドライブ', 'ko': '화웨이 드라이브', 'es': 'Huawei Drive'},
+  'CPU 光影兼容模式': {'en': 'CPU lighting compatibility mode', 'ja': 'CPU ライティング互換モード', 'ko': 'CPU 조명 호환 모드', 'es': 'Modo de compatibilidad de iluminación CPU'},
+  'CPU 光影兼容模式会跳过 fragment shader，光影会变慢，但不会把 GPU shader 异常带进画布。': {'en': 'CPU lighting mode skips the fragment shader. Lighting is slower, but GPU shader errors cannot reach the canvas.', 'ja': 'CPU ライティングモードは fragment shader をスキップします。光影は遅くなりますが、GPU shader の異常をキャンバスに持ち込みません。', 'ko': 'CPU 조명 모드는 프래그먼트 셰이더를 건너뜁니다. 조명은 느려지지만 GPU 셰이더 오류가 캔버스로 전달되지 않습니다.', 'es': 'El modo de iluminación CPU omite el shader de fragmentos. La iluminación es más lenta, pero los errores del shader GPU no llegan al lienzo.'},
 };

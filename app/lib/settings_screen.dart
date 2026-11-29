@@ -235,6 +235,7 @@ class _PerformancePage extends StatelessWidget {
         PerformancePrefs.undoLimit,
         PerformancePrefs.generalLevel,
         PerformancePrefs.diagnostics,
+        PerformancePrefs.cpuLighting,
       ]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +282,20 @@ class _PerformancePage extends StatelessWidget {
                   PerformancePrefs.save();
                 },
               ),
+              _SwitchRow(
+                label: t('CPU 光影兼容模式'),
+                value: PerformancePrefs.cpuLighting.value,
+                onChanged: (v) {
+                  PerformancePrefs.cpuLighting.value = v;
+                  PerformancePrefs.save();
+                },
+              ),
             ],
+          ),
+          const SizedBox(height: M.xs),
+          Text(
+            t('CPU 光影兼容模式会跳过 fragment shader，光影会变慢，但不会把 GPU shader 异常带进画布。'),
+            style: T.caption.copyWith(color: C.disabled),
           ),
           const SizedBox(height: M.lg),
           Text(t('撤销步数'), style: T.micro.copyWith(color: C.disabled)),
