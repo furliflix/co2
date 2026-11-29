@@ -27,3 +27,15 @@
 | `landscape/04-animation.png` | 手书动画（逐帧/洋葱皮，不再写“剪辑软件/轨道”） |
 | `landscape/05-cloud.png` | 云备份 |
 | `landscape/06-ai.png` | AI 助手 |
+
+## 补充三张：免费无广 / 光影 / 兼容性
+
+`extra/` 下是三张 1080 × 1920 竖版，`extra/landscape/` 是对应的 1920 × 1080 横版。编号为 01–03，是独立的一组。
+
+| 文件 | 主题 |
+|---|---|
+| `extra/01-free.png` | 免费，也没有广告：完整功能直接可用 |
+| `extra/02-light.png` | 一盏灯照亮每一笔厚度：高度图 + 三渲二 |
+| `extra/03-compat.png` | 手机、平板、2in1 同一张画布：降级链与性能档位 |
+
+重新生成：`python3 marketing/generate_extra.py`。`extra/co2-extra-promos.zip` 是六个文件的打包。
