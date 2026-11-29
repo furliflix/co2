@@ -15,6 +15,8 @@ Future<void> showMoreSheet(
   VoidCallback? onSaveAs,
   VoidCallback? onOpen,
   VoidCallback? onExport,
+  VoidCallback? onRecord,
+  bool recording = false,
   VoidCallback? onTransform,
   VoidCallback? onEffects,
   VoidCallback? onAdjust,
@@ -31,6 +33,8 @@ Future<void> showMoreSheet(
       onSaveAs: onSaveAs,
       onOpen: onOpen,
       onExport: onExport,
+      onRecord: onRecord,
+      recording: recording,
       onTransform: onTransform,
       onEffects: onEffects,
       onAdjust: onAdjust,
@@ -47,6 +51,8 @@ class _MoreSheet extends StatelessWidget {
     this.onSaveAs,
     this.onOpen,
     this.onExport,
+    this.onRecord,
+    this.recording = false,
     this.onTransform,
     this.onEffects,
     this.onAdjust,
@@ -59,6 +65,8 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onSaveAs;
   final VoidCallback? onOpen;
   final VoidCallback? onExport;
+  final VoidCallback? onRecord;
+  final bool recording;
   final VoidCallback? onTransform;
   final VoidCallback? onEffects;
   final VoidCallback? onAdjust;
@@ -163,6 +171,18 @@ class _MoreSheet extends StatelessWidget {
                 },
               ),
             _SheetSection(t('画布')),
+            if (onRecord != null)
+              _ActionRow(
+                icon: recording
+                    ? Icons.stop_circle_outlined
+                    : Icons.fiber_manual_record,
+                title: recording ? t('停止录屏') : t('录屏画布'),
+                danger: recording,
+                onTap: () {
+                  Navigator.pop(context);
+                  onRecord!();
+                },
+              ),
             _ActionRow(
               icon: Icons.layers_clear,
               title: t('清空当前图层'),

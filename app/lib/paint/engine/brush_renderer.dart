@@ -30,6 +30,41 @@ class _Stamp {
 /// 两端锥形收细对应 Photoshop 的 Fade：鼠标没有压感，这是唯一能做出
 /// 「手写的起收笔」的机制，所以对所有笔尖都生效。
 class BrushRenderer {
+  /// 压感透明度只对沿路径整体计算的笔尖使用，避免软边印章反复叠加后抵消。
+  static bool _strokeOpacityType(BrushType type) => switch (type) {
+        BrushType.pen ||
+        BrushType.liner ||
+        BrushType.brush ||
+        BrushType.marker ||
+        BrushType.watercolor ||
+        BrushType.airbrush ||
+        BrushType.gouache =>
+          true,
+        _ => false,
+      };
+
+  static double _pressureAlpha(Brush brush, double pressure) {
+    final amount = brush.settings.pressureOpacity.clamp(0.0, 1.0);
+    if (amount <= 0) return 1.0;
+    return 1 - amount + amount * pressure.clamp(0.0, 1.0);
+  }
+
+  static double _averagePressure(List<StrokePoint> points) {
+    if (points.isEmpty) return 1.0;
+    var sum = 0.0;
+    for (final point in points) {
+      sum += point.pressure;
+    }
+    return sum / points.length;
+  }
+
+  static double _strokeAlpha(Brush brush, List<StrokePoint> points) {
+    if (!_strokeOpacityType(brush.type)) return 1.0;
+    final amount = brush.settings.pressureOpacity.clamp(0.0, 1.0);
+    if (amount <= 0) return 1.0;
+    return 1 - amount + amount * _averagePressure(points);
+  }
+
   static void paint(
     Canvas canvas,
     Brush brush,
@@ -44,17 +79,19 @@ class BrushRenderer {
     final document = documentSize ?? bounds.size;
 
     void drawAll() {
-      _body(canvas, brush, points, cumulative);
+      _body(canvas, brush, points, cumulative, _strokeAlpha(brush, points));
       symmetry.forEachExtraTransform(
         canvas,
         document,
-        () => _body(canvas, brush, points, cumulative),
+        () => _body(canvas, brush, points, cumulative, _strokeAlpha(brush, points)),
       );
     }
 
     final layerBounds = symmetry.active ? (Offset.zero & document) : bounds;
+    final strokeAlpha = _strokeAlpha(brush, points);
+    final layerOpacity = brush.opacity * strokeAlpha;
     final needsOpacity =
-        !(brush.erase || brush.buildsUp || brush.opacity >= 0.999);
+        !(brush.erase || brush.buildsUp || layerOpacity >= 0.999);
     if (blendMode == null && !needsOpacity) {
       drawAll();
       return;
@@ -66,7 +103,7 @@ class BrushRenderer {
     if (needsOpacity) {
       canvas.saveLayer(
         layerBounds,
-        Paint()..color = Color.fromRGBO(255, 255, 255, brush.opacity),
+        Paint()..color = Color.fromRGBO(255, 255, 255, layerOpacity),
       );
       drawAll();
       canvas.restore();
@@ -81,10 +118,12 @@ class BrushRenderer {
     Brush brush,
     List<StrokePoint> points,
     List<double>? cumulative,
+    double strokeAlpha,
   ) {
     final color = brush.erase ? const Color(0xFFFFFFFF) : brush.color;
-    final alpha =
-        (brush.erase || brush.buildsUp) ? brush.opacity : 1.0;
+    final alpha = (brush.erase || brush.buildsUp)
+        ? brush.opacity * strokeAlpha
+        : 1.0;
     final paint = Paint()
       ..isAntiAlias = true
       ..blendMode = brush.erase ? BlendMode.dstOut : BlendMode.srcOver;
@@ -257,7 +296,9 @@ class BrushRenderer {
         (n1 - 0.5) * brush.size * 0.10,
         (n2 - 0.5) * brush.size * 0.10,
       );
-      paint.color = color.withValues(alpha: alpha * (0.55 + 0.45 * n3));
+      paint.color = color.withValues(
+        alpha: alpha * _pressureAlpha(brush, stamp.pressure) * (0.55 + 0.45 * n3),
+      );
       canvas.drawCircle(
         stamp.position + offset,
         math.max(0.4, radius * (0.88 + 0.22 * n1)),
@@ -277,7 +318,6 @@ class BrushRenderer {
     double alpha,
     List<double>? cumulative,
   ) {
-    paint.color = color.withValues(alpha: alpha);
     final stamps = _resample(
       points,
       math.max(0.8, brush.size * 0.05 * brush.settings.spacing),
@@ -291,6 +331,9 @@ class BrushRenderer {
           ? 1.0
           : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final length = brush.size * (0.45 + 0.55 * stamp.pressure) * taper;
+      paint.color = color.withValues(
+        alpha: alpha * _pressureAlpha(brush, stamp.pressure),
+      );
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
       canvas.rotate(nibAngle);
@@ -477,13 +520,19 @@ class BrushRenderer {
         (n2 - 0.5) * brush.size * 0.16,
       );
       // 主印轻一点，再撒几颗大小不一的碎点，像粉笔在纸面上蹭出来的。
-      paint.color = color.withValues(alpha: alpha * (0.45 + 0.25 * n3));
+      paint.color = color.withValues(
+        alpha: alpha * _pressureAlpha(brush, stamp.pressure) * (0.45 + 0.25 * n3),
+      );
       canvas.drawCircle(stamp.position + offset, math.max(0.5, radius), paint);
       for (var k = 0; k < 4; k++) {
         final a = _noise(i * 5 + k, 9);
         final b = _noise(i * 5 + k, 10);
         final c = _noise(i * 5 + k, 11);
-        paint.color = color.withValues(alpha: alpha * (0.25 + 0.45 * c));
+        paint.color = color.withValues(
+          alpha: alpha *
+              _pressureAlpha(brush, stamp.pressure) *
+              (0.25 + 0.45 * c),
+        );
         canvas.drawCircle(
           stamp.position +
               Offset(
@@ -514,10 +563,12 @@ class BrushRenderer {
       math.max(0.8, brush.size * 0.08 * brush.settings.spacing),
     );
     final total = _totalTravelled(stamps);
-    paint.color = color.withValues(alpha: alpha);
 
     for (var i = 0; i < stamps.length; i++) {
       final stamp = stamps[i];
+      paint.color = color.withValues(
+        alpha: alpha * _pressureAlpha(brush, stamp.pressure),
+      );
       final prev = stamps[math.max(0, i - 1)].position;
       final next = stamps[math.min(stamps.length - 1, i + 1)].position;
       final dir = next - prev;
@@ -572,11 +623,12 @@ class BrushRenderer {
         0.6,
         brush.size * (0.85 + 0.15 * stamp.pressure) / 2 * taper,
       );
-      paint.color = color.withValues(alpha: perStamp);
+      final factor = _pressureAlpha(brush, stamp.pressure);
+      paint.color = color.withValues(alpha: perStamp * factor);
       canvas.drawCircle(stamp.position, r, paint);
       // 高光往左上偏，做出颜料凸起的观感。
       paint.color = Color.lerp(color, const Color(0xFFFFFFFF), 0.55)!
-          .withValues(alpha: perStamp * 0.35);
+          .withValues(alpha: perStamp * factor * 0.35);
       canvas.drawCircle(
         stamp.position - Offset(r * 0.22, r * 0.28),
         r * 0.55,
@@ -621,7 +673,10 @@ class BrushRenderer {
         final offset = (b / (bristles - 1) * 2 - 1) * radius * 0.9;
         final n = _noise(i * 11 + b, 21);
         paint.color = color.withValues(
-          alpha: alpha * brush.settings.flow * (0.35 + 0.55 * n),
+          alpha: alpha *
+              _pressureAlpha(brush, stamp.pressure) *
+              brush.settings.flow *
+              (0.35 + 0.55 * n),
         );
         canvas.drawCircle(
           stamp.position + normal * offset + tangent * (n - 0.5) * radius * 0.3,
@@ -661,7 +716,9 @@ class BrushRenderer {
         final distance = math.sqrt(_noise(i * 17 + d, 32)) * radius;
         final r = math.max(0.4, radius * (0.04 + 0.09 * _noise(i * 17 + d, 33)));
         paint.color = color.withValues(
-          alpha: alpha * (0.25 + 0.6 * _noise(i * 17 + d, 34)),
+          alpha: alpha *
+              _pressureAlpha(brush, stamp.pressure) *
+              (0.25 + 0.6 * _noise(i * 17 + d, 34)),
         );
         canvas.drawCircle(
           stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
@@ -795,10 +852,6 @@ class BrushRenderer {
     );
     final total = _totalTravelled(stamps);
     final baseScale = brush.size / tip.sourceSize;
-    paint.colorFilter = ColorFilter.mode(
-      color.withValues(alpha: alpha),
-      BlendMode.srcIn,
-    );
 
     final halfWidth = tip.image.width / 2;
     final halfHeight = tip.image.height / 2;
@@ -807,6 +860,12 @@ class BrushRenderer {
           ? 1.0
           : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
       final scale = baseScale * (0.8 + 0.2 * stamp.pressure) * taper;
+      paint.colorFilter = ColorFilter.mode(
+        color.withValues(
+          alpha: alpha * _pressureAlpha(brush, stamp.pressure),
+        ),
+        BlendMode.srcIn,
+      );
       canvas.save();
       canvas.translate(stamp.position.dx, stamp.position.dy);
       canvas.scale(scale);

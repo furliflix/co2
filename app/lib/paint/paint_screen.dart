@@ -13,6 +13,8 @@ import '../design/performance_prefs.dart';
 import '../ui_scope.dart';
 import 'document/document_codec.dart';
 import 'document/document_store.dart';
+import 'animation/video_export.dart';
+import 'timelapse/timelapse_recorder.dart';
 import '../design/co2_metrics.dart';
 import '../design/co2_type.dart';
 import 'abr/abr_loader.dart';
@@ -41,6 +43,7 @@ import 'ui/layers_sheet.dart';
 import 'ui/more_sheet.dart';
 import 'ui/paint_stats_hud.dart';
 import 'ui/press_scale.dart';
+import 'ui/sheet_title_bar.dart';
 import 'ui/tool_bar.dart';
 import 'ui/top_bar.dart';
 
@@ -89,6 +92,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   String? _edgeHint;
   Timer? _edgeTimer;
   Timer? _autosaveTimer;
+  TimelapseRecorder? _recorder;
 
   double get _dockInset {
     switch (_tool) {
@@ -251,6 +255,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   void dispose() {
     _edgeTimer?.cancel();
     _autosaveTimer?.cancel();
+    _recorder?.dispose();
     _controller.removeListener(_scheduleAutosave);
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
@@ -331,6 +336,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onSaveAs: _saveAs,
       onOpen: _openDocument,
       onExport: _export,
+      onRecord: _recorder != null ? _stopRecording : _startRecording,
+      recording: _recorder != null,
       onTransform: _startTransform,
       onEffects: () => showEffectsSheet(context, _controller),
       onAdjust: () => showAdjustSheet(context, _controller),
@@ -338,6 +345,136 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       onImmersive: () => setState(() => _immersive = true),
     );
     if (mounted) setState(() {});
+  }
+
+  Future<void> _startRecording() async {
+    if (_recorder != null) {
+      await _stopRecording();
+      return;
+    }
+    final recorder = TimelapseRecorder(_controller);
+    await recorder.start();
+    if (!mounted) {
+      recorder.dispose();
+      return;
+    }
+    setState(() => _recorder = recorder);
+    _toast(t('开始录制画布'));
+  }
+
+  Future<void> _stopRecording() async {
+    final recorder = _recorder;
+    if (recorder == null) return;
+    final recording = await recorder.stop();
+    if (!mounted) {
+      recorder.dispose();
+      return;
+    }
+    setState(() => _recorder = null);
+    recorder.dispose();
+    if (recording.frames.length < 2) {
+      _toast(t('没有录到过程'));
+      return;
+    }
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTitleBar(title: t('导出录屏')),
+            Text(
+              '${recording.frames.length} ${t('帧')} · '
+              '${recording.duration.inSeconds}s',
+              style: T.caption,
+            ),
+            const SizedBox(height: M.sm),
+            _RecordingAction(
+              icon: Icons.gif_box_outlined,
+              label: t('导出 GIF'),
+              onTap: () => Navigator.pop(sheetContext, 'gif'),
+            ),
+            if (VideoExport.supported)
+              _RecordingAction(
+                icon: Icons.movie_outlined,
+                label: t('导出视频'),
+                onTap: () => Navigator.pop(sheetContext, 'mp4'),
+              ),
+            _RecordingAction(
+              icon: Icons.delete_outline,
+              label: t('丢弃'),
+              danger: true,
+              onTap: () => Navigator.pop(sheetContext, 'discard'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null || choice == 'discard') return;
+    await _exportRecording(recording, choice == 'mp4');
+  }
+
+  Future<void> _exportRecording(
+    TimelapseRecording recording,
+    bool video,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(t('导出录屏中…'), style: T.body),
+        duration: const Duration(seconds: 20),
+      ),
+    );
+    try {
+      if (video) {
+        final path = await VideoExport.export(
+          count: recording.frames.length,
+          fps: recording.fps,
+          size: recording.size,
+          framePng: (index) async => recording.frames[index],
+        );
+        messenger.hideCurrentSnackBar();
+        if (path == null) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(t('导出失败'), style: T.body)),
+          );
+          return;
+        }
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(path, mimeType: 'video/mp4')]),
+        );
+      } else {
+        final bytes = await recording.toGif();
+        messenger.hideCurrentSnackBar();
+        if (bytes == null) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(t('导出失败'), style: T.body)),
+          );
+          return;
+        }
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                bytes,
+                name: 'timelapse.gif',
+                mimeType: 'image/gif',
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (error) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t('导出失败：{error}', {'error': '$error'}), style: T.body),
+        ),
+      );
+    }
   }
 
   void _startTransform() {
@@ -415,6 +552,19 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
               if (!_controller.liquifyActive &&
                   (_tool == PaintTool.brush || _tool == PaintTool.eraser))
                 ..._edgeSliders(),
+              if (_recorder != null)
+                Positioned(
+                  top: 10,
+                  right: 56,
+                  child: AnimatedBuilder(
+                    animation: _recorder!,
+                    builder: (context, _) => _RecordPill(
+                      elapsed: _recorder!.elapsed,
+                      frames: _recorder!.frameCount,
+                      onStop: _stopRecording,
+                    ),
+                  ),
+                ),
               Positioned(
                 top: 10,
                 right: 10,
@@ -674,6 +824,19 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             rectangleSelect: _rectSelect,
           ),
         ),
+        if (_recorder != null)
+          Positioned(
+            top: 72,
+            right: 40,
+            child: AnimatedBuilder(
+              animation: _recorder!,
+              builder: (context, _) => _RecordPill(
+                elapsed: _recorder!.elapsed,
+                frames: _recorder!.frameCount,
+                onStop: _stopRecording,
+              ),
+            ),
+          ),
         Positioned(
           left: 8,
           top: 8,
@@ -790,6 +953,101 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     );
   }
 
+}
+
+class _RecordPill extends StatelessWidget {
+  const _RecordPill({
+    required this.elapsed,
+    required this.frames,
+    required this.onStop,
+  });
+
+  final Duration elapsed;
+  final int frames;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final seconds = elapsed.inSeconds;
+    final time = '${(seconds ~/ 60).toString().padLeft(2, '0')}:'
+        '${(seconds % 60).toString().padLeft(2, '0')}';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: C.raised,
+        borderRadius: BorderRadius.circular(M.rPill),
+        boxShadow: M.floatShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: C.danger,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text('REC $time', style: T.micro.copyWith(color: C.ink)),
+          const SizedBox(width: 6),
+          Text('$frames', style: T.micro),
+          SizedBox(
+            width: 30,
+            height: 30,
+            child: PressScale(
+              onTap: onStop,
+              child: Center(
+                child: Icon(Icons.stop_circle, size: 18, color: C.danger),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecordingAction extends StatelessWidget {
+  const _RecordingAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = danger ? C.danger : C.ink;
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 52,
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rMd),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: tint),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label, style: T.label.copyWith(color: tint)),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: C.muted),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// 液化模式的底部控制条：四种形变、笔刷大小、强度、完成。

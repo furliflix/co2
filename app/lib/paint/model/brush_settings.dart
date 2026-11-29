@@ -8,6 +8,7 @@ class BrushSettings {
     this.flow = 1.0,
     this.taper = 0.75,
     this.height = 0,
+    this.pressureOpacity = 0.45,
   });
 
   /// 印章间距倍率。越小越连续、越慢；越大越像一串珠子。
@@ -25,17 +26,22 @@ class BrushSettings {
   /// 0..1 笔触高度，供 2.5D 光照算浮雕。
   final double height;
 
+  /// 0..1 压感透明度：轻按更透、重按更实。0 表示不响应压力。
+  final double pressureOpacity;
+
   BrushSettings copyWith({
     double? spacing,
     double? hardness,
     double? flow,
     double? taper,
+    double? pressureOpacity,
   }) {
     return BrushSettings(
       spacing: spacing ?? this.spacing,
       hardness: hardness ?? this.hardness,
       flow: flow ?? this.flow,
       taper: taper ?? this.taper,
+      pressureOpacity: pressureOpacity ?? this.pressureOpacity,
     );
   }
 
@@ -80,6 +86,7 @@ class BrushSettings {
         'flow': flow,
         'taper': taper,
         'height': height,
+        'pressureOpacity': pressureOpacity,
       };
 
   static BrushSettings fromJson(Map<String, dynamic>? raw) {
@@ -90,6 +97,8 @@ class BrushSettings {
       flow: (raw['flow'] as num?)?.toDouble() ?? 1.0,
       taper: (raw['taper'] as num?)?.toDouble() ?? 0.75,
       height: (raw['height'] as num?)?.toDouble() ?? 0,
+      pressureOpacity:
+          (raw['pressureOpacity'] as num?)?.toDouble() ?? 0.45,
     );
   }
 }

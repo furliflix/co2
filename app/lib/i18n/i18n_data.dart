@@ -387,4 +387,13 @@ const Map<String, Map<String, String>> translations = {
   '参考序列': {'en': 'Reference', 'ja': '参照', 'ko': '참조', 'es': 'Referencia'},
   '序列帧': {'en': 'Frame sequence', 'ja': '連番画像', 'ko': '연속 프레임', 'es': 'Secuencia de fotogramas'},
   '导出与工程': {'en': 'Project & export', 'ja': 'プロジェクトと書き出し', 'ko': '프로젝트 및 내보내기', 'es': 'Proyecto y exportación'},
+  '压感透明度': {'en': 'Pressure opacity', 'ja': '筆圧の不透明度', 'ko': '필압 불투명도', 'es': 'Opacidad por presión'},
+  '压感透明度让轻按更透、重按更实；流量只对叠加型笔尖有效；收笔是起笔/收尾的变细强度。': {'en': 'Pressure opacity makes light strokes more transparent and hard strokes more solid. Flow only affects buildup brushes; taper is the narrowing at both ends.', 'ja': '筆圧の不透明度は軽いタッチほど透明に、強く押すほど濃くなります。流量は重ね塗り系のみ、収筆は両端の細りです。', 'ko': '필압 불투명도는 가볍게 누르면 더 투명하고 세게 누르면 더 진해집니다. 흐름은 중첩형 브러시에만 적용되며, 테이퍼는 양끝의 가늘어짐입니다.', 'es': 'La opacidad por presión hace los trazos suaves más transparentes y los fuertes más sólidos. El flujo solo afecta a pinceles de acumulación; la afinación es el estrechamiento en los extremos.'},
+  '录屏画布': {'en': 'Canvas recording', 'ja': 'キャンバス録画', 'ko': '캔버스 녹화', 'es': 'Grabación del lienzo'},
+  '停止录屏': {'en': 'Stop recording', 'ja': '録画を停止', 'ko': '녹화 중지', 'es': 'Detener grabación'},
+  '开始录制画布': {'en': 'Canvas recording started', 'ja': 'キャンバス録画を開始しました', 'ko': '캔버스 녹화 시작', 'es': 'Grabación del lienzo iniciada'},
+  '没有录到过程': {'en': 'Nothing was recorded', 'ja': '録画された内容がありません', 'ko': '기록된 내용이 없습니다', 'es': 'No se grabó nada'},
+  '导出录屏': {'en': 'Export recording', 'ja': '録画を書き出す', 'ko': '녹화 내보내기', 'es': 'Exportar grabación'},
+  '丢弃': {'en': 'Discard', 'ja': '破棄', 'ko': '버리기', 'es': 'Descartar'},
+  '导出录屏中…': {'en': 'Exporting recording…', 'ja': '録画を書き出し中…', 'ko': '녹화 내보내는 중…', 'es': 'Exportando grabación…'},
 };

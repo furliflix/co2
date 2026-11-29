@@ -38,72 +38,87 @@ class _BrushSettingsSheet extends StatelessWidget {
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SheetTitleBar(
-                title: t('笔刷设置'),
-                trailing: Text(brush.displayName, style: T.caption),
-              ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SheetTitleBar(
+                  title: t('笔刷设置'),
+                  trailing: Text(brush.displayName, style: T.caption),
+                ),
 
-              const SizedBox(height: M.xs),
-              _Row(
-                label: t('间距'),
-                value: '${s.spacing.toStringAsFixed(2)}×',
-                child: Co2Slider(
-                  value: s.spacing,
-                  min: 0.5,
-                  max: 2.5,
-                  onChanged: (v) => update(s.copyWith(spacing: v)),
-                ),
-              ),
-              _Row(
-                label: t('硬度'),
-                value: '${(s.hardness * 100).round()}%',
-                child: Co2Slider(
-                  value: s.hardness,
-                  onChanged: (v) => update(s.copyWith(hardness: v)),
-                ),
-              ),
-              _Row(
-                label: t('流量'),
-                value: '${(s.flow * 100).round()}%',
-                child: Co2Slider(
-                  value: s.flow,
-                  min: 0.15,
-                  max: 1,
-                  onChanged: (v) => update(s.copyWith(flow: v)),
-                ),
-              ),
-              _Row(
-                label: t('收笔'),
-                value: '${(s.taper * 100).round()}%',
-                child: Co2Slider(
-                  value: s.taper,
-                  onChanged: (v) => update(s.copyWith(taper: v)),
-                ),
-              ),
-              const SizedBox(height: M.xs),
-              Text(
-                t('间距越小笔迹越连续；流量只对马克笔、水彩这类叠加型笔尖有效；收笔是起笔/收尾的变细强度。'),
-                style: T.caption,
-              ),
-              const SizedBox(height: M.sm),
-              PressScale(
-                onTap: () =>
-                    controller.setSettings(BrushSettings.defaultsFor(brush.type)),
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(M.rMd),
-                    border: Border.all(color: C.hairline, width: 1),
+                const SizedBox(height: M.xs),
+                _Row(
+                  label: t('间距'),
+                  value: '${s.spacing.toStringAsFixed(2)}×',
+                  child: Co2Slider(
+                    value: s.spacing,
+                    min: 0.5,
+                    max: 2.5,
+                    onChanged: (v) => update(s.copyWith(spacing: v)),
                   ),
-                  child: Text(t('恢复 {brush} 的默认手感', {'brush': brush.displayName}), style: T.caption),
                 ),
-              ),
-            ],
+                _Row(
+                  label: t('硬度'),
+                  value: '${(s.hardness * 100).round()}%',
+                  child: Co2Slider(
+                    value: s.hardness,
+                    onChanged: (v) => update(s.copyWith(hardness: v)),
+                  ),
+                ),
+                _Row(
+                  label: t('流量'),
+                  value: '${(s.flow * 100).round()}%',
+                  child: Co2Slider(
+                    value: s.flow,
+                    min: 0.15,
+                    max: 1,
+                    onChanged: (v) => update(s.copyWith(flow: v)),
+                  ),
+                ),
+                _Row(
+                  label: t('压感透明度'),
+                  value: '${(s.pressureOpacity * 100).round()}%',
+                  child: Co2Slider(
+                    value: s.pressureOpacity,
+                    max: 1,
+                    onChanged: (v) => update(s.copyWith(pressureOpacity: v)),
+                  ),
+                ),
+                _Row(
+                  label: t('收笔'),
+                  value: '${(s.taper * 100).round()}%',
+                  child: Co2Slider(
+                    value: s.taper,
+                    onChanged: (v) => update(s.copyWith(taper: v)),
+                  ),
+                ),
+                const SizedBox(height: M.xs),
+                Text(
+                  t('压感透明度让轻按更透、重按更实；流量只对叠加型笔尖有效；收笔是起笔/收尾的变细强度。'),
+                  style: T.caption,
+                ),
+                const SizedBox(height: M.sm),
+                PressScale(
+                  onTap: () => controller.setSettings(
+                    BrushSettings.defaultsFor(brush.type),
+                  ),
+                  child: Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(M.rMd),
+                      border: Border.all(color: C.hairline, width: 1),
+                    ),
+                    child: Text(
+                      t('恢复 {brush} 的默认手感', {'brush': brush.displayName}),
+                      style: T.caption,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
