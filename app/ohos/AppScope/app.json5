@@ -1,7 +1,7 @@
 {
   "app": {
     "bundleName": "hart.axolotl.co2",
-    "vendor": "FurWare",
+    "vendor": "Axolotl",
     "versionCode": 1000000,
     "versionName": "1.0.0",
     "icon": "$media:app_icon",

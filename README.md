@@ -218,4 +218,4 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 
 ## License
 
-Apache License 2.0 —— 见 [LICENSE](LICENSE)。
+Copyright 2026 Axolotl。Apache License 2.0 —— 见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)；第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

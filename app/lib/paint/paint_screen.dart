@@ -1462,7 +1462,7 @@ class _ToolRail extends StatelessWidget {
                 label: 'AI',
                 active: false,
                 onTap: onAi,
-                child: icon(Icons.auto_awesome, false),
+                child: Icon(Icons.auto_awesome, size: 22, color: C.accent),
               ),
             ],
           ),

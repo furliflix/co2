@@ -103,7 +103,7 @@ class ToolBar extends StatelessWidget {
               label: 'AI',
               active: false,
               onTap: onAi,
-              icon: const Icon(Icons.auto_awesome, size: 22),
+              icon: Icon(Icons.auto_awesome, size: 22, color: C.accent),
             ),
           ),
         ],
