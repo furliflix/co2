@@ -175,6 +175,25 @@ def draw_brush_grid(img, draw, x, y, w, h, cols=3, seed=7):
         draw.text((left + 16, bottom - label_h + 13), labels[i], font=f_label, fill=INK)
 
 
+def draw_frame_stack(draw, box):
+    x0, y0, x1, y1 = box
+    cw = (x1 - x0) * 0.62
+    ch = (y1 - y0) * 0.72
+    for i in range(4):
+        x = x0 + i * 42
+        y = y0 + i * 54
+        draw.rectangle((x, y, x + cw, y + ch), fill=WHITE, outline=HAIR, width=2)
+        if i < 3:
+            # 洋葱皮：后面的帧用低对比色
+            for k, c in enumerate([(210, 120, 120), (120, 170, 210), (120, 190, 140)]):
+                yy = y + 100 + k * 90
+                draw.line((x + 50, yy, x + cw - 50, yy + 12), fill=c, width=4)
+        else:
+            art_strokes(draw, (x + 30, y + 60, x + cw - 30, y + ch - 50), 3)
+    draw.rectangle((x0 + 40, y1 - 54, x0 + 300, y1 - 10), fill=BLACK)
+    draw.text((x0 + 56, y1 - 44), "逐帧 · 洋葱皮", font=f_label, fill=WHITE)
+    draw.rectangle((x0 + 330, y1 - 54, x0 + 440, y1 - 10), fill=BLUE)
+
 def draw_ui_timeline(draw, box):
     x0, y0, x1, y1 = box
     draw.rectangle((x0, y0, x1, y1), fill=WHITE, outline=HAIR, width=1)
@@ -248,8 +267,8 @@ def make_animation():
     img = Image.new("RGB", (W, H), SOFT)
     d = ImageDraw.Draw(img)
     header(img, d, 4, False)
-    hero_text(d, "手书动画，\n时间线像剪辑软件。", "逐帧绘制、播放头、洋葱皮、停留帧、音轨卡点\n导出 GIF / APNG / MP4", False)
-    draw_ui_timeline(d, (72, 780, W - 72, 1650))
+    hero_text(d, "手书动画，\n帧与帧之间。", "逐帧绘制 · 洋葱皮 · 停留帧 · 音轨卡点\n导出 GIF / APNG / MP4", False)
+    draw_frame_stack(d, (120, 790, W - 120, 1620))
     footer(d, False)
     return img
 

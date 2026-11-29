@@ -14,3 +14,16 @@
 这些是宣传海报，不是应用内的原始截图。需要商店要求的真实设备截图时，应在真机上重新截取画布、图层和动画界面。
 
 重新生成：`python3 marketing/generate.py`（需要 Pillow 和 Noto Sans CJK）。
+
+## PC / 2in1 横向版
+
+`landscape/` 下是六张 1920 × 1080 横图，用于 AGC 的 PC/2in1 应用介绍截图：
+
+| 文件 | 主题 |
+|---|---|
+| `landscape/01-hero.png` | 主视觉 |
+| `landscape/02-brushes.png` | 216 支笔刷 |
+| `landscape/03-lighting.png` | 2.5D 光影 |
+| `landscape/04-animation.png` | 手书动画（逐帧/洋葱皮，不再写“剪辑软件/轨道”） |
+| `landscape/05-cloud.png` | 云备份 |
+| `landscape/06-ai.png` | AI 助手 |
