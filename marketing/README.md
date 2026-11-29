@@ -38,4 +38,4 @@
 | `extra/02-light.png` | 一盏灯照亮每一笔厚度：高度图 + 三渲二 |
 | `extra/03-compat.png` | 手机、平板、2in1 同一张画布：降级链与性能档位 |
 
-重新生成：`python3 marketing/generate_extra.py`。`extra/co2-extra-promos.zip` 是六个文件的打包。
+重新生成：`python3 marketing/generate_extra.py`。
