@@ -114,52 +114,6 @@ class _MoreSheet extends StatelessWidget {
                   onOpen!();
                 },
               ),
-            _SheetSection(t('编辑')),
-            if (onTransform != null)
-              _ActionRow(
-                icon: Icons.open_with,
-                title: t('自由变换'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onTransform!();
-                },
-              ),
-            _SheetSection(t('效果')),
-            if (onEffects != null)
-              _ActionRow(
-                icon: Icons.tune,
-                title: t('滤镜与光影'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onEffects!();
-                },
-              ),
-            if (onAdjust != null)
-              _ActionRow(
-                icon: Icons.gradient,
-                title: t('图像调整'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onAdjust!();
-                },
-              ),
-            if (onLayerFilters != null)
-              _ActionRow(
-                icon: Icons.auto_fix_high,
-                title: t('图层滤镜'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onLayerFilters!();
-                },
-              ),
-            _ActionRow(
-              icon: Icons.water_drop_outlined,
-              title: t('液化'),
-              onTap: () {
-                Navigator.pop(context);
-                controller.enterLiquify();
-              },
-            ),
             _SheetSection(t('视图')),
             if (onImmersive != null)
               _ActionRow(

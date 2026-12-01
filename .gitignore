@@ -39,3 +39,7 @@ app/ohos/signing/
 app/flutter_*.log
 
 release/
+
+# Python
+__pycache__/
+*.pyc

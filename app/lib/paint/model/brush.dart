@@ -19,6 +19,8 @@ enum BrushType {
   liner,
   bristle,
   splatter,
+  ink,
+  spray,
   gouache,
   nature,
   impasto,
@@ -40,6 +42,8 @@ extension BrushTypeLabel on BrushType {
         BrushType.liner => t('针管笔'),
         BrushType.bristle => t('油画笔'),
         BrushType.splatter => t('喷溅'),
+        BrushType.ink => t('喷墨'),
+        BrushType.spray => t('喷漆'),
         BrushType.gouache => t('水粉'),
         BrushType.nature => t('自然纹理'),
         BrushType.impasto => t('高级厚涂'),
@@ -61,6 +65,8 @@ extension BrushTypeLabel on BrushType {
         BrushType.liner => t('细而均匀、收锋克制'),
         BrushType.bristle => t('鬃毛并排、有纹理'),
         BrushType.splatter => t('随机飞溅、颗粒散开'),
+        BrushType.ink => t('墨点聚集、湿边'),
+        BrushType.spray => t('细雾颗粒、边缘飞散'),
         BrushType.gouache => t('粉质覆盖、边缘柔和'),
         BrushType.nature => t('岩石、树皮、沙土等自然纹理'),
         BrushType.impasto => t('堆叠颜料、鬃毛脊线和高光'),
@@ -130,7 +136,9 @@ class Brush {
       type == BrushType.airbrush ||
       type == BrushType.thick ||
       type == BrushType.impasto ||
-      type == BrushType.splatter;
+      type == BrushType.splatter ||
+      type == BrushType.ink ||
+      type == BrushType.spray;
 
   Brush copyWith({
     BrushType? type,

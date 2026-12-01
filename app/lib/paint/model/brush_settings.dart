@@ -107,6 +107,10 @@ class BrushSettings {
             spacing: 0.5, hardness: 0.9, flow: 0.9, taper: 0.4, height: 0.7),
         BrushType.splatter => const BrushSettings(
             spacing: 1.4, hardness: 1.0, flow: 0.8, taper: 0.1, height: 0.2),
+        BrushType.ink => const BrushSettings(
+            spacing: 0.9, hardness: 0.9, flow: 0.85, taper: 0.2, height: 0.3),
+        BrushType.spray => const BrushSettings(
+            spacing: 0.5, hardness: 1.0, flow: 0.7, taper: 0.1, height: 0.1),
         BrushType.gouache => const BrushSettings(
             hardness: 0.55, flow: 0.9, taper: 0.5, height: 0.5),
         BrushType.custom => const BrushSettings(hardness: 1.0, taper: 0.5),

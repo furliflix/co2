@@ -445,7 +445,7 @@ class _AnimationScreenState extends State<AnimationScreen> {
                 color: _project.controller.brush.color,
                 onTool: (tool) => setState(() => _tool = tool),
                 onColor: _openColor,
-                onAssist: () {},
+                onTools: () {},
                 onAi: _openAi,
               ),
             ),

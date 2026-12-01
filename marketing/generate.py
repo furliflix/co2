@@ -231,7 +231,7 @@ def make_brushes():
     img = Image.new("RGB", (W, H), SOFT)
     d = ImageDraw.Draw(img)
     header(img, d, 2, False)
-    hero_text(d, "216 支笔刷，\n从岩石到厚涂。", "自然纹理 144 支 · 高级厚涂 56 支\n还可以把选区存成自己的 .co2p 笔刷", False)
+    hero_text(d, "200+ 支笔刷，\n从岩石到厚涂。", "自然纹理 144 支 · 高级厚涂 56 支\n还可以把选区存成自己的 .co2p 笔刷", False)
     draw_brush_grid(img, d, 72, 800, W - 144, 760, cols=3, seed=21)
     d.rectangle((72, 1600, 318, 1666), fill=BLUE)
     d.text((90, 1620), "大自然的手感", font=f_label, fill=BLACK)

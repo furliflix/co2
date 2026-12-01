@@ -28,6 +28,7 @@ import 'model/custom_brush.dart';
 import 'model/liquify.dart';
 import 'model/selection.dart';
 import 'model/paint_tool.dart';
+import 'model/text_op.dart';
 import 'ui/adjust_sheet.dart';
 import '../ai/ai_sheet.dart';
 import 'ui/assist_sheet.dart';
@@ -48,6 +49,7 @@ import 'ui/more_sheet.dart';
 import 'ui/paint_stats_hud.dart';
 import 'ui/press_scale.dart';
 import 'ui/sheet_title_bar.dart';
+import 'ui/text_sheet.dart';
 import 'ui/tool_bar.dart';
 import 'ui/top_bar.dart';
 
@@ -110,6 +112,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
       case PaintTool.pan:
       case PaintTool.select:
         return 0;
+      case PaintTool.text:
+        return 64;
     }
   }
 
@@ -268,6 +272,13 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   void _selectTool(PaintTool tool) {
     if (_controller.liquifyActive) _controller.exitLiquify();
+    if (tool == PaintTool.text) {
+      setState(() {
+        _tool = tool;
+        _libraryOpen = false;
+      });
+      return;
+    }
     setState(() {
       _tool = tool;
       _libraryOpen = false;
@@ -298,14 +309,53 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   Future<void> _openLayers() => showLayersSheet(context, _controller);
 
-  Future<void> _openAssist() => showAssistSheet(
+  Future<void> _openTools() => showToolSheet(
         context,
         _controller,
         onSelection: () {
           if (!mounted) return;
           setState(() => _tool = PaintTool.select);
         },
+        onText: _startText,
+        onLiquify: () {
+          if (!mounted) return;
+          _controller.enterLiquify();
+          setState(() {});
+        },
+        onSmudge: () {
+          if (!mounted) return;
+          _controller.enterSmudge();
+          setState(() {});
+        },
+        onTransform: _startTransform,
+        onEffects: () => showEffectsSheet(context, _controller),
+        onAdjust: () => showAdjustSheet(context, _controller),
+        onLayerFilters: () => showLayerFiltersSheet(context, _controller),
       );
+
+  Future<void> _startText({Offset? at, TextOp? initial}) async {
+    if (initial != null) {
+      _controller.selectText(initial);
+      setState(() => _tool = PaintTool.text);
+    }
+    final result = await showTextSheet(
+      context,
+      canvasSize: widget.canvasSize,
+      color: _controller.brush.color,
+      initial: initial,
+      at: at,
+      onDelete: initial == null ? null : () => _controller.deleteText(initial),
+    );
+    if (!mounted) return;
+    if (result != null) {
+      if (initial == null) {
+        _controller.addText(result);
+      } else {
+        _controller.updateText(initial, result);
+      }
+      setState(() => _tool = PaintTool.text);
+    }
+  }
 
   /// 打开一个 .co2。手机上用于导入分享来的文档，web 上用于从「文件」重开。
   Future<void> _openDocument() async {
@@ -612,6 +662,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                   tool: _tool,
                   onToggleImmersive: () =>
                       setState(() => _immersive = false),
+                  onTextCreate: (point) => _startText(at: point),
+                  onTextEdit: (op) => _startText(initial: op),
                 ),
               ),
               if (!_controller.liquifyActive &&
@@ -679,7 +731,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                         tool: _tool,
                         onTool: _selectTool,
                         onColor: _openColor,
-                        onAssist: _openAssist,
+                        onTools: _openTools,
                         onAi: _openAi,
                       ),
                       Expanded(
@@ -737,7 +789,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                                 color: _controller.brush.color,
                                 onTool: _selectTool,
                                 onColor: _openColor,
-                                onAssist: _openAssist,
+                                onTools: _openTools,
                                 onAi: _openAi,
                               ),
                       ),
@@ -815,6 +867,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   Widget _liquifyDock() => _LiquifyDock(
         controller: _controller,
+        smudge: _controller.liquifySmudge,
         onDone: () {
           _controller.exitLiquify();
           setState(() {});
@@ -889,6 +942,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             fitBottomInset: _dockInset,
             onToggleImmersive: () => setState(() => _immersive = true),
             rectangleSelect: _rectSelect,
+            onTextCreate: (point) => _startText(at: point),
+            onTextEdit: (op) => _startText(initial: op),
           ),
         ),
         if (_recorder != null)
@@ -947,6 +1002,18 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: FillDock(controller: _controller),
+              ),
+            ),
+          ),
+        if (_tool == PaintTool.text && !liquify)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: _TextDock(onNew: () => _startText()),
               ),
             ),
           ),
@@ -1123,10 +1190,15 @@ class _RecordingAction extends StatelessWidget {
 
 /// 液化模式的底部控制条：四种形变、笔刷大小、强度、完成。
 class _LiquifyDock extends StatelessWidget {
-  const _LiquifyDock({required this.controller, required this.onDone});
+  const _LiquifyDock({
+    required this.controller,
+    required this.onDone,
+    this.smudge = false,
+  });
 
   final PaintController controller;
   final VoidCallback onDone;
+  final bool smudge;
 
   @override
   Widget build(BuildContext context) {
@@ -1141,24 +1213,27 @@ class _LiquifyDock extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(t('液化'), style: T.label),
+              Text(t(smudge ? '涂抹' : '液化'), style: T.label),
               const Spacer(),
               Co2Chip(label: t('完成'), active: true, onTap: onDone),
             ],
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final mode in LiquifyMode.values)
-                Co2Chip(
-                  label: mode.label,
-                  active: controller.liquifyMode == mode,
-                  onTap: () => controller.setLiquifyMode(mode),
-                ),
-            ],
-          ),
+          if (!smudge) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final mode in LiquifyMode.values)
+                  Co2Chip(
+                    label: mode.label,
+                    active: controller.liquifyMode == mode,
+                    onTap: () => controller.setLiquifyMode(mode),
+                  ),
+              ],
+            ),
+          ] else
+            const SizedBox(height: 6),
           Row(
             children: [
               SizedBox(width: 44, child: Text(t('大小'), style: T.caption)),
@@ -1166,7 +1241,7 @@ class _LiquifyDock extends StatelessWidget {
                 child: Co2Slider(
                   value: controller.liquifySize,
                   min: 20,
-                  max: 400,
+                  max: 800,
                   height: 34,
                   onChanged: controller.setLiquifySize,
                 ),
@@ -1203,6 +1278,40 @@ class _LiquifyDock extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TextDock extends StatelessWidget {
+  const _TextDock({required this.onNew});
+
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: C.raised,
+        borderRadius: BorderRadius.circular(M.rLg),
+        border: Border.all(color: C.hairline, width: 1),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.text_fields, size: 18, color: C.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t('点画布添加文字，点已有文字编辑'),
+              style: T.caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Co2Chip(label: t('新文字'), active: true, onTap: onNew),
         ],
       ),
     );
@@ -1361,7 +1470,7 @@ class _ToolRail extends StatelessWidget {
     required this.tool,
     required this.onTool,
     required this.onColor,
-    required this.onAssist,
+    required this.onTools,
     required this.onAi,
   });
 
@@ -1369,7 +1478,7 @@ class _ToolRail extends StatelessWidget {
   final PaintTool tool;
   final ValueChanged<PaintTool> onTool;
   final VoidCallback onColor;
-  final VoidCallback onAssist;
+  final VoidCallback onTools;
   final VoidCallback onAi;
 
   @override
@@ -1453,10 +1562,10 @@ class _ToolRail extends StatelessWidget {
                 ),
               ),
               _RailButton(
-                label: t('辅助'),
-                active: false,
-                onTap: onAssist,
-                child: icon(Icons.straighten, false),
+                label: t('工具'),
+                active: tool == PaintTool.text,
+                onTap: onTools,
+                child: icon(Icons.handyman_outlined, false),
               ),
               _RailButton(
                 label: 'AI',

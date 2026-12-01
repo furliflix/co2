@@ -1,5 +1,6 @@
 
 import 'package:co2/i18n/i18n.dart';
+import 'package:co2/paint/model/brush_presets.dart';
 import 'package:co2/paint/paint_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:co2/ui_kit.dart';
@@ -21,9 +22,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.byIcon(Icons.straighten));
+    await tester.tap(find.byIcon(Icons.handyman_outlined));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.crop_free));
+    await tester.tap(find.text(t('手绘选区')));
     await tester.pumpAndSettle();
 
     expect(find.text(t('矩形选区')), findsOneWidget);
@@ -63,7 +64,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.handyman_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t('滤镜与光影')));
     await tester.pumpAndSettle();
@@ -81,7 +82,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.handyman_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t('图像调整')));
     await tester.pumpAndSettle();
@@ -103,7 +104,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.grid_view));
     await tester.pumpAndSettle();
 
-    expect(find.text(t('{n} 支笔', {'n': '216'})), findsOneWidget);
+    expect(
+      find.text(t('{n} 支笔', {'n': '${brushPresets.length}'})),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField).last, t('花岗岩'));
     await tester.pumpAndSettle();
     expect(find.textContaining(t('花岗岩')), findsWidgets);

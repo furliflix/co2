@@ -12,25 +12,59 @@ import 'co2_slider.dart';
 import 'press_scale.dart';
 import 'sheet_title_bar.dart';
 
-Future<void> showAssistSheet(
+/// 「工具」面板：低频但常用的绘制/变换/辅助功能都收在这里。
+Future<void> showToolSheet(
   BuildContext context,
   PaintController controller, {
   VoidCallback? onSelection,
+  VoidCallback? onLiquify,
+  VoidCallback? onSmudge,
+  VoidCallback? onText,
+  VoidCallback? onTransform,
+  VoidCallback? onEffects,
+  VoidCallback? onAdjust,
+  VoidCallback? onLayerFilters,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) =>
-        _AssistSheet(controller: controller, onSelection: onSelection),
+    builder: (_) => _ToolSheet(
+      controller: controller,
+      onSelection: onSelection,
+      onLiquify: onLiquify,
+      onSmudge: onSmudge,
+      onText: onText,
+      onTransform: onTransform,
+      onEffects: onEffects,
+      onAdjust: onAdjust,
+      onLayerFilters: onLayerFilters,
+    ),
   );
 }
 
-class _AssistSheet extends StatelessWidget {
-  const _AssistSheet({required this.controller, this.onSelection});
+class _ToolSheet extends StatelessWidget {
+  const _ToolSheet({
+    required this.controller,
+    this.onSelection,
+    this.onLiquify,
+    this.onSmudge,
+    this.onText,
+    this.onTransform,
+    this.onEffects,
+    this.onAdjust,
+    this.onLayerFilters,
+  });
 
   final PaintController controller;
   final VoidCallback? onSelection;
+  final VoidCallback? onLiquify;
+  final VoidCallback? onSmudge;
+  final VoidCallback? onText;
+  final VoidCallback? onTransform;
+  final VoidCallback? onEffects;
+  final VoidCallback? onAdjust;
+  final VoidCallback? onLayerFilters;
 
   static final List<(SymmetryMode, String)> _symmetryModes = [
     (SymmetryMode.none, t('关')),
@@ -46,6 +80,12 @@ class _AssistSheet extends StatelessWidget {
     (PerspectiveMode.twoPoint, t('两点')),
   ];
 
+  void _run(BuildContext context, VoidCallback? action) {
+    if (action == null) return;
+    Navigator.pop(context);
+    action();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -60,8 +100,65 @@ class _AssistSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SheetTitleBar(title: t('辅助')),
+                SheetTitleBar(title: t('工具')),
                 const SizedBox(height: M.sm),
+                Text(t('绘制'), style: T.micro.copyWith(color: C.disabled)),
+                const SizedBox(height: M.xs),
+                if (onText != null)
+                  _ToolAction(
+                    icon: Icons.text_fields,
+                    title: t('文字'),
+                    hint: t('字号、描边、投影与旋转'),
+                    onTap: () => _run(context, onText),
+                  ),
+                if (onSmudge != null)
+                  _ToolAction(
+                    icon: Icons.water_drop_outlined,
+                    title: t('涂抹'),
+                    hint: t('把已有颜色顺着笔迹拖开'),
+                    onTap: () => _run(context, onSmudge),
+                  ),
+                if (onLiquify != null)
+                  _ToolAction(
+                    icon: Icons.blur_on,
+                    title: t('液化'),
+                    hint: t('推挤、旋转、膨胀、收缩、扭曲'),
+                    onTap: () => _run(context, onLiquify),
+                  ),
+                if (onTransform != null ||
+                    onEffects != null ||
+                    onAdjust != null ||
+                    onLayerFilters != null) ...[
+                  const SizedBox(height: M.md),
+                  Text(t('编辑'), style: T.micro.copyWith(color: C.disabled)),
+                  const SizedBox(height: M.xs),
+                  if (onTransform != null)
+                    _ToolAction(
+                      icon: Icons.open_with,
+                      title: t('自由变换'),
+                      hint: t('移动、缩放、旋转当前图层'),
+                      onTap: () => _run(context, onTransform),
+                    ),
+                  if (onEffects != null)
+                    _ToolAction(
+                      icon: Icons.tune,
+                      title: t('滤镜与光影'),
+                      onTap: () => _run(context, onEffects),
+                    ),
+                  if (onAdjust != null)
+                    _ToolAction(
+                      icon: Icons.gradient,
+                      title: t('图像调整'),
+                      onTap: () => _run(context, onAdjust),
+                    ),
+                  if (onLayerFilters != null)
+                    _ToolAction(
+                      icon: Icons.auto_fix_high,
+                      title: t('图层滤镜'),
+                      onTap: () => _run(context, onLayerFilters),
+                    ),
+                ],
+                const SizedBox(height: M.md),
                 Text(t('对称'), style: T.label),
                 const SizedBox(height: M.xs),
                 Wrap(
@@ -129,10 +226,7 @@ class _AssistSheet extends StatelessWidget {
                   Text(t('选区'), style: T.micro.copyWith(color: C.disabled)),
                   const SizedBox(height: M.xs),
                   PressScale(
-                    onTap: () {
-                      Navigator.pop(context);
-                      onSelection!();
-                    },
+                    onTap: () => _run(context, onSelection),
                     child: Container(
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -157,6 +251,60 @@ class _AssistSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _ToolAction extends StatelessWidget {
+  const _ToolAction({
+    required this.icon,
+    required this.title,
+    this.hint,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 52,
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: C.field,
+          borderRadius: BorderRadius.circular(M.rMd),
+          border: Border.all(color: C.hairlineSoft, width: 1),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: C.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: T.label),
+                  if (hint != null)
+                    Text(
+                      hint!,
+                      style: T.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: C.muted),
+          ],
+        ),
+      ),
     );
   }
 }

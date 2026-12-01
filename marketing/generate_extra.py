@@ -210,7 +210,7 @@ def make_free():
     phone(img, d, 300, 700, 500, 810, BANDS)
     stamp(d, 72, 720)
     check_rows(d, 1600, ["无开屏广告", "无横幅 / 插屏", "无订阅墙"])
-    d.text((72, 1668), "216 支笔刷、套索、蒙版、滤镜与云备份，全部包含。", font=F_SMALL, fill=LIGHT_MUTED)
+    d.text((72, 1668), "200+ 支笔刷、套索、蒙版、滤镜与云备份，全部包含。", font=F_SMALL, fill=LIGHT_MUTED)
     footer(d)
     return img
 
@@ -363,7 +363,7 @@ def lmake_free():
     lstamp(d, x - 100, y - 40)
     for i, label in enumerate(["无开屏广告", "无横幅 / 插屏", "无订阅墙"]):
         lcheck(d, 110, 640 + i * 70, label)
-    d.text((110, 860), "216 支笔刷、套索、蒙版、滤镜与云备份，全部包含。",
+    d.text((110, 860), "200+ 支笔刷、套索、蒙版、滤镜与云备份，全部包含。",
            font=gl.F_SMALL, fill=LIGHT_MUTED)
     lfooter(d)
     return img

@@ -21,6 +21,7 @@ import '../grain_texture.dart';
 import '../lighting_shader.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
+import '../model/text_op.dart';
 
 /// 画布与手势层。
 ///
@@ -40,6 +41,8 @@ class CanvasView extends StatefulWidget {
     this.paperColor,
     this.onToggleImmersive,
     this.rectangleSelect = false,
+    this.onTextCreate,
+    this.onTextEdit,
   });
 
   final PaintController controller;
@@ -64,6 +67,10 @@ class CanvasView extends StatefulWidget {
 
   /// 浮动参数条占掉的高度，居中时要从视口里扣掉。
   final double fitBottomInset;
+
+  /// 文字工具：点空白画布新建，点已有文字编辑。
+  final void Function(Offset position)? onTextCreate;
+  final void Function(TextOp op)? onTextEdit;
 
   @override
   State<CanvasView> createState() => _CanvasViewState();
@@ -111,6 +118,11 @@ class _CanvasViewState extends State<CanvasView> {
   Offset? _lastScreenPoint;
   int? _pickPointer;
   Offset _lastPick = Offset.zero;
+  int? _textPointer;
+  TextOp? _textStartOp;
+  Offset? _textCreateAt;
+  Offset _textGrab = Offset.zero;
+  bool _textMoved = false;
 
   @override
   Widget build(BuildContext context) {
@@ -279,6 +291,19 @@ class _CanvasViewState extends State<CanvasView> {
           _selectPoints
             ..clear()
             ..add(_selectStart!);
+        case PaintTool.text:
+          final point = widget.viewport.toDocument(event.localPosition);
+          final hit = widget.controller.textAt(point);
+          _textPointer = event.pointer;
+          _textMoved = false;
+          _textCreateAt = hit == null ? point : null;
+          _textStartOp = hit;
+          if (hit != null) {
+            _textGrab = point - hit.position;
+            widget.controller.selectText(hit);
+          } else {
+            widget.controller.selectText(null);
+          }
       }
     }
   }
@@ -316,6 +341,17 @@ class _CanvasViewState extends State<CanvasView> {
     _fillPointer = null;
     _pickPointer = null;
     _panPointer = null;
+    if (_textPointer != null) {
+      final start = _textStartOp;
+      final current = widget.controller.selectedText;
+      if (start != null && current != null && !identical(current, start)) {
+        widget.controller.previewText(current, start);
+      }
+      _textPointer = null;
+      _textStartOp = null;
+      _textCreateAt = null;
+      _textMoved = false;
+    }
   }
 
 
@@ -432,6 +468,23 @@ class _CanvasViewState extends State<CanvasView> {
       );
       return;
     }
+    if (_textPointer == event.pointer) {
+      final start = _textStartOp;
+      if (start == null) return;
+      final point = widget.viewport.toDocument(event.localPosition);
+      if (!_textMoved && (point - (start.position + _textGrab)).distance > 2) {
+        _textMoved = true;
+      }
+      if (_textMoved) {
+        final before = widget.controller.selectedText ?? start;
+        widget.controller.previewText(
+          before,
+          (widget.controller.selectedText ?? start)
+              .copyWith(position: point - _textGrab),
+        );
+      }
+      return;
+    }
     if (_pickPointer == event.pointer) {
       if ((event.localPosition - _lastPick).distance > 10) {
         _lastPick = event.localPosition;
@@ -545,6 +598,24 @@ class _CanvasViewState extends State<CanvasView> {
     if (_liquifyPointer == event.pointer) {
       _liquifyPointer = null;
       widget.controller.endLiquify();
+    }
+    if (_textPointer == event.pointer) {
+      final start = _textStartOp;
+      final createAt = _textCreateAt;
+      final current = widget.controller.selectedText;
+      _textPointer = null;
+      _textStartOp = null;
+      _textCreateAt = null;
+      if (start != null) {
+        if (_textMoved && current != null && !identical(current, start)) {
+          widget.controller.commitTextEdit(start, current);
+        } else if (!_textMoved) {
+          widget.onTextEdit?.call(start);
+        }
+      } else if (createAt != null) {
+        widget.onTextCreate?.call(createAt);
+      }
+      _textMoved = false;
     }
     if (_drawPointer == event.pointer) {
       _endStroke();
@@ -918,7 +989,11 @@ class _DocumentPainter extends CustomPainter {
           target.rotate(controller.transformRotation);
           target.scale(controller.transformScale);
           target.translate(-center.dx, -center.dy);
-          target.drawImage(source, Offset.zero, Paint());
+          target.drawImage(
+            source,
+            Offset.zero,
+            Paint()..filterQuality = FilterQuality.medium,
+          );
           target.restore();
           if (clipBase != null) {
             target.saveLayer(
@@ -965,11 +1040,16 @@ class _DocumentPainter extends CustomPainter {
             ..blendMode = layer.blend.mode,
         );
         if (preview != null) {
-          target.drawImage(preview, Offset.zero, Paint());
+          target.drawImage(
+            preview,
+            Offset.zero,
+            Paint()..filterQuality = FilterQuality.medium,
+          );
         } else {
           target.drawPicture(layer.picture(document));
         }
-        final heightMap = layer.height;
+        // 液化/涂抹预览已经把形变烘进像素；这里再叠旧高度图会出重影。
+        final heightMap = preview == null ? layer.height : null;
         if (heightMap != null && controller.effects.hasLight) {
           final radians = controller.effects.lightAngle * math.pi / 180;
           final relief = controller.effects.relief.clamp(0.0, 1.0);

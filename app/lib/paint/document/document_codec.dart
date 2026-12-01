@@ -14,6 +14,7 @@ import '../model/layer_group.dart';
 import '../model/layer_op.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
+import '../model/text_op.dart';
 import '../model/symmetry.dart';
 
 /// 从 .co2 解出来的文档，用来构造 PaintController。
@@ -106,6 +107,26 @@ class DocumentCodec {
               'color': op.color.toARGB32(),
               'radial': op.radial,
               if (op.clip != null) 'clip': op.clip!.toJson(),
+            });
+          case TextOp():
+            ops.add({
+              'type': 'text',
+              'id': op.id,
+              'text': op.text,
+              'x': op.position.dx,
+              'y': op.position.dy,
+              'width': op.width,
+              'fontSize': op.fontSize,
+              'color': op.color.toARGB32(),
+              'family': op.family.name,
+              'bold': op.bold,
+              'italic': op.italic,
+              'align': op.align.name,
+              'letterSpacing': op.letterSpacing,
+              'lineHeight': op.lineHeight,
+              'rotation': op.rotation,
+              'opacity': op.opacity,
+              'effect': op.effect.name,
             });
           case ImageOp():
             ops.add({'type': 'image', 'asset': await addImage(op.image)});
@@ -244,6 +265,36 @@ class DocumentCodec {
       if (maskAsset != null) layer.mask = await image(maskAsset);
 
       for (final opRaw in (raw['ops'] as List).cast<Map<String, dynamic>>()) {
+        if (opRaw['type'] == 'text') {
+          layer.addOp(TextOp(
+            id: opRaw['id'] as String? ?? 'text-${layer.ops.length}',
+            text: opRaw['text'] as String? ?? '',
+            position: Offset(
+              (opRaw['x'] as num?)?.toDouble() ?? 0,
+              (opRaw['y'] as num?)?.toDouble() ?? 0,
+            ),
+            width: (opRaw['width'] as num?)?.toDouble() ?? 0,
+            fontSize: (opRaw['fontSize'] as num?)?.toDouble() ?? 64,
+            color: Color((opRaw['color'] as num?)?.toInt() ?? 0xFF000000),
+            family: TextFamily.values.byName(
+              opRaw['family'] as String? ?? TextFamily.sans.name,
+            ),
+            bold: opRaw['bold'] as bool? ?? false,
+            italic: opRaw['italic'] as bool? ?? false,
+            align: TextAlign.values.byName(
+              opRaw['align'] as String? ?? TextAlign.left.name,
+            ),
+            letterSpacing:
+                (opRaw['letterSpacing'] as num?)?.toDouble() ?? 0,
+            lineHeight: (opRaw['lineHeight'] as num?)?.toDouble() ?? 1.2,
+            rotation: (opRaw['rotation'] as num?)?.toDouble() ?? 0,
+            opacity: (opRaw['opacity'] as num?)?.toDouble() ?? 1,
+            effect: TextEffect.values.byName(
+              opRaw['effect'] as String? ?? TextEffect.solid.name,
+            ),
+          ));
+          continue;
+        }
         if (opRaw['type'] == 'image') {
           layer.addOp(ImageOp(await image(opRaw['asset'] as String)));
           continue;

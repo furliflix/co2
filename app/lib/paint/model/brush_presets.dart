@@ -149,6 +149,22 @@ final List<BrushPreset> _builtInPresets = [
     category: BrushCategory.texture,
   ),
   BrushPreset(
+    name: t('喷墨'),
+    type: BrushType.ink,
+    settings: const BrushSettings(
+        spacing: 0.9, hardness: 0.9, flow: 0.85, taper: 0.2, height: 0.3),
+    size: 48,
+    category: BrushCategory.texture,
+  ),
+  BrushPreset(
+    name: t('喷漆'),
+    type: BrushType.spray,
+    settings: const BrushSettings(
+        spacing: 0.5, hardness: 1.0, flow: 0.7, taper: 0.1, height: 0.1),
+    size: 96,
+    category: BrushCategory.special,
+  ),
+  BrushPreset(
     name: t('喷溅'),
     type: BrushType.splatter,
     settings: const BrushSettings(

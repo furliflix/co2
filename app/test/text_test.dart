@@ -1,0 +1,71 @@
+import 'dart:ui';
+
+import 'package:co2/paint/document/document_codec.dart';
+import 'package:co2/paint/engine/paint_controller.dart';
+import 'package:co2/paint/model/text_op.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+TextOp _text({String id = 't1', Offset position = const Offset(40, 60)}) {
+  return TextOp(
+    id: id,
+    text: 'CO2 画布',
+    position: position,
+    width: 320,
+    fontSize: 64,
+    effect: TextEffect.glow,
+    rotation: 0.2,
+    opacity: 0.8,
+  );
+}
+
+void main() {
+  testWidgets('文字能添加、移动、删除并撤销', (tester) async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    final op = _text();
+    controller.addText(op);
+    expect(controller.activeLayer!.ops.whereType<TextOp>(), hasLength(1));
+    expect(op.measure(controller.canvasSize).width, greaterThan(0));
+
+    final moved = op.copyWith(position: const Offset(90, 120));
+    controller.updateText(op, moved);
+    expect(controller.activeLayer!.ops.whereType<TextOp>().single.position,
+        const Offset(90, 120));
+
+    controller.undo();
+    expect(controller.activeLayer!.ops.whereType<TextOp>().single.position,
+        const Offset(40, 60));
+
+    controller.undo();
+    expect(controller.activeLayer!.ops.whereType<TextOp>(), isEmpty);
+  });
+
+  test('文字操作能随 .co2 保存与读取', () async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    final op = _text();
+    controller.addText(op);
+
+    final bytes = await DocumentCodec.encode(controller, name: 'text');
+    final decoded = await DocumentCodec.decode(bytes);
+    final text =
+        decoded.layers[1].ops.whereType<TextOp>().single;
+
+    expect(text.text, 'CO2 画布');
+    expect(text.position, const Offset(40, 60));
+    expect(text.effect, TextEffect.glow);
+    expect(text.opacity, closeTo(0.8, 1e-6));
+    expect(text.rotation, closeTo(0.2, 1e-6));
+  });
+
+  testWidgets('液化范围上限提高到 800，涂抹走同一套栅格管线', (tester) async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    controller.setLiquifySize(2000);
+    expect(controller.liquifySize, 800);
+
+    controller.enterSmudge();
+    expect(controller.liquifyActive, isTrue);
+    expect(controller.liquifySmudge, isTrue);
+    controller.exitLiquify();
+    expect(controller.liquifyActive, isFalse);
+    expect(controller.liquifySmudge, isFalse);
+  });
+}

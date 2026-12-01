@@ -25,6 +25,7 @@ import '../model/liquify.dart';
 import '../model/perspective.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
+import '../model/text_op.dart';
 import '../model/symmetry.dart';
 import '../document/document_codec.dart';
 
@@ -299,6 +300,111 @@ class PaintController extends ChangeNotifier {
       layerId: layer.id,
       undo: () => layer.detachOp(op),
       redo: () => layer.addOp(op),
+    ));
+    _bump();
+  }
+
+  // ---------------------------------------------------------------- 文字
+
+  TextOp? _selectedText;
+
+  TextOp? get selectedText => _selectedText;
+
+  void selectText(TextOp? op) {
+    if (identical(_selectedText, op)) return;
+    _selectedText = op;
+    _bump();
+  }
+
+  /// 当前图层里离点击最近、且命中的文字。
+  TextOp? textAt(Offset point) {
+    final layer = activeLayer;
+    if (layer == null) return null;
+    for (final op in layer.ops.reversed) {
+      if (op is TextOp && op.hitTest(point, canvasSize)) return op;
+    }
+    return null;
+  }
+
+  PaintLayer? _layerOfOp(LayerOp op) {
+    for (final layer in _layers) {
+      if (layer.ops.contains(op)) return layer;
+    }
+    return null;
+  }
+
+  void addText(TextOp op) {
+    final layer = activeLayer;
+    if (layer == null || !layer.canDraw) return;
+    _clearRedo();
+    layer.addOp(op);
+    _selectedText = op;
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () {
+        layer.detachOp(op);
+        if (identical(_selectedText, op)) _selectedText = null;
+      },
+      redo: () {
+        layer.addOp(op);
+        _selectedText = op;
+      },
+    ));
+    _bump();
+  }
+
+  /// 拖动文字时的即时替换，不进历史。
+  void previewText(TextOp before, TextOp after) {
+    final layer = _layerOfOp(before);
+    if (layer == null) return;
+    final next = List<LayerOp>.of(layer.ops);
+    final index = next.indexOf(before);
+    if (index < 0) return;
+    next[index] = after;
+    layer.replaceOps(next);
+    _selectedText = after;
+    _bump();
+  }
+
+  /// 拖完/改完落一次历史。
+  void commitTextEdit(TextOp before, TextOp after) {
+    final layer = _layerOfOp(after);
+    if (layer == null) return;
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => _swapText(layer, after, before),
+      redo: () => _swapText(layer, before, after),
+    ));
+    _bump();
+  }
+
+  void _swapText(PaintLayer layer, LayerOp from, LayerOp to) {
+    final list = List<LayerOp>.of(layer.ops);
+    final index = list.indexOf(from);
+    if (index < 0) return;
+    list[index] = to;
+    layer.replaceOps(list);
+    if (to is TextOp) _selectedText = to;
+    _bump();
+  }
+
+  void updateText(TextOp before, TextOp after) {
+    if (identical(before, after)) return;
+    previewText(before, after);
+    commitTextEdit(before, after);
+  }
+
+  void deleteText(TextOp op) {
+    final layer = _layerOfOp(op);
+    if (layer == null) return;
+    _clearRedo();
+    layer.detachOp(op);
+    if (identical(_selectedText, op)) _selectedText = null;
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () => layer.addOp(op),
+      redo: () => layer.detachOp(op),
     ));
     _bump();
   }
@@ -580,8 +686,9 @@ class PaintController extends ChangeNotifier {
   // ---------------------------------------------------------------- 液化
 
   bool _liquifyActive = false;
+  bool _liquifySmudge = false;
   LiquifyMode _liquifyMode = LiquifyMode.push;
-  double _liquifySize = 140;
+  double _liquifySize = 240;
   double _liquifyStrength = 0.5;
   String? _liquifyLayerId;
   List<LayerOp>? _liquifyOriginalOps;
@@ -590,6 +697,7 @@ class PaintController extends ChangeNotifier {
   Offset? _liquifyLast;
   Timer? _liquifyTimer;
   bool _liquifyChanged = false;
+  int _liquifyVersion = 0;
   int _liquifyWidth = 0;
   int _liquifyHeight = 0;
 
@@ -775,6 +883,7 @@ class PaintController extends ChangeNotifier {
   }
 
   bool get liquifyActive => _liquifyActive;
+  bool get liquifySmudge => _liquifySmudge;
   Image? get liquifyPreview => _liquifyPreview;
   String? get liquifyPreviewLayerId => _liquifyLayerId;
   LiquifyMode get liquifyMode => _liquifyMode;
@@ -783,6 +892,18 @@ class PaintController extends ChangeNotifier {
 
   void enterLiquify() {
     if (_maskLayerId != null) exitMaskEditing();
+    _liquifySmudge = false;
+    _liquifyActive = true;
+    _bump();
+  }
+
+  /// 涂抹：和液化共用同一套栅格拖拽，只是固定为推挤、按笔刷大小取范围。
+  void enterSmudge() {
+    if (_maskLayerId != null) exitMaskEditing();
+    _liquifySmudge = true;
+    _liquifyMode = LiquifyMode.push;
+    _liquifySize = brush.size.clamp(40.0, 800.0);
+    _liquifyStrength = 0.65;
     _liquifyActive = true;
     _bump();
   }
@@ -790,6 +911,7 @@ class PaintController extends ChangeNotifier {
   void exitLiquify() {
     cancelLiquify();
     _liquifyActive = false;
+    _liquifySmudge = false;
     _bump();
   }
 
@@ -799,7 +921,7 @@ class PaintController extends ChangeNotifier {
   }
 
   void setLiquifySize(double value) {
-    _liquifySize = value.clamp(20.0, 400.0);
+    _liquifySize = value.clamp(20.0, 800.0);
     _bump();
   }
 
@@ -838,6 +960,7 @@ class PaintController extends ChangeNotifier {
     _liquifyPixels = data.buffer.asUint8List();
     _liquifyLast = point;
     _liquifyChanged = false;
+    _liquifyVersion++;
 
     final preview = await _decodeLiquifyPixels();
     if (_liquifyPixels == null || !_liquifyActive) {
@@ -874,6 +997,7 @@ class PaintController extends ChangeNotifier {
       );
     }
     _liquifyChanged = true;
+    _liquifyVersion++;
     _scheduleLiquifyPreview();
   }
 
@@ -892,6 +1016,7 @@ class PaintController extends ChangeNotifier {
       return;
     }
 
+    _liquifyVersion++;
     final image = await _decodeLiquifyPixels();
     final previous = _liquifyPreview;
     layer.replaceOps([ImageOp(image)]);
@@ -944,11 +1069,15 @@ class PaintController extends ChangeNotifier {
 
   void _scheduleLiquifyPreview() {
     if (_liquifyTimer != null) return;
-    _liquifyTimer = Timer(const Duration(milliseconds: 60), () async {
+    _liquifyTimer = Timer(const Duration(milliseconds: 80), () async {
       _liquifyTimer = null;
       if (!_liquifyActive || _liquifyPixels == null) return;
+      final version = _liquifyVersion;
       final image = await _decodeLiquifyPixels();
-      if (!_liquifyActive || _liquifyPixels == null) {
+      if (!_liquifyActive ||
+          _liquifyPixels == null ||
+          version != _liquifyVersion) {
+        // 解码期间又拖了一笔：这张已经过期，丢掉，等最新的那张。
         image.dispose();
         return;
       }

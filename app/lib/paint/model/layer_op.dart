@@ -8,7 +8,7 @@ import 'symmetry.dart';
 ///
 /// 矢量笔迹保留成路径（缩放任意倍率都清晰、能导出真矢量），
 /// 填充/导入这类本质上是像素的内容保留成图像——位图不会被强行矢量化。
-sealed class LayerOp {
+abstract class LayerOp {
   const LayerOp();
 
   void paint(Canvas canvas, Size documentSize);
@@ -137,6 +137,11 @@ class ImageOp extends LayerOp {
 
   @override
   void paint(Canvas canvas, Size documentSize) {
-    canvas.drawImage(image, Offset.zero, Paint());
+    // 大画布导出后在手机上按 ~35% 显示，最近邻会把位图边缘放大成锯齿方块。
+    canvas.drawImage(
+      image,
+      Offset.zero,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
   }
 }

@@ -155,6 +155,10 @@ class BrushRenderer {
         _bristle(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.splatter:
         _splatter(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.ink:
+        _ink(canvas, points, brush, paint, color, alpha, cumulative);
+      case BrushType.spray:
+        _spray(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.gouache:
         _gouache(canvas, points, brush, paint, color, alpha, cumulative);
       case BrushType.nature:
@@ -727,6 +731,141 @@ class BrushRenderer {
         canvas.drawCircle(
           stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
           r,
+          paint,
+        );
+      }
+    }
+  }
+
+
+  // ---------------------------------------------------------------- 喷墨
+
+  /// 喷墨：墨点聚成不规则的一团，外圈有湿边，周围带几滴飞墨。
+  ///
+  /// 和喷溅的区别是「聚」：喷溅是散开的颗粒，喷墨先成一个实心墨核，
+  /// 再在边缘挂湿边和卫星点，叠涂会像墨积起来一样加深。
+  static void _ink(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final spacing =
+        math.max(0.8, brush.size * 0.10 * brush.settings.spacing);
+    final stamps = _resample(points, spacing);
+    final total = _totalTravelled(stamps);
+    final flow = brush.settings.flow.clamp(0.15, 1.0);
+
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final radius =
+          math.max(0.8, brush.size * (0.5 + 0.5 * stamp.pressure) / 2 * taper);
+      final baseAlpha = alpha *
+          _pressureAlpha(brush, stamp.pressure) *
+          (0.30 + 0.50 * flow);
+
+      // 墨核：几团错位的实心圆叠成一个不规则形状。
+      paint.style = PaintingStyle.fill;
+      final blobs = 3 + (flow * 3).round();
+      for (var b = 0; b < blobs; b++) {
+        final angle = _noise(i * 19 + b, 61) * math.pi * 2;
+        final distance = math.sqrt(_noise(i * 19 + b, 62)) * radius * 0.34;
+        final r = radius * (0.40 + 0.30 * _noise(i * 19 + b, 63));
+        paint.color = color.withValues(
+          alpha: baseAlpha * (0.55 + 0.45 * _noise(i * 19 + b, 64)),
+        );
+        canvas.drawCircle(
+          stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
+          r,
+          paint,
+        );
+      }
+
+      // 湿边：只在轮廓上留一圈更深的墨。
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, radius * 0.10);
+      paint.color = color.withValues(alpha: baseAlpha * 0.42);
+      canvas.drawCircle(stamp.position, radius * 0.88, paint);
+
+      // 卫星墨点。
+      paint
+        ..style = PaintingStyle.fill
+        ..strokeWidth = 0;
+      for (var d = 0; d < 2; d++) {
+        final angle = _noise(i * 23 + d, 65) * math.pi * 2;
+        final distance = radius * (1.0 + 0.45 * _noise(i * 23 + d, 66));
+        final r = math.max(0.6, radius * 0.07 * _noise(i * 23 + d, 67));
+        paint.color = color.withValues(alpha: baseAlpha * 0.7);
+        canvas.drawCircle(
+          stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
+          r,
+          paint,
+        );
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- 喷漆
+
+  /// 喷漆：大量细颗粒以高斯分布落在笔迹周围，边缘越飞越稀。
+  ///
+  /// 和喷枪的区别是颗粒感：喷枪是连续的软雾，喷漆是一颗颗颜料点，
+  /// 近看有噪点，重复喷会逐渐堆实。
+  static void _spray(
+    Canvas canvas,
+    List<StrokePoint> points,
+    Brush brush,
+    Paint paint,
+    Color color,
+    double alpha,
+    List<double>? cumulative,
+  ) {
+    final spacing =
+        math.max(0.6, brush.size * 0.05 * brush.settings.spacing);
+    final stamps = _resample(points, spacing);
+    final total = _totalTravelled(stamps);
+    final flow = brush.settings.flow.clamp(0.15, 1.0);
+    paint.style = PaintingStyle.fill;
+
+    for (var i = 0; i < stamps.length; i++) {
+      final stamp = stamps[i];
+      final taper = cumulative == null
+          ? 1.0
+          : _taperFactor(stamp.travelled, total, brush.size, brush.settings.taper);
+      final radius =
+          math.max(0.8, brush.size * (0.5 + 0.5 * stamp.pressure) / 2 * taper);
+      final dots = 10 + (flow * 14).round();
+      final dotAlpha = alpha * _pressureAlpha(brush, stamp.pressure) * flow * 0.20;
+
+      for (var d = 0; d < dots; d++) {
+        final angle = _noise(i * 29 + d, 71) * math.pi * 2;
+        final distance = math.sqrt(_noise(i * 29 + d, 72)) * radius * 1.08;
+        final r = math.max(0.35, radius * (0.012 + 0.020 * _noise(i * 29 + d, 73)));
+        paint.color = color.withValues(
+          alpha: dotAlpha * (0.35 + 0.65 * _noise(i * 29 + d, 74)),
+        );
+        canvas.drawCircle(
+          stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
+          r,
+          paint,
+        );
+      }
+
+      // 偶尔一颗挂下来的漆滴。
+      if (_noise(i, 75) > 0.80) {
+        final angle = _noise(i, 76) * math.pi * 2;
+        final distance = radius * (0.55 + 0.35 * _noise(i, 77));
+        paint.color = color.withValues(alpha: dotAlpha * 3.2);
+        canvas.drawCircle(
+          stamp.position + Offset(math.cos(angle), math.sin(angle)) * distance,
+          math.max(1.0, radius * 0.055),
           paint,
         );
       }

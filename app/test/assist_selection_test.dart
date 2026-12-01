@@ -13,7 +13,7 @@ void main() {
         home: Builder(
           builder: (context) => Center(
             child: TextButton(
-              onPressed: () => showAssistSheet(
+              onPressed: () => showToolSheet(
                 context,
                 controller,
                 onSelection: () => called = true,

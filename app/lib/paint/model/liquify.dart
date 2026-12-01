@@ -34,7 +34,7 @@ class LiquifyWarp {
     required LiquifyMode mode,
     required Offset delta,
   }) {
-    final r = radius.clamp(1.0, 400.0);
+    final r = radius.clamp(1.0, 800.0);
     final s = strength.clamp(0.0, 1.0);
     if (mode == LiquifyMode.push && delta.distance < 0.01) return;
 
@@ -85,9 +85,10 @@ class LiquifyWarp {
             sx = center.dx + dx * k;
             sy = center.dy + dy * k;
           case LiquifyMode.ripple:
-            final amp = (4 + 16 * s) * falloff;
-            sx = x + math.sin((x + y) * 0.09) * amp;
-            sy = y + math.cos((x - y) * 0.07) * amp;
+            // 低频、低振幅的长波：旧版 0.09 的频率在缩小显示时像锯齿方块。
+            final amp = (radius * 0.08 * s + 2) * falloff;
+            sx = x + math.sin(y * 0.018 + x * 0.004) * amp;
+            sy = y + math.cos(x * 0.018 - y * 0.004) * amp;
         }
 
         _sample(

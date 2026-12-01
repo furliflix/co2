@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:co2/i18n/i18n.dart';
 
 import 'layer_op.dart';
+import 'text_op.dart';
 
 enum LayerBlend { normal, multiply, screen, overlay, softLight, darken, lighten }
 
@@ -131,6 +132,10 @@ class PaintLayer {
         case StrokeOp():
           rect = op.stroke.bounds;
         case ImageOp() || GradientOp() || EraseRegionOp() || FillRegionOp():
+          rect = ui.Offset.zero & document;
+        case TextOp():
+          rect = op.rotatedBounds(document).inflate(4);
+        default:
           rect = ui.Offset.zero & document;
       }
       result = result == null ? rect : result.expandToInclude(rect);

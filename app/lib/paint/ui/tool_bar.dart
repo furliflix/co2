@@ -19,7 +19,7 @@ class ToolBar extends StatelessWidget {
     required this.color,
     required this.onTool,
     required this.onColor,
-    required this.onAssist,
+    required this.onTools,
     required this.onAi,
   });
 
@@ -27,7 +27,7 @@ class ToolBar extends StatelessWidget {
   final Color color;
   final ValueChanged<PaintTool> onTool;
   final VoidCallback onColor;
-  final VoidCallback onAssist;
+  final VoidCallback onTools;
   final VoidCallback onAi;
 
   @override
@@ -92,10 +92,10 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: t('辅助'),
-              active: false,
-              onTap: onAssist,
-              icon: const Icon(Icons.straighten, size: 22),
+              label: t('工具'),
+              active: tool == PaintTool.text,
+              onTap: onTools,
+              icon: const Icon(Icons.handyman_outlined, size: 22),
             ),
           ),
           Expanded(

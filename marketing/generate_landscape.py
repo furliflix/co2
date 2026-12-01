@@ -67,7 +67,7 @@ def make_hero():
 
 def make_brushes():
     img = Image.new("RGB", (W, H), SOFT); d = ImageDraw.Draw(img)
-    header(d, 2, False); copy(d, "216 支笔刷，\n从岩石到厚涂。", "自然纹理 144 支 · 高级厚涂 56 支\n还可以把选区存成自己的 .co2p 笔刷", False)
+    header(d, 2, False); copy(d, "200+ 支笔刷，\n从岩石到厚涂。", "自然纹理 144 支 · 高级厚涂 56 支\n还可以把选区存成自己的 .co2p 笔刷", False)
     g.draw_brush_grid(img, d, 920, 150, 910, 760, cols=3, seed=21)
     footer(d, False); return img
 
