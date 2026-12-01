@@ -8,6 +8,7 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
 import '../model/layer.dart';
+import '../model/layer_adjustment.dart';
 import '../model/layer_group.dart';
 import 'co2_chip.dart';
 import 'co2_slider.dart';
@@ -199,6 +200,11 @@ class _LayersSheetState extends State<_LayersSheet> {
                       onTap: () => _confirmDelete(context),
                     ),
                     _HeaderAction(
+                      icon: Icons.tune,
+                      label: t('新建调整图层'),
+                      onTap: () => controller.addAdjustmentLayer(),
+                    ),
+                    _HeaderAction(
                       icon: Icons.create_new_folder_outlined,
                       label: t('新建组'),
                       onTap: () => controller.addGroup(),
@@ -212,6 +218,72 @@ class _LayersSheetState extends State<_LayersSheet> {
                 ),
               ),
             ),
+            if (active != null && active.isAdjustment)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Column(
+                  children: [
+                    _AdjustmentRow(
+                      label: t('亮度'),
+                      value: active.adjustment!.brightness,
+                      min: -1,
+                      max: 1,
+                      display:
+                          '${(active.adjustment!.brightness * 100).round()}%',
+                      onChanged: (v) => controller.setAdjustment(
+                        active.id,
+                        active.adjustment!.copyWith(brightness: v),
+                      ),
+                    ),
+                    _AdjustmentRow(
+                      label: t('对比度'),
+                      value: active.adjustment!.contrast,
+                      min: -1,
+                      max: 1,
+                      display:
+                          '${(active.adjustment!.contrast * 100).round()}%',
+                      onChanged: (v) => controller.setAdjustment(
+                        active.id,
+                        active.adjustment!.copyWith(contrast: v),
+                      ),
+                    ),
+                    _AdjustmentRow(
+                      label: t('饱和度'),
+                      value: active.adjustment!.saturation,
+                      min: -1,
+                      max: 1,
+                      display:
+                          '${(active.adjustment!.saturation * 100).round()}%',
+                      onChanged: (v) => controller.setAdjustment(
+                        active.id,
+                        active.adjustment!.copyWith(saturation: v),
+                      ),
+                    ),
+                    _AdjustmentRow(
+                      label: t('色相'),
+                      value: active.adjustment!.hue,
+                      min: -180,
+                      max: 180,
+                      display: '${active.adjustment!.hue.round()}°',
+                      onChanged: (v) => controller.setAdjustment(
+                        active.id,
+                        active.adjustment!.copyWith(hue: v),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Co2Chip(
+                        label: t('重置'),
+                        active: false,
+                        onTap: () => controller.setAdjustment(
+                          active.id,
+                          const LayerAdjustment(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (_moreOpen && active != null && active.canDraw)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -679,12 +751,19 @@ class _LayerRow extends StatelessWidget {
                     Text(
                       layer.name,
                       style: T.label.copyWith(
-                        color: layer.canDraw ? C.ink : C.muted,
+                        color: layer.canDraw || layer.isAdjustment
+                            ? C.ink
+                            : C.muted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (layer.isBackground)
+                    if (layer.isAdjustment)
+                      Text(
+                        t('调整图层 · 影响下方'),
+                        style: T.micro.copyWith(color: C.accent),
+                      )
+                    else if (layer.isBackground)
                       Text(t('不可绘制'), style: T.micro)
                     else if (layer.mask != null)
                       Text(
@@ -730,6 +809,46 @@ class _LayerRow extends StatelessWidget {
   }
 }
 
+class _AdjustmentRow extends StatelessWidget {
+  const _AdjustmentRow({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.display,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final String display;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(width: 56, child: Text(label, style: T.caption)),
+        Expanded(
+          child: Co2Slider(
+            value: value,
+            min: min,
+            max: max,
+            height: 30,
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: 46,
+          child: Text(display, style: T.value, textAlign: TextAlign.right),
+        ),
+      ],
+    );
+  }
+}
+
 class _LayerThumbnail extends StatelessWidget {
   const _LayerThumbnail({required this.layer, required this.documentSize});
 
@@ -747,9 +866,13 @@ class _LayerThumbnail extends StatelessWidget {
         borderRadius: BorderRadius.circular(M.rSm),
         border: Border.all(color: C.hairlineSoft, width: 1),
       ),
-      child: CustomPaint(
-        painter: _ThumbnailPainter(layer, documentSize),
-      ),
+      child: layer.isAdjustment
+          ? Center(
+              child: Icon(Icons.tune, size: 20, color: C.accent),
+            )
+          : CustomPaint(
+              painter: _ThumbnailPainter(layer, documentSize),
+            ),
     );
   }
 }

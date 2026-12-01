@@ -25,6 +25,7 @@ import '../model/liquify.dart';
 import '../model/perspective.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
+import '../model/layer_adjustment.dart';
 import '../model/text_op.dart';
 import '../model/symmetry.dart';
 import '../document/document_codec.dart';
@@ -1811,7 +1812,20 @@ class PaintController extends ChangeNotifier {
       );
     }
 
+    final adjustments = _layers
+        .where((layer) => layer.isAdjustment && layer.visible)
+        .toList();
+    for (final adjustment in adjustments.reversed) {
+      canvas.saveLayer(
+        rect,
+        Paint()..colorFilter = ColorFilter.matrix(adjustment.adjustment!.matrix),
+      );
+    }
     for (final layer in _layers) {
+      if (layer.isAdjustment) {
+        if (layer.visible) canvas.restore();
+        continue;
+      }
       if (!layer.visible || layer.isBackground || layer.isEmpty) continue;
       canvas.saveLayer(
         rect,
@@ -1909,7 +1923,7 @@ class PaintController extends ChangeNotifier {
     if (_activeId == id) return;
     if (_liquifyPixels != null) cancelLiquify();
     final layer = layerById(id);
-    if (layer == null || !layer.canDraw) return;
+    if (layer == null || (!layer.canDraw && !layer.isAdjustment)) return;
     _activeId = id;
     if (_maskLayerId != id) _maskLayerId = null;
     _bump();
@@ -2004,11 +2018,34 @@ class PaintController extends ChangeNotifier {
     return layer;
   }
 
+  PaintLayer? addAdjustmentLayer() {
+    final count = _layers.where((l) => l.isAdjustment).length + 1;
+    final layer = PaintLayer(
+      id: _nextId(),
+      name: t('调整 {n}', {'n': '$count'}),
+    )..adjustment = const LayerAdjustment();
+    _layers.add(layer);
+    _activeId = layer.id;
+    _maskLayerId = null;
+    _clearRedo();
+    _bump();
+    return layer;
+  }
+
+  void setAdjustment(String id, LayerAdjustment value) {
+    final layer = layerById(id);
+    if (layer == null || !layer.isAdjustment) return;
+    layer.adjustment = value;
+    layer.invalidate();
+    _bump();
+  }
+
   void removeLayer(String id) {
     final index = _layers.indexWhere((l) => l.id == id);
     if (index < 0) return;
     final layer = _layers[index];
-    if (!layer.canDraw || paintLayerCount <= 1) return;
+    if (layer.isBackground) return;
+    if (!layer.isAdjustment && paintLayerCount <= 1) return;
 
     // 先清掉这一层的历史（此时图层还在，能判断哪些图像仍被引用），再释放图层。
     _purgeLayerHistory(id);

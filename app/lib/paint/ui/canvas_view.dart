@@ -942,8 +942,31 @@ class _DocumentPainter extends CustomPainter {
       return null;
     }
 
+    bool layerRenders(PaintLayer layer) {
+      if (!layer.visible || layer.isBackground) return false;
+      final group = controller.groupById(layer.groupId);
+      return group == null || group.visible;
+    }
+
     void paintLayers(Canvas target) {
+      // 调整图层从下往上影响所有已画内容：按从上到下的顺序先开嵌套
+      // saveLayer，再在遇到调整层时逐层 restore 把颜色矩阵加上去。
+      final adjustments = controller.layers
+          .where((layer) => layer.isAdjustment && layerRenders(layer))
+          .toList();
+      for (final adjustment in adjustments.reversed) {
+        target.saveLayer(
+          documentRect,
+          Paint()
+            ..colorFilter =
+                ColorFilter.matrix(adjustment.adjustment!.matrix),
+        );
+      }
       for (final layer in controller.layers) {
+        if (layer.isAdjustment) {
+          if (layerRenders(layer)) target.restore();
+          continue;
+        }
         if (!layer.visible || layer.isBackground) continue;
         final group = controller.groupById(layer.groupId);
         if (group != null && !group.visible) continue;

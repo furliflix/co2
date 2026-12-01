@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
+import 'package:co2/paint/model/layer_adjustment.dart';
 import 'package:co2/paint/model/text_op.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,6 +78,35 @@ void main() {
     controller.setChannelView(ChannelView.red);
     expect(controller.channelView, ChannelView.red);
     expect(controller.channelView.matrix, isNotNull);
+  });
+
+  test('调整图层不存像素、影响下方并可随文档保存', () async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    final layer = controller.addAdjustmentLayer()!;
+    expect(layer.isAdjustment, isTrue);
+    expect(layer.canDraw, isFalse);
+    controller.setAdjustment(
+      layer.id,
+      const LayerAdjustment(brightness: 0.25, saturation: 0.4, hue: 30),
+    );
+    expect(layer.adjustment!.brightness, closeTo(0.25, 1e-9));
+
+    final bytes = await DocumentCodec.encode(controller, name: 'adj');
+    final decoded = await DocumentCodec.decode(bytes);
+    final decodedLayer = decoded.layers.firstWhere((l) => l.isAdjustment);
+    expect(decodedLayer.isAdjustment, isTrue);
+    expect(decodedLayer.adjustment!.saturation, closeTo(0.4, 1e-9));
+    expect(decodedLayer.adjustment!.hue, closeTo(30, 1e-9));
+  });
+
+  test('调整矩阵：中性是单位阵，亮度会抬高 RGB', () {
+    const neutral = LayerAdjustment();
+    expect(neutral.isNeutral, isTrue);
+    final m = const LayerAdjustment(brightness: 0.5).matrix;
+    // 第 5 列是 0–255 偏移
+    expect(m[4], closeTo(127.5, 1e-6));
+    final bright = const LayerAdjustment(contrast: 0.3).matrix;
+    expect(bright[0], closeTo(1.3, 1e-9));
   });
 
   testWidgets('液化范围上限提高到 800，涂抹走同一套栅格管线', (tester) async {

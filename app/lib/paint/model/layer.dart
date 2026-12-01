@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:co2/i18n/i18n.dart';
 
 import 'layer_op.dart';
+import 'layer_adjustment.dart';
 import 'selection.dart';
 import 'text_op.dart';
 
@@ -76,6 +77,11 @@ class PaintLayer {
   /// 矢量蒙版：用路径裁切整层，非破坏，随时可清。
   SelectionRegion? vectorMask;
 
+  /// 调整图层：非空时这一层不存内容，只对下方图层做颜色调整。
+  LayerAdjustment? adjustment;
+
+  bool get isAdjustment => adjustment != null;
+
   /// 笔触高度图（灰度 + alpha），用于 2.5D 光照。
   ui.Image? height;
 
@@ -84,7 +90,7 @@ class PaintLayer {
   bool _dirty = true;
   bool _hasEraser = false;
 
-  bool get canDraw => !isBackground;
+  bool get canDraw => !isBackground && adjustment == null;
   bool get isEmpty => ops.isEmpty;
   bool get hasEraser => _hasEraser;
 
