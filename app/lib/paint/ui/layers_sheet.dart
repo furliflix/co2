@@ -270,6 +270,39 @@ class _LayersSheetState extends State<_LayersSheet> {
                 ),
               ),
             if (active != null && active.canDraw)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.polyline, size: 18, color: C.muted),
+                    const SizedBox(width: 8),
+                    Text(t('矢量蒙版'), style: T.caption),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        active.vectorMask == null ? t('未添加') : t('已裁切'),
+                        style: T.micro.copyWith(color: C.disabled),
+                      ),
+                    ),
+                    if (active.vectorMask == null)
+                      Co2Chip(
+                        label: t('从选区创建'),
+                        active: false,
+                        onTap: controller.selection == null
+                            ? null
+                            : () => controller
+                                .applyVectorMaskFromSelection(active.id),
+                      )
+                    else
+                      Co2Chip(
+                        label: t('清除'),
+                        active: false,
+                        onTap: () => controller.clearVectorMask(active.id),
+                      ),
+                  ],
+                ),
+              ),
+            if (active != null && active.canDraw)
               PressScale(
                 onTap: () => setState(() => _moreOpen = !_moreOpen),
                 child: Padding(

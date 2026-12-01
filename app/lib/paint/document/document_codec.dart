@@ -146,6 +146,7 @@ class DocumentCodec {
         'z': layer.z,
         if (layer.groupId != null) 'group': layer.groupId,
         'mask': layer.mask == null ? null : await addImage(layer.mask!),
+        'vectorMask': layer.vectorMask?.toJson(),
         'ops': ops,
       });
     }
@@ -259,7 +260,10 @@ class DocumentCodec {
                   : LayerBlend.normal.name),
         )
         ..z = (raw['z'] as num?)?.toDouble() ?? 0
-        ..groupId = raw['group'] as String?;
+        ..groupId = raw['group'] as String?
+        ..vectorMask = SelectionRegion.fromJson(
+          (raw['vectorMask'] as Map?)?.cast<String, dynamic>(),
+        );
 
       final maskAsset = raw['mask'] as String?;
       if (maskAsset != null) layer.mask = await image(maskAsset);

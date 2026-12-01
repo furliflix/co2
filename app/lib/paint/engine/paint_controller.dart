@@ -47,6 +47,40 @@ class _HistoryEntry {
   final void Function()? dispose;
 }
 
+/// 通道查看：只看某一个通道的灰度，导出不受影响。
+enum ChannelView { all, red, green, blue, alpha }
+
+extension ChannelViewMatrix on ChannelView {
+  /// Flutter 的 4x5 颜色矩阵，最后一列是 0–255 偏移。
+  List<double>? get matrix => switch (this) {
+        ChannelView.all => null,
+        ChannelView.red => const [
+            1, 0, 0, 0, 0,
+            1, 0, 0, 0, 0,
+            1, 0, 0, 0, 0,
+            0, 0, 0, 1, 0,
+          ],
+        ChannelView.green => const [
+            0, 1, 0, 0, 0,
+            0, 1, 0, 0, 0,
+            0, 1, 0, 0, 0,
+            0, 0, 0, 1, 0,
+          ],
+        ChannelView.blue => const [
+            0, 0, 1, 0, 0,
+            0, 0, 1, 0, 0,
+            0, 0, 1, 0, 0,
+            0, 0, 0, 1, 0,
+          ],
+        ChannelView.alpha => const [
+            0, 0, 0, 1, 0,
+            0, 0, 0, 1, 0,
+            0, 0, 0, 1, 0,
+            0, 0, 0, 1, 0,
+          ],
+      };
+}
+
 /// 文档状态。
 ///
 /// 图层内容是操作序列：笔迹保留为矢量，填充/导入保留为位图。
@@ -300,6 +334,54 @@ class PaintController extends ChangeNotifier {
       layerId: layer.id,
       undo: () => layer.detachOp(op),
       redo: () => layer.addOp(op),
+    ));
+    _bump();
+  }
+
+  // ---------------------------------------------------------------- 矢量蒙版
+
+  /// 把当前选区收成图层的矢量蒙版（非破坏，随时可清）。
+  void applyVectorMaskFromSelection(String layerId) {
+    final layer = layerById(layerId);
+    final region = _selection;
+    if (layer == null || region == null || !region.isActive) return;
+    final before = layer.vectorMask;
+    layer.vectorMask = region;
+    layer.invalidate();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () {
+        layer.vectorMask = before;
+        layer.invalidate();
+        _bump();
+      },
+      redo: () {
+        layer.vectorMask = region;
+        layer.invalidate();
+        _bump();
+      },
+    ));
+    _bump();
+  }
+
+  void clearVectorMask(String layerId) {
+    final layer = layerById(layerId);
+    if (layer == null || layer.vectorMask == null) return;
+    final before = layer.vectorMask;
+    layer.vectorMask = null;
+    layer.invalidate();
+    _push(_HistoryEntry(
+      layerId: layer.id,
+      undo: () {
+        layer.vectorMask = before;
+        layer.invalidate();
+        _bump();
+      },
+      redo: () {
+        layer.vectorMask = null;
+        layer.invalidate();
+        _bump();
+      },
     ));
     _bump();
   }
@@ -684,6 +766,16 @@ class PaintController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------- 液化
+
+  ChannelView _channelView = ChannelView.all;
+
+  ChannelView get channelView => _channelView;
+
+  void setChannelView(ChannelView value) {
+    if (_channelView == value) return;
+    _channelView = value;
+    _bump();
+  }
 
   bool _liquifyActive = false;
   bool _liquifySmudge = false;

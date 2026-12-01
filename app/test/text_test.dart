@@ -56,6 +56,29 @@ void main() {
     expect(text.rotation, closeTo(0.2, 1e-6));
   });
 
+  test('矢量蒙版随文档保存并可撤销', () async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    controller.setSelection(const Rect.fromLTWH(20, 20, 100, 100));
+    final layer = controller.activeLayer!;
+    controller.applyVectorMaskFromSelection(layer.id);
+    expect(layer.vectorMask, isNotNull);
+
+    final bytes = await DocumentCodec.encode(controller, name: 'mask');
+    final decoded = await DocumentCodec.decode(bytes);
+    expect(decoded.layers[1].vectorMask, isNotNull);
+
+    controller.undo();
+    expect(layer.vectorMask, isNull);
+  });
+
+  test('通道查看只影响预览', () {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    expect(controller.channelView.matrix, isNull);
+    controller.setChannelView(ChannelView.red);
+    expect(controller.channelView, ChannelView.red);
+    expect(controller.channelView.matrix, isNotNull);
+  });
+
   testWidgets('液化范围上限提高到 800，涂抹走同一套栅格管线', (tester) async {
     final controller = PaintController(canvasSize: const Size(400, 400));
     controller.setLiquifySize(2000);

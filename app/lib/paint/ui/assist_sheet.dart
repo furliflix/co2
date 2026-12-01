@@ -221,6 +221,27 @@ class _ToolSheet extends StatelessWidget {
                       ),
                   ],
                 ),
+                const SizedBox(height: M.md),
+                Text(t('通道'), style: T.label),
+                const SizedBox(height: M.xs),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (view, label) in [
+                      (ChannelView.all, t('RGB')),
+                      (ChannelView.red, 'R'),
+                      (ChannelView.green, 'G'),
+                      (ChannelView.blue, 'B'),
+                      (ChannelView.alpha, 'A'),
+                    ])
+                      Co2Chip(
+                        label: label,
+                        active: controller.channelView == view,
+                        onTap: () => controller.setChannelView(view),
+                      ),
+                  ],
+                ),
                 if (onSelection != null) ...[
                   const SizedBox(height: M.lg),
                   Text(t('选区'), style: T.micro.copyWith(color: C.disabled)),

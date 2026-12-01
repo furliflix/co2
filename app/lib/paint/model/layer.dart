@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:co2/i18n/i18n.dart';
 
 import 'layer_op.dart';
+import 'selection.dart';
 import 'text_op.dart';
 
 enum LayerBlend { normal, multiply, screen, overlay, softLight, darken, lighten }
@@ -71,6 +72,9 @@ class PaintLayer {
 
   /// 图层蒙版：alpha 通道即可见度（1 显示 / 0 隐藏）。null 表示没有蒙版。
   ui.Image? mask;
+
+  /// 矢量蒙版：用路径裁切整层，非破坏，随时可清。
+  SelectionRegion? vectorMask;
 
   /// 笔触高度图（灰度 + alpha），用于 2.5D 光照。
   ui.Image? height;

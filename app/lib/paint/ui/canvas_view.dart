@@ -841,6 +841,15 @@ class _DocumentPainter extends CustomPainter {
     canvas.translate(viewport.offset.dx, viewport.offset.dy);
     canvas.scale(viewport.scale);
 
+    // 通道查看：只影响预览，导出仍走完整颜色。
+    final channelMatrix = controller.channelView.matrix;
+    if (channelMatrix != null) {
+      canvas.saveLayer(
+        Offset.zero & document,
+        Paint()..colorFilter = ColorFilter.matrix(channelMatrix),
+      );
+    }
+
     // 反转色是整幅作品（含白纸）的负片；开启时纸面进反转组里再画。
     final paperPaint = Paint()..color = paperColor ?? C.paper;
     if (!controller.effects.hasInvert) {
@@ -1013,6 +1022,7 @@ class _DocumentPainter extends CustomPainter {
             liveHere ||
             preview != null ||
             layer.clipping ||
+            layer.vectorMask != null ||
             layer.blend != LayerBlend.normal;
 
         if (!needsGroup) {
@@ -1039,6 +1049,10 @@ class _DocumentPainter extends CustomPainter {
             ..color = Color.fromRGBO(0, 0, 0, layerOpacity)
             ..blendMode = layer.blend.mode,
         );
+        final vectorMask = layer.vectorMask;
+        if (vectorMask != null) {
+          target.clipPath(vectorMask.toPath(document), doAntiAlias: true);
+        }
         if (preview != null) {
           target.drawImage(
             preview,
@@ -1199,6 +1213,8 @@ class _DocumentPainter extends CustomPainter {
           ..color = Color.fromRGBO(255, 255, 255, effects.grain * 0.55),
       );
     }
+
+    if (channelMatrix != null) canvas.restore();
 
     // 蒙版编辑中：笔迹不落在画面上，用半透明强调色标出作用范围。
     if (live != null && maskEditing) {
