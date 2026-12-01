@@ -5,7 +5,7 @@
 | 文件 | 主题 |
 |---|---|
 | `01-hero.png` | 主视觉：画布属于你自己 |
-| `02-brushes.png` | 216 支笔刷：岩石到厚涂 |
+| `02-brushes.png` | 200+ 支笔刷：岩石到厚涂 |
 | `03-lighting.png` | 2.5D 光影与三渲二 |
 | `04-animation.png` | 手书动画时间线 |
 | `05-cloud.png` | WebDAV / NAS 云备份 |
@@ -22,7 +22,7 @@
 | 文件 | 主题 |
 |---|---|
 | `landscape/01-hero.png` | 主视觉 |
-| `landscape/02-brushes.png` | 216 支笔刷 |
+| `landscape/02-brushes.png` | 200+ 支笔刷 |
 | `landscape/03-lighting.png` | 2.5D 光影 |
 | `landscape/04-animation.png` | 手书动画（逐帧/洋葱皮，不再写“剪辑软件/轨道”） |
 | `landscape/05-cloud.png` | 云备份 |
