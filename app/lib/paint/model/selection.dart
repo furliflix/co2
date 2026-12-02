@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-enum SelectionShape { lasso, rectangle, ellipse }
+enum SelectionShape { lasso, rectangle, ellipse, wand }
 
 /// 椭圆用 64 个点近似，导出/裁切时仍然是一个闭合多边形。
 List<Offset> ellipseSelectionPoints(Rect rect, {int segments = 64}) {
@@ -29,19 +29,34 @@ class SelectionRegion {
           rect.bottomRight,
           rect.bottomLeft,
         ],
-        _exactRect = rect;
+        _exactRect = rect,
+        _runs = null;
 
   SelectionRegion.points(List<Offset> points, {this.inverted = false})
       : points = List<Offset>.unmodifiable(points),
-        _exactRect = null;
+        _exactRect = null,
+        _runs = null;
+
+  /// 位图式选区：一组水平扫描段（魔棒/色彩范围用）。
+  SelectionRegion.runs(
+    List<Rect> runs, {
+    required Rect bounds,
+    this.inverted = false,
+  })  : points = const [],
+        _exactRect = bounds,
+        _runs = List<Rect>.unmodifiable(runs);
 
   final List<Offset> points;
   final bool inverted;
   final Rect? _exactRect;
+  final List<Rect>? _runs;
+
+  List<Rect>? get runs => _runs;
 
   bool get isActive {
-    if (points.length < 3) return false;
     final r = rect;
+    if (_runs != null) return r.width > 1 && r.height > 1;
+    if (points.length < 3) return false;
     return r.width > 1 && r.height > 1;
   }
 
@@ -62,6 +77,20 @@ class SelectionRegion {
   }
 
   bool contains(Offset point) {
+    final runs = _runs;
+    if (runs != null) {
+      var hit = false;
+      for (final run in runs) {
+        if (point.dy >= run.top &&
+            point.dy < run.bottom &&
+            point.dx >= run.left &&
+            point.dx < run.right) {
+          hit = true;
+          break;
+        }
+      }
+      return inverted ? !hit : hit;
+    }
     final exact = _exactRect;
     final inside = exact != null ? exact.contains(point) : _inside(point);
     return inverted ? !inside : inside;
@@ -81,7 +110,15 @@ class SelectionRegion {
   }
 
   Path toPath(Size document) {
-    final path = Path()..addPolygon(points, true);
+    final runs = _runs;
+    final path = Path();
+    if (runs != null) {
+      for (final run in runs) {
+        path.addRect(run);
+      }
+    } else {
+      path.addPolygon(points, true);
+    }
     if (inverted) {
       path
         ..fillType = PathFillType.evenOdd
@@ -90,18 +127,56 @@ class SelectionRegion {
     return path;
   }
 
-  Map<String, Object?> toJson() => {
-        'p': [
-          for (final point in points) ...[
-            point.dx,
-            point.dy,
-          ],
+  Map<String, Object?> toJson() {
+    final runs = _runs;
+    if (runs != null) {
+      return {
+        'runs': [
+          for (final run in runs) ...[run.top, run.left, run.right],
         ],
+        'bounds': [rect.left, rect.top, rect.width, rect.height],
         if (inverted) 'inverted': true,
       };
+    }
+    return {
+      'p': [
+        for (final point in points) ...[
+          point.dx,
+          point.dy,
+        ],
+      ],
+      if (inverted) 'inverted': true,
+    };
+  }
 
   static SelectionRegion? fromJson(Map<String, dynamic>? raw) {
     if (raw == null) return null;
+    final runsRaw = raw['runs'] as List?;
+    if (runsRaw != null) {
+      final boundsRaw = (raw['bounds'] as List?)?.cast<num>() ?? const <num>[];
+      if (boundsRaw.length < 4) return null;
+      final runs = <Rect>[];
+      final nums = runsRaw.cast<num>();
+      for (var i = 0; i + 2 < nums.length; i += 3) {
+        runs.add(Rect.fromLTRB(
+          nums[i + 1].toDouble(),
+          nums[i].toDouble(),
+          nums[i + 2].toDouble(),
+          nums[i].toDouble() + 1,
+        ));
+      }
+      final region = SelectionRegion.runs(
+        runs,
+        bounds: Rect.fromLTWH(
+          boundsRaw[0].toDouble(),
+          boundsRaw[1].toDouble(),
+          boundsRaw[2].toDouble(),
+          boundsRaw[3].toDouble(),
+        ),
+        inverted: raw['inverted'] as bool? ?? false,
+      );
+      return region.isActive ? region : null;
+    }
     final flat = (raw['p'] as List?)?.cast<num>() ?? const <num>[];
     final points = <Offset>[];
     for (var i = 0; i + 1 < flat.length; i += 2) {

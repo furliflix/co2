@@ -26,6 +26,7 @@
 - 椭圆选区：与套索/矩形并列的第三种选区手势。
 - 视图翻转：水平/垂直翻转预览，输入映射同步。
 - 切片导出：2×2 / 3×3 / 4×4，一次分享多张 PNG/JPEG。
+- 魔棒：按颜色相近四连通扩散，选区用水平扫描段表示并随文档保存。
 
 ## 缺口
 
@@ -34,7 +35,7 @@
 | 功能 | 大厂参考 | CO2 现状 | 工作量 |
 |---|---|---|---|
 | 椭圆选区 | Procreate 四种选区模式 | 已支持（与套索、矩形并列） | — |
-| 魔棒 / 自动选区 | Photoshop、Procreate Automatic | 无 | M |
+| 魔棒 / 自动选区 | Photoshop、Procreate Automatic | 魔棒已支持；色彩范围、快速蒙版还没有 | M |
 | 羽化 / 扩展 / 收缩 / 平滑 | Photoshop Select Modify | 无 | S–M |
 | 选区内像素移动 / 缩放 / 旋转 | Photoshop、ibisPaint | 无（只能整体清空） | M |
 | 扭曲 / 网格变形 / 透视变形 | Procreate Distort/Warp、CSP 网格变形 | 只有仿射变换 | L |

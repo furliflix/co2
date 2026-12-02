@@ -89,6 +89,33 @@ void main() {
     expect(region.rect.right, closeTo(rect.right, 1));
   });
 
+  testWidgets('魔棒能选出与点击处相近的区域', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.applyStroke(
+      _line(const Offset(12, 32), const Offset(52, 32), size: 24),
+    );
+    await tester.runAsync(
+      () => controller.magicWandAt(const Offset(32, 32), tolerance: 0.3),
+    );
+    final region = controller.selection;
+    expect(region, isNotNull);
+    expect(region!.contains(const Offset(32, 32)), isTrue);
+    expect(region.contains(const Offset(2, 2)), isFalse);
+  });
+
+  test('扫描段选区可判定包含并随 JSON 往返', () {
+    final region = SelectionRegion.runs(
+      const [Rect.fromLTWH(10, 10, 20, 1), Rect.fromLTWH(6, 11, 24, 1)],
+      bounds: const Rect.fromLTWH(6, 10, 24, 2),
+    );
+    expect(region.contains(const Offset(15, 10)), isTrue);
+    expect(region.contains(const Offset(8, 11)), isTrue);
+    expect(region.contains(const Offset(2, 11)), isFalse);
+    final decoded = SelectionRegion.fromJson(region.toJson());
+    expect(decoded, isNotNull);
+    expect(decoded!.contains(const Offset(15, 10)), isTrue);
+  });
+
   test('反选包含区域取反', () {
     final region = SelectionRegion(const Rect.fromLTWH(0, 0, 10, 10));
     final inverted =

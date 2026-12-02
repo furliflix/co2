@@ -293,9 +293,13 @@ class _CanvasViewState extends State<CanvasView> {
         case PaintTool.select:
           _selectPointer = event.pointer;
           _selectStart = widget.viewport.toDocument(event.localPosition);
-          _selectPoints
-            ..clear()
-            ..add(_selectStart!);
+          if (widget.selectionShape == SelectionShape.wand) {
+            _selectPoints.clear();
+          } else {
+            _selectPoints
+              ..clear()
+              ..add(_selectStart!);
+          }
         case PaintTool.text:
           final point = widget.viewport.toDocument(event.localPosition);
           final hit = widget.controller.textAt(point);
@@ -438,6 +442,20 @@ class _CanvasViewState extends State<CanvasView> {
     }
     if (_transformIds.isNotEmpty) {
       _applyTransform();
+      return;
+    }
+    if (_selectPointer == event.pointer &&
+        widget.selectionShape == SelectionShape.wand) {
+      final start = _selectStart;
+      _selectPointer = null;
+      _selectStart = null;
+      _selectPoints.clear();
+      if (start != null) {
+        widget.controller.magicWandAt(
+          start,
+          tolerance: widget.controller.fillTolerance,
+        );
+      }
       return;
     }
     if (_selectPointer == event.pointer) {

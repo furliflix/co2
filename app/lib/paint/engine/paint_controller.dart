@@ -535,6 +535,119 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  /// 魔棒：从点击处按颜色相近做四连通扩散，输出成水平扫描段选区。
+  Future<void> magicWandAt(
+    Offset point, {
+    double tolerance = 0.2,
+  }) async {
+    final layer = activeLayer;
+    if (layer == null || layer.isEmpty) return;
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final x0 = point.dx.floor();
+    final y0 = point.dy.floor();
+    if (x0 < 0 || y0 < 0 || x0 >= width || y0 >= height) return;
+
+    final image = layer.picture(canvasSize).toImageSync(width, height);
+    final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+    image.dispose();
+    if (data == null) return;
+    final pixels = data.buffer.asUint8List();
+    final start = (y0 * width + x0) * 4;
+    final r0 = pixels[start];
+    final g0 = pixels[start + 1];
+    final b0 = pixels[start + 2];
+    final a0 = pixels[start + 3];
+    final threshold = (tolerance.clamp(0.0, 1.0) * 255).round();
+
+    bool similar(int index) {
+      final o = index * 4;
+      return (pixels[o] - r0).abs() <= threshold &&
+          (pixels[o + 1] - g0).abs() <= threshold &&
+          (pixels[o + 2] - b0).abs() <= threshold &&
+          (pixels[o + 3] - a0).abs() <= threshold;
+    }
+
+    final visited = Uint8List(width * height);
+    final stack = <int>[y0 * width + x0];
+    visited[y0 * width + x0] = 1;
+    while (stack.isNotEmpty) {
+      final index = stack.removeLast();
+      final px = index % width;
+      final py = index ~/ width;
+      if (px > 0) {
+        final next = index - 1;
+        if (visited[next] == 0 && similar(next)) {
+          visited[next] = 1;
+          stack.add(next);
+        }
+      }
+      if (px + 1 < width) {
+        final next = index + 1;
+        if (visited[next] == 0 && similar(next)) {
+          visited[next] = 1;
+          stack.add(next);
+        }
+      }
+      if (py > 0) {
+        final next = index - width;
+        if (visited[next] == 0 && similar(next)) {
+          visited[next] = 1;
+          stack.add(next);
+        }
+      }
+      if (py + 1 < height) {
+        final next = index + width;
+        if (visited[next] == 0 && similar(next)) {
+          visited[next] = 1;
+          stack.add(next);
+        }
+      }
+    }
+
+    final runs = <Rect>[];
+    var left = 0.0, top = 0.0, right = 0.0, bottom = 0.0;
+    var hasBounds = false;
+    for (var y = 0; y < height; y++) {
+      var x = 0;
+      while (x < width) {
+        if (visited[y * width + x] == 0) {
+          x++;
+          continue;
+        }
+        final startX = x;
+        while (x < width && visited[y * width + x] == 1) {
+          x++;
+        }
+        final run = Rect.fromLTRB(
+          startX.toDouble(),
+          y.toDouble(),
+          x.toDouble(),
+          (y + 1).toDouble(),
+        );
+        runs.add(run);
+        if (!hasBounds) {
+          left = run.left;
+          top = run.top;
+          right = run.right;
+          bottom = run.bottom;
+          hasBounds = true;
+        } else {
+          if (run.left < left) left = run.left;
+          if (run.top < top) top = run.top;
+          if (run.right > right) right = run.right;
+          if (run.bottom > bottom) bottom = run.bottom;
+        }
+      }
+    }
+    if (runs.isEmpty) return;
+    _selection = SelectionRegion.runs(
+      runs,
+      bounds: Rect.fromLTRB(left, top, right, bottom),
+    );
+    _bump();
+  }
+
   void setSelection(Rect rect) {
     final normalized = Rect.fromLTRB(
       math.min(rect.left, rect.right),
