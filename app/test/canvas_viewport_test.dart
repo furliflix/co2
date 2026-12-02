@@ -46,6 +46,27 @@ void main() {
     expect(viewport.scale, 0.2);
   });
 
+  test('水平翻转后输入坐标仍然对得上', () {
+    final viewport = CanvasViewport();
+    viewport.fit(const Size(400, 800), const Size(1000, 1000), notify: false);
+    viewport.toggleFlipX();
+    expect(viewport.flipX, isTrue);
+    final screen = Offset(
+      viewport.offset.dx + 1000 * viewport.scale,
+      viewport.offset.dy,
+    );
+    final doc = viewport.toDocument(screen);
+    expect(doc.dx, closeTo(0, 1e-6));
+    expect(doc.dy, closeTo(0, 1e-6));
+
+    final focal = const Offset(120, 300);
+    final before = viewport.toDocument(focal);
+    viewport.transform(focal, 1.7, Offset.zero);
+    final after = viewport.toDocument(focal);
+    expect(after.dx, closeTo(before.dx, 1e-6));
+    expect(after.dy, closeTo(before.dy, 1e-6));
+  });
+
   test('平移直接作用于屏幕位移', () {
     final viewport = CanvasViewport();
     viewport.fit(const Size(400, 800), const Size(1000, 1000), notify: false);

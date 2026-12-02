@@ -13,6 +13,26 @@ class CanvasViewport extends ChangeNotifier {
   double scale = 1.0;
   Offset offset = Offset.zero;
 
+  /// 视图水平/垂直翻转：只改显示和输入映射，不动文档内容。
+  bool flipX = false;
+  bool flipY = false;
+  Size _documentSize = Size.zero;
+
+  Offset _flip(Offset local) => Offset(
+        flipX ? _documentSize.width - local.dx : local.dx,
+        flipY ? _documentSize.height - local.dy : local.dy,
+      );
+
+  void toggleFlipX() {
+    flipX = !flipX;
+    notifyListeners();
+  }
+
+  void toggleFlipY() {
+    flipY = !flipY;
+    notifyListeners();
+  }
+
   Stroke? live;
   String? liveLayerId;
 
@@ -37,7 +57,7 @@ class CanvasViewport extends ChangeNotifier {
   bool _fitted = false;
   bool get fitted => _fitted;
 
-  Offset toDocument(Offset screen) => (screen - offset) / scale;
+  Offset toDocument(Offset screen) => _flip((screen - offset) / scale);
 
   void fit(
     Size viewportSize,
@@ -46,6 +66,7 @@ class CanvasViewport extends ChangeNotifier {
     bool notify = true,
   }) {
     if (viewportSize.isEmpty) return;
+    _documentSize = documentSize;
     // 浮动参数条会盖住画布底部，居中要按扣掉它之后的区域算。
     final available = Size(
       math.max(1, viewportSize.width - padding.horizontal),
@@ -71,7 +92,7 @@ class CanvasViewport extends ChangeNotifier {
     if (scaleFactor.isFinite && (scaleFactor - 1.0).abs() > 1e-6) {
       final doc = toDocument(focal);
       scale = (scale * scaleFactor).clamp(0.2, 8.0);
-      offset = focal - doc * scale;
+      offset = focal - _flip(doc) * scale;
     }
     offset += translation;
     notifyListeners();

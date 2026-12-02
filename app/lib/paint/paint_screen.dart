@@ -331,6 +331,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
         onEffects: () => showEffectsSheet(context, _controller),
         onAdjust: () => showAdjustSheet(context, _controller),
         onLayerFilters: () => showLayerFiltersSheet(context, _controller),
+        viewport: _viewport,
       );
 
   Future<void> _startText({Offset? at, TextOp? initial}) async {

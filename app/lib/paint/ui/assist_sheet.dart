@@ -4,6 +4,7 @@ import 'package:co2/i18n/i18n.dart';
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
+import '../engine/canvas_viewport.dart';
 import '../engine/paint_controller.dart';
 import '../model/perspective.dart';
 import '../model/symmetry.dart';
@@ -24,6 +25,7 @@ Future<void> showToolSheet(
   VoidCallback? onEffects,
   VoidCallback? onAdjust,
   VoidCallback? onLayerFilters,
+  CanvasViewport? viewport,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -39,6 +41,7 @@ Future<void> showToolSheet(
       onEffects: onEffects,
       onAdjust: onAdjust,
       onLayerFilters: onLayerFilters,
+      viewport: viewport,
     ),
   );
 }
@@ -54,6 +57,7 @@ class _ToolSheet extends StatelessWidget {
     this.onEffects,
     this.onAdjust,
     this.onLayerFilters,
+    this.viewport,
   });
 
   final PaintController controller;
@@ -65,6 +69,7 @@ class _ToolSheet extends StatelessWidget {
   final VoidCallback? onEffects;
   final VoidCallback? onAdjust;
   final VoidCallback? onLayerFilters;
+  final CanvasViewport? viewport;
 
   static final List<(SymmetryMode, String)> _symmetryModes = [
     (SymmetryMode.none, t('关')),
@@ -242,6 +247,27 @@ class _ToolSheet extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (viewport != null) ...[
+                  const SizedBox(height: M.md),
+                  Text(t('视图'), style: T.label),
+                  const SizedBox(height: M.xs),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      Co2Chip(
+                        label: t('水平翻转'),
+                        active: viewport!.flipX,
+                        onTap: viewport!.toggleFlipX,
+                      ),
+                      Co2Chip(
+                        label: t('垂直翻转'),
+                        active: viewport!.flipY,
+                        onTap: viewport!.toggleFlipY,
+                      ),
+                    ],
+                  ),
+                ],
                 if (onSelection != null) ...[
                   const SizedBox(height: M.lg),
                   Text(t('选区'), style: T.micro.copyWith(color: C.disabled)),

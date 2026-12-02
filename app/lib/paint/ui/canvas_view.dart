@@ -875,6 +875,16 @@ class _DocumentPainter extends CustomPainter {
     canvas.clipRect(rect);
     canvas.translate(viewport.offset.dx, viewport.offset.dy);
     canvas.scale(viewport.scale);
+    if (viewport.flipX || viewport.flipY) {
+      canvas.translate(
+        viewport.flipX ? document.width : 0,
+        viewport.flipY ? document.height : 0,
+      );
+      canvas.scale(
+        viewport.flipX ? -1 : 1,
+        viewport.flipY ? -1 : 1,
+      );
+    }
 
     // 通道查看：只影响预览，导出仍走完整颜色。
     final channelMatrix = controller.channelView.matrix;
