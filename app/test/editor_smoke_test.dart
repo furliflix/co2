@@ -24,6 +24,8 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.handyman_outlined));
     await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(195, 700), const Offset(0, -320));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t('手绘选区')));
     await tester.pumpAndSettle();
 
