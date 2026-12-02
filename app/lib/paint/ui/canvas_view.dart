@@ -293,7 +293,8 @@ class _CanvasViewState extends State<CanvasView> {
         case PaintTool.select:
           _selectPointer = event.pointer;
           _selectStart = widget.viewport.toDocument(event.localPosition);
-          if (widget.selectionShape == SelectionShape.wand) {
+          if (widget.selectionShape == SelectionShape.wand ||
+              widget.selectionShape == SelectionShape.colorRange) {
             _selectPoints.clear();
           } else {
             _selectPoints
@@ -445,16 +446,26 @@ class _CanvasViewState extends State<CanvasView> {
       return;
     }
     if (_selectPointer == event.pointer &&
-        widget.selectionShape == SelectionShape.wand) {
+        (widget.selectionShape == SelectionShape.wand ||
+            widget.selectionShape == SelectionShape.colorRange)) {
       final start = _selectStart;
+      final range =
+          widget.selectionShape == SelectionShape.colorRange;
       _selectPointer = null;
       _selectStart = null;
       _selectPoints.clear();
       if (start != null) {
-        widget.controller.magicWandAt(
-          start,
-          tolerance: widget.controller.fillTolerance,
-        );
+        if (range) {
+          widget.controller.colorRangeAt(
+            start,
+            tolerance: widget.controller.fillTolerance,
+          );
+        } else {
+          widget.controller.magicWandAt(
+            start,
+            tolerance: widget.controller.fillTolerance,
+          );
+        }
       }
       return;
     }

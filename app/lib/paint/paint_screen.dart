@@ -1367,6 +1367,7 @@ class _SelectionBanner extends StatelessWidget {
                   SelectionShape.rectangle => t('矩形选区'),
                   SelectionShape.ellipse => t('椭圆选区'),
                   SelectionShape.wand => t('魔棒选区'),
+                  SelectionShape.colorRange => t('色彩范围'),
                   SelectionShape.lasso => t('套索'),
                 },
                 style: T.button.copyWith(color: C.ink),
@@ -1415,6 +1416,11 @@ class _SelectionBanner extends StatelessWidget {
                 label: t('魔棒'),
                 active: shape == SelectionShape.wand,
                 onTap: () => onShape(SelectionShape.wand),
+              ),
+              Co2Chip(
+                label: t('色彩范围'),
+                active: shape == SelectionShape.colorRange,
+                onTap: () => onShape(SelectionShape.colorRange),
               ),
               if (active != null) ...[
                 Co2Chip(label: t('填充'), active: false, onTap: onFill),

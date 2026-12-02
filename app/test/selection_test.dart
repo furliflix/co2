@@ -113,6 +113,23 @@ void main() {
     expect(controller.selection!.contains(const Offset(30, 30)), isTrue);
   });
 
+  testWidgets('色彩范围能跨区域选中同色，魔棒只选连通块', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.applyStroke(_line(const Offset(8, 16), const Offset(56, 16), size: 8));
+    controller.applyStroke(_line(const Offset(8, 48), const Offset(56, 48), size: 8));
+    await tester.runAsync(
+      () => controller.magicWandAt(const Offset(32, 16), tolerance: 0.2),
+    );
+    expect(controller.selection!.contains(const Offset(32, 16)), isTrue);
+    expect(controller.selection!.contains(const Offset(32, 48)), isFalse);
+
+    await tester.runAsync(
+      () => controller.colorRangeAt(const Offset(32, 16), tolerance: 0.2),
+    );
+    expect(controller.selection!.contains(const Offset(32, 16)), isTrue);
+    expect(controller.selection!.contains(const Offset(32, 48)), isTrue);
+  });
+
   test('扫描段选区可判定包含并随 JSON 往返', () {
     final region = SelectionRegion.runs(
       const [Rect.fromLTWH(10, 10, 20, 1), Rect.fromLTWH(6, 11, 24, 1)],

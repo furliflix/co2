@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-enum SelectionShape { lasso, rectangle, ellipse, wand }
+enum SelectionShape { lasso, rectangle, ellipse, wand, colorRange }
 
 /// 椭圆用 64 个点近似，导出/裁切时仍然是一个闭合多边形。
 List<Offset> ellipseSelectionPoints(Rect rect, {int segments = 64}) {
