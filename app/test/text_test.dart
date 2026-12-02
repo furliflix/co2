@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/layer_adjustment.dart';
+import 'package:co2/paint/model/export_format.dart';
 import 'package:co2/paint/model/layer_style.dart';
 import 'package:co2/paint/model/stroke_smoothing.dart';
 import 'package:co2/paint/model/text_op.dart';
@@ -137,6 +138,23 @@ void main() {
     final second = smoothStrokePoint(first, raw, 0.85);
     expect(second.dx, greaterThan(first.dx));
     expect(second.dx, lessThanOrEqualTo(raw.dx));
+  });
+
+  testWidgets('出血与裁切线会扩大导出画布', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    final width = await tester.runAsync(() async {
+      final bytes = await controller.exportBytes(
+        ExportFormat.png,
+        bleedPx: 10,
+        cropMarks: true,
+      );
+      final codec = await instantiateImageCodec(bytes!);
+      final frame = await codec.getNextFrame();
+      final width = frame.image.width;
+      frame.image.dispose();
+      return width;
+    });
+    expect(width, 84);
   });
 
   testWidgets('切片导出返回 4 张 PNG', (tester) async {

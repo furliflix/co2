@@ -34,6 +34,9 @@ class _ExportSheetState extends State<_ExportSheet> {
   ExportFormat _format = ExportFormat.png;
   double _quality = 0.92;
   int _slices = 1;
+  double _scale = 1;
+  double _bleed = 0;
+  bool _cropMarks = false;
   bool _busy = false;
 
   Future<void> _export() async {
@@ -75,6 +78,9 @@ class _ExportSheetState extends State<_ExportSheet> {
         final bytes = await widget.controller.exportBytes(
           _format,
           quality: (_quality * 100).round(),
+          scale: _scale,
+          bleedPx: _bleed,
+          cropMarks: _cropMarks,
         );
         if (bytes == null) {
           _toast(t('导出失败'));
@@ -193,6 +199,48 @@ class _ExportSheetState extends State<_ExportSheet> {
                 ),
             ],
           ),
+          const SizedBox(height: M.sm),
+          Text(t('尺寸'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final scale in const [0.5, 1.0, 2.0])
+                Co2Chip(
+                  label: '${scale}x',
+                  active: (_scale - scale).abs() < 0.01,
+                  onTap: () => setState(() => _scale = scale),
+                ),
+            ],
+          ),
+          if (_slices == 1) ...[
+            const SizedBox(height: M.xs),
+            Row(
+              children: [
+                SizedBox(width: 48, child: Text(t('出血'), style: T.caption)),
+                Expanded(
+                  child: Co2Slider(
+                    value: _bleed,
+                    min: 0,
+                    max: 80,
+                    height: 32,
+                    onChanged: (v) => setState(() => _bleed = v.roundToDouble()),
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  child: Text('${_bleed.round()}', style: T.value, textAlign: TextAlign.right),
+                ),
+                const SizedBox(width: 6),
+                Co2Chip(
+                  label: t('裁切线'),
+                  active: _cropMarks,
+                  onTap: () => setState(() => _cropMarks = !_cropMarks),
+                ),
+              ],
+            ),
+          ],
           if (_slices > 1) ...[
             const SizedBox(height: M.xs),
             Text(

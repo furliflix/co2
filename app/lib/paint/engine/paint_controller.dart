@@ -2046,7 +2046,10 @@ class PaintController extends ChangeNotifier {
     ExportFormat format, {
     int quality = 92,
     double scale = 1,
+    double bleedPx = 0,
+    bool cropMarks = false,
   }) async {
+    final withBleed = bleedPx > 0.5 || cropMarks;
     if (format == ExportFormat.svg) {
       final png = await exportPng();
       if (png == null) return null;
@@ -2059,11 +2062,16 @@ class PaintController extends ChangeNotifier {
       return Uint8List.fromList(utf8.encode(svg));
     }
 
-    if (format == ExportFormat.png && scale == 1) return exportPng();
+    if (format == ExportFormat.png && scale == 1 && !withBleed) {
+      return exportPng();
+    }
 
-    final flat = await _flatten(scale: scale);
-    final width = (canvasSize.width * scale).round();
-    final height = (canvasSize.height * scale).round();
+    var flat = await _flatten(scale: scale);
+    if (withBleed) {
+      flat = await _withBleed(flat, bleedPx, cropMarks);
+    }
+    final width = flat.width;
+    final height = flat.height;
 
     if (format == ExportFormat.png) {
       final data = await flat.toByteData(format: ImageByteFormat.png);
@@ -2165,6 +2173,54 @@ class PaintController extends ChangeNotifier {
       flat.dispose();
     }
     return out;
+  }
+
+  /// 给成品加出血边和白边裁切线。裁切线画在出血区里，不会压到画面。
+  Future<Image> _withBleed(Image source, double bleed, bool cropMarks) async {
+    final pad = bleed.round().clamp(0, 400);
+    final width = source.width + pad * 2;
+    final height = source.height + pad * 2;
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..color = C.paper,
+    );
+    canvas.drawImage(source, Offset(pad.toDouble(), pad.toDouble()), Paint());
+    if (cropMarks && pad > 2) {
+      final mark = Paint()
+        ..color = const Color(0xFF000000)
+        ..strokeWidth = 1.5;
+      final len = pad.toDouble().clamp(6.0, 24.0);
+      final left = pad.toDouble();
+      final top = pad.toDouble();
+      final right = left + source.width;
+      final bottom = top + source.height;
+      for (final corner in [
+        (left, top, 1.0, 1.0),
+        (right, top, -1.0, 1.0),
+        (left, bottom, 1.0, -1.0),
+        (right, bottom, -1.0, -1.0),
+      ]) {
+        final dx = corner.$3;
+        final dy = corner.$4;
+        canvas.drawLine(
+          Offset(corner.$1 + dx * 2, corner.$2),
+          Offset(corner.$1 + dx * len, corner.$2),
+          mark,
+        );
+        canvas.drawLine(
+          Offset(corner.$1, corner.$2 + dy * 2),
+          Offset(corner.$1, corner.$2 + dy * len),
+          mark,
+        );
+      }
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(width, height);
+    picture.dispose();
+    source.dispose();
+    return image;
   }
 
   Future<Image> _flatten({double scale = 1}) async {
