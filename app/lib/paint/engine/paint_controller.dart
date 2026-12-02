@@ -2462,6 +2462,63 @@ class PaintController extends ChangeNotifier {
     return layer;
   }
 
+  /// 复制图层：位图操作复制出独立图像，矢量/文字操作直接复用（不可变）。
+  Future<PaintLayer?> duplicateLayer(String id) async {
+    final source = layerById(id);
+    if (source == null || source.isBackground) return null;
+    final ops = <LayerOp>[];
+    for (final op in source.ops) {
+      switch (op) {
+        case ImageOp():
+          final data = await op.image.toByteData(
+            format: ImageByteFormat.png,
+          );
+          if (data == null) continue;
+          final codec = await instantiateImageCodec(data.buffer.asUint8List());
+          final frame = await codec.getNextFrame();
+          ops.add(ImageOp(frame.image));
+        case _:
+          ops.add(op);
+      }
+    }
+    Image? mask;
+    final sourceMask = source.mask;
+    if (sourceMask != null) {
+      final data = await sourceMask.toByteData(format: ImageByteFormat.png);
+      if (data != null) {
+        final codec = await instantiateImageCodec(data.buffer.asUint8List());
+        final frame = await codec.getNextFrame();
+        mask = frame.image;
+      }
+    }
+    final copy = PaintLayer(
+      id: _nextId(),
+      name: '${source.name} ${t('副本')}',
+      visible: source.visible,
+      opacity: source.opacity,
+      groupId: source.groupId,
+    )
+      ..alphaLock = source.alphaLock
+      ..clipping = source.clipping
+      ..blend = source.blend
+      ..z = source.z
+      ..vectorMask = source.vectorMask
+      ..adjustment = source.adjustment
+      ..style = source.style;
+    if (mask != null) {
+      copy.mask = mask;
+      _maskImages.add(mask);
+    }
+    copy.replaceOps(ops);
+    final index = _layers.indexOf(source);
+    _layers.insert(index + 1, copy);
+    _activeId = copy.id;
+    _maskLayerId = null;
+    _clearRedo();
+    _bump();
+    return copy;
+  }
+
   PaintLayer? addAdjustmentLayer() {
     final count = _layers.where((l) => l.isAdjustment).length + 1;
     final layer = PaintLayer(

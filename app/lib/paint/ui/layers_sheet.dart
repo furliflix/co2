@@ -89,6 +89,11 @@ class _LayersSheetState extends State<_LayersSheet> {
               onTap: () => Navigator.pop(sheetContext, 'rename'),
             ),
             ListTile(
+              leading: const Icon(Icons.copy_all_outlined),
+              title: Text(t('复制图层'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'duplicate'),
+            ),
+            ListTile(
               leading: const Icon(Icons.drive_file_move_outline),
               title: Text(t('移入组'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'group'),
@@ -106,6 +111,8 @@ class _LayersSheetState extends State<_LayersSheet> {
     if (!context.mounted) return;
     if (action == 'rename') {
       await _renameLayer(context, layer);
+    } else if (action == 'duplicate') {
+      await controller.duplicateLayer(layer.id);
     } else if (action == 'group') {
       await _moveLayer(context, layer);
     } else {

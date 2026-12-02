@@ -140,6 +140,22 @@ void main() {
     expect(second.dx, lessThanOrEqualTo(raw.dx));
   });
 
+  testWidgets('复制图层会生成独立图层并选中副本', (tester) async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    final op = _text();
+    controller.addText(op);
+    final source = controller.activeLayer!;
+    final copy = await tester.runAsync(
+      () => controller.duplicateLayer(source.id),
+    );
+    expect(copy, isNotNull);
+    expect(copy!.id, isNot(source.id));
+    expect(copy.name.contains('副本'), isTrue);
+    expect(controller.layers.length, 3);
+    expect(controller.activeLayer!.id, copy.id);
+    expect(copy.ops.whereType<TextOp>(), hasLength(1));
+  });
+
   testWidgets('出血与裁切线会扩大导出画布', (tester) async {
     final controller = PaintController(canvasSize: const Size(64, 64));
     final width = await tester.runAsync(() async {
