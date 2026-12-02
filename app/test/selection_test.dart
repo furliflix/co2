@@ -103,6 +103,16 @@ void main() {
     expect(region.contains(const Offset(2, 2)), isFalse);
   });
 
+  testWidgets('选区可以扩大和缩小', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.setSelection(const Rect.fromLTWH(20, 20, 20, 20));
+    await tester.runAsync(() => controller.expandSelection(4));
+    expect(controller.selection!.contains(const Offset(18, 30)), isTrue);
+    await tester.runAsync(() => controller.contractSelection(8));
+    expect(controller.selection!.contains(const Offset(22, 30)), isFalse);
+    expect(controller.selection!.contains(const Offset(30, 30)), isTrue);
+  });
+
   test('扫描段选区可判定包含并随 JSON 往返', () {
     final region = SelectionRegion.runs(
       const [Rect.fromLTWH(10, 10, 20, 1), Rect.fromLTWH(6, 11, 24, 1)],

@@ -1048,6 +1048,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                 onShape: (shape) => setState(() => _selectShape = shape),
                 onFill: () =>
                     _controller.fillSelection(color: _controller.brush.color),
+                onExpand: () => _controller.expandSelection(8),
+                onContract: () => _controller.contractSelection(8),
                 onInvert: _controller.invertSelection,
                 onErase: _controller.eraseSelection,
                 onClear: () {
@@ -1326,6 +1328,8 @@ class _SelectionBanner extends StatelessWidget {
     required this.shape,
     required this.onShape,
     required this.onFill,
+    required this.onExpand,
+    required this.onContract,
     required this.onInvert,
     required this.onErase,
     required this.onClear,
@@ -1335,6 +1339,8 @@ class _SelectionBanner extends StatelessWidget {
   final SelectionShape shape;
   final ValueChanged<SelectionShape> onShape;
   final VoidCallback onFill;
+  final VoidCallback onExpand;
+  final VoidCallback onContract;
   final VoidCallback onInvert;
   final VoidCallback onErase;
   final VoidCallback onClear;
@@ -1412,6 +1418,8 @@ class _SelectionBanner extends StatelessWidget {
               ),
               if (active != null) ...[
                 Co2Chip(label: t('填充'), active: false, onTap: onFill),
+                Co2Chip(label: t('扩大 8px'), active: false, onTap: onExpand),
+                Co2Chip(label: t('缩小 8px'), active: false, onTap: onContract),
                 Co2Chip(
                   label: t('反选'),
                   active: active.inverted,

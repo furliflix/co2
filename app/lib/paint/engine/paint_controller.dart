@@ -648,6 +648,110 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
+  /// 选区整体外扩/内收（像素）。用二值蒙版做可分离的最大/最小滤波。
+  Future<void> expandSelection(double pixels) => _morphSelection(pixels.abs());
+  Future<void> contractSelection(double pixels) =>
+      _morphSelection(-pixels.abs());
+
+  Future<void> _morphSelection(double delta) async {
+    final region = _selection;
+    if (region == null || !region.isActive) return;
+    final width = canvasSize.width.round();
+    final height = canvasSize.height.round();
+    final r = delta.abs().round().clamp(1, 64);
+    final grow = delta > 0;
+
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawPath(
+      region.toPath(canvasSize),
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(width, height);
+    picture.dispose();
+    final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+    image.dispose();
+    if (data == null) return;
+    final rgba = data.buffer.asUint8List();
+    final mask = Uint8List(width * height);
+    for (var i = 0; i < mask.length; i++) {
+      mask[i] = rgba[i * 4 + 3] > 127 ? 1 : 0;
+    }
+
+    void filterAxis(Uint8List src, Uint8List dst, {required bool horizontal}) {
+      final outer = horizontal ? height : width;
+      final inner = horizontal ? width : height;
+      final full = r * 2 + 1;
+      final prefix = List<int>.filled(inner + 1, 0);
+      for (var o = 0; o < outer; o++) {
+        prefix[0] = 0;
+        for (var i = 0; i < inner; i++) {
+          final index = horizontal ? o * width + i : i * width + o;
+          prefix[i + 1] = prefix[i] + src[index];
+        }
+        for (var i = 0; i < inner; i++) {
+          final a = i - r < 0 ? 0 : i - r;
+          final b = i + r + 1 > inner ? inner : i + r + 1;
+          final count = prefix[b] - prefix[a];
+          final value = grow ? (count > 0 ? 1 : 0) : (count == full ? 1 : 0);
+          final index = horizontal ? o * width + i : i * width + o;
+          dst[index] = value;
+        }
+      }
+    }
+
+    final horizontal = Uint8List(mask.length);
+    filterAxis(mask, horizontal, horizontal: true);
+    final result = Uint8List(mask.length);
+    filterAxis(horizontal, result, horizontal: false);
+
+    final runs = <Rect>[];
+    var left = 0.0, top = 0.0, right = 0.0, bottom = 0.0;
+    var hasBounds = false;
+    for (var y = 0; y < height; y++) {
+      var x = 0;
+      while (x < width) {
+        if (result[y * width + x] == 0) {
+          x++;
+          continue;
+        }
+        final startX = x;
+        while (x < width && result[y * width + x] == 1) {
+          x++;
+        }
+        final run = Rect.fromLTRB(
+          startX.toDouble(),
+          y.toDouble(),
+          x.toDouble(),
+          (y + 1).toDouble(),
+        );
+        runs.add(run);
+        if (!hasBounds) {
+          left = run.left;
+          top = run.top;
+          right = run.right;
+          bottom = run.bottom;
+          hasBounds = true;
+        } else {
+          if (run.left < left) left = run.left;
+          if (run.top < top) top = run.top;
+          if (run.right > right) right = run.right;
+          if (run.bottom > bottom) bottom = run.bottom;
+        }
+      }
+    }
+    if (runs.isEmpty) {
+      _selection = null;
+    } else {
+      _selection = SelectionRegion.runs(
+        runs,
+        bounds: Rect.fromLTRB(left, top, right, bottom),
+      );
+    }
+    _bump();
+  }
+
   void setSelection(Rect rect) {
     final normalized = Rect.fromLTRB(
       math.min(rect.left, rect.right),
