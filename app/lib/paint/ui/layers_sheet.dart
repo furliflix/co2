@@ -7,6 +7,7 @@ import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../engine/paint_controller.dart';
+import 'layer_style_sheet.dart';
 import '../model/layer.dart';
 import '../model/layer_adjustment.dart';
 import '../model/layer_group.dart';
@@ -371,6 +372,30 @@ class _LayersSheetState extends State<_LayersSheet> {
                         active: false,
                         onTap: () => controller.clearVectorMask(active.id),
                       ),
+                  ],
+                ),
+              ),
+            if (active != null && active.canDraw)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.auto_awesome_outlined, size: 18, color: C.muted),
+                    const SizedBox(width: 8),
+                    Text(t('图层样式'), style: T.caption),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        active.hasStyle ? t('已启用') : t('未设置'),
+                        style: T.micro.copyWith(color: C.disabled),
+                      ),
+                    ),
+                    Co2Chip(
+                      label: t('编辑'),
+                      active: active.hasStyle,
+                      onTap: () =>
+                          showLayerStyleSheet(context, controller, active.id),
+                    ),
                   ],
                 ),
               ),

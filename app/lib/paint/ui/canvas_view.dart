@@ -22,6 +22,7 @@ import '../lighting_shader.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
 import '../model/stroke_smoothing.dart';
+import '../model/layer_style.dart';
 import '../model/text_op.dart';
 
 /// 画布与手势层。
@@ -1103,6 +1104,15 @@ class _DocumentPainter extends CustomPainter {
         final vectorMask = layer.vectorMask;
         if (vectorMask != null) {
           target.clipPath(vectorMask.toPath(document), doAntiAlias: true);
+        }
+        final style = layer.style;
+        if (preview == null && style != null && style.enabled) {
+          paintLayerStyle(
+            target,
+            layer.picture(document),
+            documentRect,
+            style,
+          );
         }
         if (preview != null) {
           target.drawImage(

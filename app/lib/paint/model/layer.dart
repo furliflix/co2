@@ -4,6 +4,7 @@ import 'package:co2/i18n/i18n.dart';
 
 import 'layer_op.dart';
 import 'layer_adjustment.dart';
+import 'layer_style.dart';
 import 'selection.dart';
 import 'text_op.dart';
 
@@ -79,6 +80,11 @@ class PaintLayer {
 
   /// 调整图层：非空时这一层不存内容，只对下方图层做颜色调整。
   LayerAdjustment? adjustment;
+
+  /// 图层样式：描边/投影/发光，非破坏。
+  LayerStyle? style;
+
+  bool get hasStyle => style?.enabled ?? false;
 
   bool get isAdjustment => adjustment != null;
 

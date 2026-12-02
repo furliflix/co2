@@ -11,6 +11,7 @@ import '../model/brush_settings.dart';
 import '../model/document_effects.dart';
 import '../model/layer.dart';
 import '../model/layer_adjustment.dart';
+import '../model/layer_style.dart';
 import '../model/layer_group.dart';
 import '../model/layer_op.dart';
 import '../model/selection.dart';
@@ -149,6 +150,7 @@ class DocumentCodec {
         'mask': layer.mask == null ? null : await addImage(layer.mask!),
         'vectorMask': layer.vectorMask?.toJson(),
         'adjustment': layer.adjustment?.toJson(),
+        'style': layer.style?.toJson(),
         'ops': ops,
       });
     }
@@ -270,7 +272,10 @@ class DocumentCodec {
             ? null
             : LayerAdjustment.fromJson(
                 (raw['adjustment'] as Map).cast<String, dynamic>(),
-              );
+              )
+        ..style = LayerStyle.fromJson(
+          (raw['style'] as Map?)?.cast<String, dynamic>(),
+        );
 
       final maskAsset = raw['mask'] as String?;
       if (maskAsset != null) layer.mask = await image(maskAsset);

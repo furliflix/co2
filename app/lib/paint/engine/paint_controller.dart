@@ -26,6 +26,7 @@ import '../model/perspective.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
 import '../model/layer_adjustment.dart';
+import '../model/layer_style.dart';
 import '../model/text_op.dart';
 import '../model/symmetry.dart';
 import '../document/document_codec.dart';
@@ -1831,6 +1832,10 @@ class PaintController extends ChangeNotifier {
         rect,
         Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
       );
+      final style = layer.style;
+      if (style != null && style.enabled) {
+        paintLayerStyle(canvas, layer.picture(canvasSize), rect, style);
+      }
       canvas.drawPicture(layer.picture(canvasSize));
       if (layer.mask != null) {
         canvas.drawImage(
@@ -1936,6 +1941,14 @@ class PaintController extends ChangeNotifier {
     if (!layer.visible && PerformancePrefs.effectiveSleepHidden) {
       layer.sleep();
     }
+    _bump();
+  }
+
+  void setLayerStyle(String id, LayerStyle? style) {
+    final layer = layerById(id);
+    if (layer == null || !layer.canDraw) return;
+    layer.style = (style != null && style.enabled) ? style : null;
+    layer.invalidate();
     _bump();
   }
 

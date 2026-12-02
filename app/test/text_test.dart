@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/layer_adjustment.dart';
+import 'package:co2/paint/model/layer_style.dart';
 import 'package:co2/paint/model/stroke_smoothing.dart';
 import 'package:co2/paint/model/text_op.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +99,23 @@ void main() {
     expect(decodedLayer.isAdjustment, isTrue);
     expect(decodedLayer.adjustment!.saturation, closeTo(0.4, 1e-9));
     expect(decodedLayer.adjustment!.hue, closeTo(30, 1e-9));
+  });
+
+  test('图层样式随文档保存', () async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    final layer = controller.activeLayer!;
+    controller.setLayerStyle(
+      layer.id,
+      const LayerStyle(stroke: true, strokeWidth: 9, glow: true),
+    );
+    expect(controller.activeLayer!.hasStyle, isTrue);
+
+    final bytes = await DocumentCodec.encode(controller, name: 'style');
+    final decoded = await DocumentCodec.decode(bytes);
+    final decodedLayer = decoded.layers[1];
+    expect(decodedLayer.style!.stroke, isTrue);
+    expect(decodedLayer.style!.strokeWidth, closeTo(9, 1e-9));
+    expect(decodedLayer.style!.glow, isTrue);
   });
 
   test('调整矩阵：中性是单位阵，亮度会抬高 RGB', () {
