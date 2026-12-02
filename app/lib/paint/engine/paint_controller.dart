@@ -653,6 +653,12 @@ class PaintController extends ChangeNotifier {
   Future<void> contractSelection(double pixels) =>
       _morphSelection(-pixels.abs());
 
+  /// 平滑：1px 外扩再 1px 内收，去掉锯齿，近似 Photoshop 的 Smooth。
+  Future<void> smoothSelection() async {
+    await expandSelection(1);
+    await contractSelection(1);
+  }
+
   Future<void> _morphSelection(double delta) async {
     final region = _selection;
     if (region == null || !region.isActive) return;

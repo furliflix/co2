@@ -111,6 +111,8 @@ void main() {
     await tester.runAsync(() => controller.contractSelection(8));
     expect(controller.selection!.contains(const Offset(22, 30)), isFalse);
     expect(controller.selection!.contains(const Offset(30, 30)), isTrue);
+    await tester.runAsync(() => controller.smoothSelection());
+    expect(controller.selection!.contains(const Offset(30, 30)), isTrue);
   });
 
   testWidgets('色彩范围能跨区域选中同色，魔棒只选连通块', (tester) async {
