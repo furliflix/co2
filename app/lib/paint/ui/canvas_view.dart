@@ -42,7 +42,7 @@ class CanvasView extends StatefulWidget {
     this.onionOpacity = 0.22,
     this.paperColor,
     this.onToggleImmersive,
-    this.rectangleSelect = false,
+    this.selectionShape = SelectionShape.lasso,
     this.onTextCreate,
     this.onTextEdit,
   });
@@ -62,8 +62,8 @@ class CanvasView extends StatefulWidget {
   /// 四指轻点：切换全屏，和 Procreate 的四指轻点一致。
   final VoidCallback? onToggleImmersive;
 
-  /// 选区工具拖出矩形，而不是手绘套索。
-  final bool rectangleSelect;
+  /// 选区工具的手势形状。
+  final SelectionShape selectionShape;
   /// 动画播放等场景可以临时跳过文档级效果。
   final bool suppressEffects;
 
@@ -442,7 +442,7 @@ class _CanvasViewState extends State<CanvasView> {
     }
     if (_selectPointer == event.pointer) {
       final point = widget.viewport.toDocument(event.localPosition);
-      if (widget.rectangleSelect) {
+      if (widget.selectionShape != SelectionShape.lasso) {
         final start = _selectStart;
         if (start != null) {
           widget.controller.setSelection(Rect.fromPoints(start, point));
@@ -580,17 +580,23 @@ class _CanvasViewState extends State<CanvasView> {
       }
     }
     if (_selectPointer == event.pointer) {
-      if (widget.rectangleSelect && _selectStart != null) {
-        widget.controller.setSelection(
-          Rect.fromPoints(
-            _selectStart!,
-            widget.viewport.toDocument(event.localPosition),
-          ),
+      if (widget.selectionShape != SelectionShape.lasso &&
+          _selectStart != null) {
+        final rect = Rect.fromPoints(
+          _selectStart!,
+          widget.viewport.toDocument(event.localPosition),
         );
+        if (widget.selectionShape == SelectionShape.ellipse) {
+          widget.controller.setSelectionPoints(
+            ellipseSelectionPoints(rect),
+          );
+        } else {
+          widget.controller.setSelection(rect);
+        }
       }
       _selectPointer = null;
       final region = widget.controller.selection;
-      final tooSmall = widget.rectangleSelect
+      final tooSmall = widget.selectionShape != SelectionShape.lasso
           ? (region == null ||
               (region.rect.width < 4 && region.rect.height < 4))
           : (_selectPoints.length < 3 ||

@@ -77,6 +77,18 @@ void main() {
     expect(await tester.runAsync(() => _alpha(controller, 16, 16)), 0);
   });
 
+  test('椭圆选区用多边形近似且包含中心', () {
+    const rect = Rect.fromLTWH(10, 20, 100, 60);
+    final points = ellipseSelectionPoints(rect);
+    expect(points.length, 64);
+    final region = SelectionRegion.points(points);
+    expect(region.contains(rect.center), isTrue);
+    expect(region.contains(const Offset(8, 8)), isFalse);
+    // 圆上的点落在矩形边界附近
+    expect(region.rect.left, closeTo(rect.left, 1));
+    expect(region.rect.right, closeTo(rect.right, 1));
+  });
+
   test('反选包含区域取反', () {
     final region = SelectionRegion(const Rect.fromLTWH(0, 0, 10, 10));
     final inverted =

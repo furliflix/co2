@@ -1,4 +1,22 @@
+import 'dart:math' as math;
 import 'dart:ui';
+
+enum SelectionShape { lasso, rectangle, ellipse }
+
+/// 椭圆用 64 个点近似，导出/裁切时仍然是一个闭合多边形。
+List<Offset> ellipseSelectionPoints(Rect rect, {int segments = 64}) {
+  final rx = rect.width / 2;
+  final ry = rect.height / 2;
+  final cx = rect.center.dx;
+  final cy = rect.center.dy;
+  return [
+    for (var i = 0; i < segments; i++)
+      Offset(
+        cx + math.cos(i / segments * math.pi * 2) * rx,
+        cy + math.sin(i / segments * math.pi * 2) * ry,
+      ),
+  ];
+}
 
 /// 选区：用户手绘的闭合多边形。
 ///

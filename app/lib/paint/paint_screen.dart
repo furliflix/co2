@@ -94,7 +94,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   bool _importing = false;
   bool _libraryOpen = false;
   bool _immersive = false;
-  bool _rectSelect = false;
+  SelectionShape _selectShape = SelectionShape.lasso;
   String? _edgeHint;
   Timer? _edgeTimer;
   Timer? _autosaveTimer;
@@ -941,7 +941,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             tool: _tool,
             fitBottomInset: _dockInset,
             onToggleImmersive: () => setState(() => _immersive = true),
-            rectangleSelect: _rectSelect,
+            selectionShape: _selectShape,
             onTextCreate: (point) => _startText(at: point),
             onTextEdit: (op) => _startText(initial: op),
           ),
@@ -1043,8 +1043,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
               }
               return _SelectionBanner(
                 region: _controller.selection,
-                rectangular: _rectSelect,
-                onShape: (rect) => setState(() => _rectSelect = rect),
+                shape: _selectShape,
+                onShape: (shape) => setState(() => _selectShape = shape),
                 onFill: () =>
                     _controller.fillSelection(color: _controller.brush.color),
                 onInvert: _controller.invertSelection,
@@ -1322,7 +1322,7 @@ class _TextDock extends StatelessWidget {
 class _SelectionBanner extends StatelessWidget {
   const _SelectionBanner({
     required this.region,
-    required this.rectangular,
+    required this.shape,
     required this.onShape,
     required this.onFill,
     required this.onInvert,
@@ -1331,8 +1331,8 @@ class _SelectionBanner extends StatelessWidget {
   });
 
   final SelectionRegion? region;
-  final bool rectangular;
-  final ValueChanged<bool> onShape;
+  final SelectionShape shape;
+  final ValueChanged<SelectionShape> onShape;
   final VoidCallback onFill;
   final VoidCallback onInvert;
   final VoidCallback onErase;
@@ -1356,7 +1356,9 @@ class _SelectionBanner extends StatelessWidget {
               Icon(Icons.crop_free, size: 18, color: C.accent),
               const SizedBox(width: 8),
               Text(
-                rectangular ? t('矩形选区') : t('套索'),
+                shape == SelectionShape.rectangle
+                    ? t('矩形选区')
+                    : (shape == SelectionShape.ellipse ? t('椭圆选区') : t('套索')),
                 style: T.button.copyWith(color: C.ink),
               ),
               if (active != null) ...[
@@ -1386,13 +1388,18 @@ class _SelectionBanner extends StatelessWidget {
             children: [
               Co2Chip(
                 label: t('套索'),
-                active: !rectangular,
-                onTap: () => onShape(false),
+                active: shape == SelectionShape.lasso,
+                onTap: () => onShape(SelectionShape.lasso),
               ),
               Co2Chip(
                 label: t('矩形选区'),
-                active: rectangular,
-                onTap: () => onShape(true),
+                active: shape == SelectionShape.rectangle,
+                onTap: () => onShape(SelectionShape.rectangle),
+              ),
+              Co2Chip(
+                label: t('椭圆选区'),
+                active: shape == SelectionShape.ellipse,
+                onTap: () => onShape(SelectionShape.ellipse),
               ),
               if (active != null) ...[
                 Co2Chip(label: t('填充'), active: false, onTap: onFill),
