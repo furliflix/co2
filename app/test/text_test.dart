@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/layer_adjustment.dart';
+import 'package:co2/paint/model/stroke_smoothing.dart';
 import 'package:co2/paint/model/text_op.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,6 +108,17 @@ void main() {
     expect(m[4], closeTo(127.5, 1e-6));
     final bright = const LayerAdjustment(contrast: 0.3).matrix;
     expect(bright[0], closeTo(1.3, 1e-9));
+  });
+
+  test('笔迹防抖会把采样点向上一稳定点靠拢', () {
+    const raw = Offset(10, 0);
+    expect(smoothStrokePoint(Offset.zero, raw, 0), raw);
+    final first = smoothStrokePoint(Offset.zero, raw, 0.85);
+    expect(first.dx, greaterThan(0));
+    expect(first.dx, lessThan(raw.dx));
+    final second = smoothStrokePoint(first, raw, 0.85);
+    expect(second.dx, greaterThan(first.dx));
+    expect(second.dx, lessThanOrEqualTo(raw.dx));
   });
 
   testWidgets('液化范围上限提高到 800，涂抹走同一套栅格管线', (tester) async {

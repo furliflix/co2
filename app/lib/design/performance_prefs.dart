@@ -24,6 +24,24 @@ extension StrokeCompressionInfo on StrokeCompression {
       };
 }
 
+enum StabilizeLevel { off, light, medium, strong }
+
+extension StabilizeLevelInfo on StabilizeLevel {
+  String get labelKey => switch (this) {
+        StabilizeLevel.off => '关闭',
+        StabilizeLevel.light => '轻',
+        StabilizeLevel.medium => '中',
+        StabilizeLevel.strong => '强',
+      };
+
+  double get amount => switch (this) {
+        StabilizeLevel.off => 0,
+        StabilizeLevel.light => 0.35,
+        StabilizeLevel.medium => 0.6,
+        StabilizeLevel.strong => 0.85,
+      };
+}
+
 enum PerformanceLevel { none, light, medium, strong }
 
 extension PerformanceLevelInfo on PerformanceLevel {
@@ -58,6 +76,10 @@ class PerformancePrefs {
   static final ValueNotifier<int> undoLimit = ValueNotifier(30);
   static final ValueNotifier<PerformanceLevel> generalLevel =
       ValueNotifier(PerformanceLevel.light);
+
+  /// 笔迹防抖强度：只在输入侧平滑，不改变已经落下的笔迹。
+  static final ValueNotifier<StabilizeLevel> stabilize =
+      ValueNotifier(StabilizeLevel.off);
 
   /// 画布上的帧时间/缩放读数，用来在真机上量笔触卡顿。
   static final ValueNotifier<bool> diagnostics = ValueNotifier(false);
@@ -115,6 +137,9 @@ class PerformancePrefs {
       for (final value in PerformanceLevel.values) {
         if (value.name == raw['generalLevel']) generalLevel.value = value;
       }
+      for (final value in StabilizeLevel.values) {
+        if (value.name == raw['stabilize']) stabilize.value = value;
+      }
       diagnostics.value = raw['diagnostics'] as bool? ?? false;
       cpuLighting.value = raw['cpuLighting'] as bool? ?? false;
       fillGap.value = raw['fillGap'] as bool? ?? true;
@@ -131,6 +156,7 @@ class PerformancePrefs {
       'compression': strokeCompression.value.name,
       'undoLimit': undoLimit.value,
       'generalLevel': generalLevel.value.name,
+      'stabilize': stabilize.value.name,
       'diagnostics': diagnostics.value,
       'cpuLighting': cpuLighting.value,
       'fillGap': fillGap.value,

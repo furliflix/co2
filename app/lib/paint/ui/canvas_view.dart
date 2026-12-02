@@ -21,6 +21,7 @@ import '../grain_texture.dart';
 import '../lighting_shader.dart';
 import '../model/selection.dart';
 import '../model/stroke.dart';
+import '../model/stroke_smoothing.dart';
 import '../model/text_op.dart';
 
 /// 画布与手势层。
@@ -116,6 +117,9 @@ class _CanvasViewState extends State<CanvasView> {
   Offset? _strokeStart;
   Offset? _snapDir;
   Offset? _lastScreenPoint;
+  Offset? _stablePoint;
+  Offset? _lastRawPoint;
+  double _lastRawPressure = 1;
   int? _pickPointer;
   Offset _lastPick = Offset.zero;
   int? _textPointer;
@@ -672,6 +676,9 @@ class _CanvasViewState extends State<CanvasView> {
     final stroke = Stroke(brush: controller.brush);
     stroke.add(documentPoint, pressure);
 
+    _stablePoint = documentPoint;
+    _lastRawPoint = documentPoint;
+    _lastRawPressure = pressure;
     _strokeStart = documentPoint;
     _snapDir = null;
     _lastScreenPoint = position;
@@ -691,21 +698,30 @@ class _CanvasViewState extends State<CanvasView> {
     if (live == null || start == null) return;
 
     var point = documentPoint;
+    _lastRawPoint = documentPoint;
+    _lastRawPressure = pressure;
+    final amount = PerformancePrefs.stabilize.value.amount;
+    final stable = _stablePoint;
+    if (amount > 0 && stable != null) {
+      point = smoothStrokePoint(stable, documentPoint, amount);
+      _stablePoint = point;
+    } else {
+      _stablePoint = documentPoint;
+    }
     final guide = widget.controller.perspective;
     if (guide.active) {
-      if (_snapDir == null && (documentPoint - start).distance > 4) {
+      if (_snapDir == null && (point - start).distance > 4) {
         _snapDir = guide.directionFor(
           start,
-          documentPoint,
+          point,
           widget.controller.canvasSize,
         );
       }
       final direction = _snapDir;
       if (direction != null) {
-        point = guide.project(start, direction, documentPoint);
+        point = guide.project(start, direction, point);
       }
     }
-
     live.add(point, pressure);
     widget.viewport.notify();
   }
@@ -720,6 +736,16 @@ class _CanvasViewState extends State<CanvasView> {
     _strokeStart = null;
     _snapDir = null;
     _lastScreenPoint = null;
+    _stablePoint = null;
+    final raw = _lastRawPoint;
+    if (live != null &&
+        raw != null &&
+        PerformancePrefs.stabilize.value != StabilizeLevel.off &&
+        live.points.isNotEmpty &&
+        (live.points.last.position - raw).distance > 0.5) {
+      live.add(raw, _lastRawPressure);
+    }
+    _lastRawPoint = null;
     if (live != null && layerId != null) {
       widget.controller.applyStroke(live, layerId: layerId);
     }
@@ -735,6 +761,8 @@ class _CanvasViewState extends State<CanvasView> {
     _strokeStart = null;
     _snapDir = null;
     _lastScreenPoint = null;
+    _stablePoint = null;
+    _lastRawPoint = null;
     viewport.notify();
   }
 

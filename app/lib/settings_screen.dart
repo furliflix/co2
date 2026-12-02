@@ -373,24 +373,51 @@ class _ToolsPage extends StatelessWidget {
       animation: Listenable.merge([
         PerformancePrefs.fillGap,
         PerformancePrefs.sampleMerged,
+        PerformancePrefs.stabilize,
       ]),
-      builder: (context, _) => _Group(
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SwitchRow(
-            label: t('吸管取合并色'),
-            value: PerformancePrefs.sampleMerged.value,
-            onChanged: (v) {
-              PerformancePrefs.sampleMerged.value = v;
-              PerformancePrefs.save();
-            },
+          Text(t('笔迹防抖'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          _Group(
+            children: [
+              for (final level in StabilizeLevel.values)
+                _ChoiceRow(
+                  label: t(level.labelKey),
+                  selected: PerformancePrefs.stabilize.value == level,
+                  onTap: () {
+                    PerformancePrefs.stabilize.value = level;
+                    PerformancePrefs.save();
+                  },
+                ),
+            ],
           ),
-          _SwitchRow(
-            label: t('油漆桶缝隙检测'),
-            value: PerformancePrefs.fillGap.value,
-            onChanged: (v) {
-              PerformancePrefs.fillGap.value = v;
-              PerformancePrefs.save();
-            },
+          const SizedBox(height: M.xs),
+          Text(
+            t('越强越平滑，起笔会略微跟手延迟；只影响新笔迹。'),
+            style: T.caption.copyWith(color: C.disabled),
+          ),
+          const SizedBox(height: M.lg),
+          _Group(
+            children: [
+              _SwitchRow(
+                label: t('吸管取合并色'),
+                value: PerformancePrefs.sampleMerged.value,
+                onChanged: (v) {
+                  PerformancePrefs.sampleMerged.value = v;
+                  PerformancePrefs.save();
+                },
+              ),
+              _SwitchRow(
+                label: t('油漆桶缝隙检测'),
+                value: PerformancePrefs.fillGap.value,
+                onChanged: (v) {
+                  PerformancePrefs.fillGap.value = v;
+                  PerformancePrefs.save();
+                },
+              ),
+            ],
           ),
         ],
       ),

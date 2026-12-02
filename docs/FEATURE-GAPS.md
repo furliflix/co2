@@ -21,6 +21,7 @@
 - 通道查看：RGB / R / G / B / A 灰度预览（只读，不影响导出）。
 - 矢量蒙版：从选区生成路径裁切整层，可清除，随 `.co2` 保存，进撤销栈。
 - 调整图层：亮度 / 对比度 / 饱和度 / 色相，非破坏，只影响下方图层。
+- 笔迹防抖：关 / 轻 / 中 / 强，输入侧平滑，抬笔补齐终点。
 
 ## 缺口
 
@@ -42,7 +43,7 @@
 | 压感 / 速度曲线 | Procreate、ibisPaint 曲线面板 | 只有线性压感透明度 | M |
 | 散布、抖动、颜色动态、双重笔刷 | Photoshop Brush Dynamics | 无 | L |
 | 倾斜 / 笔杆方位 / 旋转 | Apple Pencil + Procreate | 无 | M |
-| 笔刷稳定器 / 防抖 | Procreate Stabilization、ibisPaint | 无 | M |
+| 笔刷稳定器 / 防抖 | Procreate Stabilization、ibisPaint | 已支持（全局四档，输入侧平滑） | — |
 | `.abr` 动态参数（散布、纹理、双笔刷） | Photoshop | 只读采样笔尖 | L |
 | 混合器 / 湿边混色 | Photoshop Mixer Brush | 有涂抹工具，无混色笔 | M |
 
