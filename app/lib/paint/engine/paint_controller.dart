@@ -1792,6 +1792,82 @@ class PaintController extends ChangeNotifier {
     };
   }
 
+  /// 把画布切成 rows×cols 张图。只支持 PNG/JPEG，返回文件名、MIME 和字节。
+  Future<List<({String name, Uint8List bytes, String mime, String ext})>?>
+      exportSlices({
+    required int rows,
+    required int cols,
+    ExportFormat format = ExportFormat.png,
+    int quality = 92,
+  }) async {
+    if (rows < 1 || cols < 1 || rows * cols <= 1) return null;
+    final flat = await _flatten();
+    final width = flat.width;
+    final height = flat.height;
+    final out = <({String name, Uint8List bytes, String mime, String ext})>[];
+    try {
+      for (var r = 0; r < rows; r++) {
+        final y0 = (height * r / rows).round();
+        final y1 = (height * (r + 1) / rows).round();
+        for (var c = 0; c < cols; c++) {
+          final x0 = (width * c / cols).round();
+          final x1 = (width * (c + 1) / cols).round();
+          final tw = (x1 - x0).clamp(1, width);
+          final th = (y1 - y0).clamp(1, height);
+          final recorder = PictureRecorder();
+          final canvas = Canvas(recorder);
+          canvas.drawImageRect(
+            flat,
+            Rect.fromLTWH(
+              x0.toDouble(),
+              y0.toDouble(),
+              tw.toDouble(),
+              th.toDouble(),
+            ),
+            Offset.zero & Size(tw.toDouble(), th.toDouble()),
+            Paint()..filterQuality = FilterQuality.medium,
+          );
+          final picture = recorder.endRecording();
+          final tile = await picture.toImage(tw, th);
+          picture.dispose();
+          Uint8List? bytes;
+          if (format == ExportFormat.jpeg) {
+            final raw = await tile.toByteData(format: ImageByteFormat.rawRgba);
+            if (raw != null) {
+              final source = img.Image.fromBytes(
+                width: tw,
+                height: th,
+                bytes: raw.buffer,
+                numChannels: 4,
+                order: img.ChannelOrder.rgba,
+              );
+              bytes = img.encodeJpg(
+                source.convert(numChannels: 3),
+                quality: quality.clamp(40, 100),
+              );
+            }
+          } else {
+            final data = await tile.toByteData(format: ImageByteFormat.png);
+            bytes = data?.buffer.asUint8List();
+          }
+          tile.dispose();
+          if (bytes == null) return null;
+          final ext =
+              format == ExportFormat.jpeg ? 'jpg' : 'png';
+          out.add((
+            name: 'slice-r${r + 1}c${c + 1}.$ext',
+            bytes: bytes,
+            mime: format == ExportFormat.jpeg ? 'image/jpeg' : 'image/png',
+            ext: ext,
+          ));
+        }
+      }
+    } finally {
+      flat.dispose();
+    }
+    return out;
+  }
+
   Future<Image> _flatten({double scale = 1}) async {
     final width = (canvasSize.width * scale).round();
     final height = (canvasSize.height * scale).round();

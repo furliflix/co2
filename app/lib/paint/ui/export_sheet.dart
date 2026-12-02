@@ -33,34 +33,63 @@ class _ExportSheet extends StatefulWidget {
 class _ExportSheetState extends State<_ExportSheet> {
   ExportFormat _format = ExportFormat.png;
   double _quality = 0.92;
+  int _slices = 1;
   bool _busy = false;
 
   Future<void> _export() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final bytes = await widget.controller.exportBytes(
-        _format,
-        quality: (_quality * 100).round(),
-      );
-      if (bytes == null) {
-        _toast(t('导出失败'));
-        return;
-      }
-
       final now = DateTime.now();
       String two(int value) => value.toString().padLeft(2, '0');
-      final name = 'co2-${now.year}${two(now.month)}${two(now.day)}'
-          '-${two(now.hour)}${two(now.minute)}.${_format.extension}';
+      final stamp = '${now.year}${two(now.month)}${two(now.day)}'
+          '-${two(now.hour)}${two(now.minute)}';
 
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(bytes, mimeType: _format.mimeType, name: name),
-          ],
-          text: 'Canvas of Our Own',
-        ),
-      );
+      if (_slices > 1) {
+        final slices = await widget.controller.exportSlices(
+          rows: _slices,
+          cols: _slices,
+          format: _format == ExportFormat.jpeg
+              ? ExportFormat.jpeg
+              : ExportFormat.png,
+          quality: (_quality * 100).round(),
+        );
+        if (slices == null) {
+          _toast(t('导出失败'));
+          return;
+        }
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              for (final slice in slices)
+                XFile.fromData(
+                  slice.bytes,
+                  mimeType: slice.mime,
+                  name: 'co2-$stamp-${slice.name}',
+                ),
+            ],
+            text: 'Canvas of Our Own',
+          ),
+        );
+      } else {
+        final bytes = await widget.controller.exportBytes(
+          _format,
+          quality: (_quality * 100).round(),
+        );
+        if (bytes == null) {
+          _toast(t('导出失败'));
+          return;
+        }
+        final name = 'co2-$stamp.${_format.extension}';
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(bytes, mimeType: _format.mimeType, name: name),
+            ],
+            text: 'Canvas of Our Own',
+          ),
+        );
+      }
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       _toast(t('导出失败：{error}', {'error': '$error'}));
@@ -107,6 +136,35 @@ class _ExportSheetState extends State<_ExportSheet> {
           ),
           const SizedBox(height: M.xs),
           Text(_format.hint, style: T.caption),
+          const SizedBox(height: M.xs),
+          Text(t('切片'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final n in const [1, 2, 3, 4])
+                Co2Chip(
+                  label: n == 1 ? t('关') : '$n×$n',
+                  active: _slices == n,
+                  onTap: () => setState(() {
+                    _slices = n;
+                    if (n > 1 &&
+                        _format != ExportFormat.png &&
+                        _format != ExportFormat.jpeg) {
+                      _format = ExportFormat.png;
+                    }
+                  }),
+                ),
+            ],
+          ),
+          if (_slices > 1) ...[
+            const SizedBox(height: M.xs),
+            Text(
+              t('切片只支持 PNG / JPEG，会导出 {n} 个文件。', {'n': '${_slices * _slices}'}),
+              style: T.caption,
+            ),
+          ],
           if (_format == ExportFormat.jpeg) ...[
             const SizedBox(height: M.xs),
             Row(

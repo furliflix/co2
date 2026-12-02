@@ -139,6 +139,18 @@ void main() {
     expect(second.dx, lessThanOrEqualTo(raw.dx));
   });
 
+  testWidgets('切片导出返回 4 张 PNG', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    final slices = await tester.runAsync(
+      () => controller.exportSlices(rows: 2, cols: 2),
+    );
+    expect(slices, isNotNull);
+    expect(slices!.length, 4);
+    expect(slices.first.name, 'slice-r1c1.png');
+    expect(slices.first.ext, 'png');
+    expect(slices.first.bytes.length, greaterThan(8));
+  });
+
   testWidgets('液化范围上限提高到 800，涂抹走同一套栅格管线', (tester) async {
     final controller = PaintController(canvasSize: const Size(400, 400));
     controller.setLiquifySize(2000);
