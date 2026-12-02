@@ -111,7 +111,7 @@
 |---|---|---|---|
 | PSD 导入 / 导出图层 | Photoshop | 无 | L |
 | 剪贴板复制粘贴图层 | Photoshop、Procreate | 无 | S |
-| 批量导出图层 / 切片 | Photoshop 导出为 | 切片导出已支持；图层批量导出、导出预设还没有 | M |
+| 批量导出图层 / 切片 | Photoshop 导出为 | 切片导出、三个导出预设已支持；图层批量导出还没有 | M |
 | 版本历史 / 自动快照 | Procreate、CSP | 只有自动保存 | M |
 | PDF / 印刷导出、ICC 嵌入 | Photoshop、CSP | PNG/JPEG/TIFF/SVG | M |
 | 数位板倾斜、键盘快捷键、原生桌面窗口 | Photoshop、CSP | 手机/平板 + 浏览器 | L |

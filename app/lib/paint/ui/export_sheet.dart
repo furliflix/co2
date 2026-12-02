@@ -122,6 +122,41 @@ class _ExportSheetState extends State<_ExportSheet> {
             ),
           ),
           const SizedBox(height: M.sm),
+          Text(t('预设'), style: T.micro.copyWith(color: C.disabled)),
+          const SizedBox(height: M.xs),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Co2Chip(
+                label: t('屏幕 PNG'),
+                active: _format == ExportFormat.png && _slices == 1,
+                onTap: () => setState(() {
+                  _format = ExportFormat.png;
+                  _slices = 1;
+                }),
+              ),
+              Co2Chip(
+                label: t('分享 JPEG 90%'),
+                active: _format == ExportFormat.jpeg &&
+                    (_quality - 0.9).abs() < 0.01,
+                onTap: () => setState(() {
+                  _format = ExportFormat.jpeg;
+                  _quality = 0.9;
+                  _slices = 1;
+                }),
+              ),
+              Co2Chip(
+                label: t('印刷 TIFF'),
+                active: _format == ExportFormat.tiff,
+                onTap: () => setState(() {
+                  _format = ExportFormat.tiff;
+                  _slices = 1;
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: M.sm),
           Wrap(
             spacing: 6,
             runSpacing: 6,
