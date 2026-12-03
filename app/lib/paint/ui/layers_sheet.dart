@@ -99,6 +99,11 @@ class _LayersSheetState extends State<_LayersSheet> {
               onTap: () => Navigator.pop(sheetContext, 'group'),
             ),
             ListTile(
+              leading: const Icon(Icons.merge_type),
+              title: Text(t('向下合并'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'merge'),
+            ),
+            ListTile(
               leading: Icon(Icons.delete_outline, color: C.danger),
               title: Text(t('删除图层'), style: T.body.copyWith(color: C.danger)),
               onTap: () => Navigator.pop(sheetContext, 'delete'),
@@ -113,6 +118,13 @@ class _LayersSheetState extends State<_LayersSheet> {
       await _renameLayer(context, layer);
     } else if (action == 'duplicate') {
       await controller.duplicateLayer(layer.id);
+    } else if (action == 'merge') {
+      final ok = await controller.mergeDown(layer.id);
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('需要相邻的两个普通图层才能合并'))),
+        );
+      }
     } else if (action == 'group') {
       await _moveLayer(context, layer);
     } else {

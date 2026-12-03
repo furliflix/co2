@@ -4,6 +4,7 @@ import 'package:co2/paint/document/document_codec.dart';
 import 'package:co2/paint/engine/paint_controller.dart';
 import 'package:co2/paint/model/layer_adjustment.dart';
 import 'package:co2/paint/model/export_format.dart';
+import 'package:co2/paint/model/layer_op.dart';
 import 'package:co2/paint/model/layer_style.dart';
 import 'package:co2/paint/model/stroke_smoothing.dart';
 import 'package:co2/paint/model/text_op.dart';
@@ -154,6 +155,25 @@ void main() {
     expect(controller.layers.length, 3);
     expect(controller.activeLayer!.id, copy.id);
     expect(copy.ops.whereType<TextOp>(), hasLength(1));
+  });
+
+  testWidgets('向下合并会栅格化并保留撤销', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.addText(_text());
+    controller.addLayer();
+    controller.addText(_text(id: 't2'));
+    final upper = controller.activeLayer!;
+    final ok = await tester.runAsync(() => controller.mergeDown(upper.id));
+    expect(ok, isTrue);
+    expect(controller.layers.length, 2);
+    expect(controller.layers.last.ops.length, 1);
+    expect(controller.layers.last.ops.first, isA<ImageOp>());
+    controller.undo();
+    expect(controller.layers.length, 3);
+    expect(
+      controller.layers.last.ops.whereType<TextOp>().length,
+      1,
+    );
   });
 
   testWidgets('出血与裁切线会扩大导出画布', (tester) async {

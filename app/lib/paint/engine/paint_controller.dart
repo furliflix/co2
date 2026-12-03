@@ -2519,6 +2519,109 @@ class PaintController extends ChangeNotifier {
     return copy;
   }
 
+  /// 向下合并：只处理相邻、普通混合的绘制层。返回是否成功。
+  Future<bool> mergeDown(String id) async {
+    final index = _layers.indexWhere((l) => l.id == id);
+    if (index <= 0) return false;
+    final upper = _layers[index];
+    final lower = _layers[index - 1];
+    if (!upper.canDraw ||
+        !lower.canDraw ||
+        upper.adjustment != null ||
+        lower.adjustment != null) {
+      return false;
+    }
+    if (upper.blend != LayerBlend.normal ||
+        lower.blend != LayerBlend.normal ||
+        upper.clipping) {
+      return false;
+    }
+
+    final rect = Offset.zero & canvasSize;
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    void drawLayer(PaintLayer layer) {
+      canvas.saveLayer(
+        rect,
+        Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
+      );
+      final vectorMask = layer.vectorMask;
+      if (vectorMask != null) {
+        canvas.clipPath(vectorMask.toPath(canvasSize), doAntiAlias: true);
+      }
+      final style = layer.style;
+      if (style != null && style.enabled) {
+        paintLayerStyle(canvas, layer.picture(canvasSize), rect, style);
+      }
+      canvas.drawPicture(layer.picture(canvasSize));
+      final mask = layer.mask;
+      if (mask != null) {
+        canvas.drawImage(
+          mask,
+          Offset.zero,
+          Paint()..blendMode = BlendMode.dstIn,
+        );
+      }
+      canvas.restore();
+    }
+
+    drawLayer(lower);
+    drawLayer(upper);
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(
+      canvasSize.width.round(),
+      canvasSize.height.round(),
+    );
+    picture.dispose();
+
+    final lowerOps = List<LayerOp>.of(lower.ops);
+    final lowerOpacity = lower.opacity;
+    final lowerMask = lower.mask;
+    final lowerVectorMask = lower.vectorMask;
+    final lowerStyle = lower.style;
+    final lowerHeight = lower.height;
+    final upperIndex = index;
+
+    lower.replaceOps([ImageOp(image)]);
+    lower.opacity = 1;
+    lower.mask = null;
+    lower.vectorMask = null;
+    lower.style = null;
+    lower.height = null;
+    _layers.removeAt(index);
+    _activeId = lower.id;
+    _maskLayerId = null;
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: lower.id,
+      undo: () {
+        lower.replaceOps(lowerOps);
+        lower.opacity = lowerOpacity;
+        lower.mask = lowerMask;
+        lower.vectorMask = lowerVectorMask;
+        lower.style = lowerStyle;
+        lower.height = lowerHeight;
+        if (!_layers.contains(upper)) {
+          _layers.insert(upperIndex, upper);
+        }
+        _bump();
+      },
+      redo: () {
+        lower.replaceOps([ImageOp(image)]);
+        lower.opacity = 1;
+        lower.mask = null;
+        lower.vectorMask = null;
+        lower.style = null;
+        lower.height = null;
+        _layers.remove(upper);
+        _activeId = lower.id;
+        _bump();
+      },
+    ));
+    _bump();
+    return true;
+  }
+
   PaintLayer? addAdjustmentLayer() {
     final count = _layers.where((l) => l.isAdjustment).length + 1;
     final layer = PaintLayer(
