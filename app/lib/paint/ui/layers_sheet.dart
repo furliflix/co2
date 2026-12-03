@@ -104,6 +104,11 @@ class _LayersSheetState extends State<_LayersSheet> {
               onTap: () => Navigator.pop(sheetContext, 'merge'),
             ),
             ListTile(
+              leading: const Icon(Icons.layers_clear_outlined),
+              title: Text(t('展平全部图层'), style: T.body),
+              onTap: () => Navigator.pop(sheetContext, 'flatten'),
+            ),
+            ListTile(
               leading: Icon(Icons.delete_outline, color: C.danger),
               title: Text(t('删除图层'), style: T.body.copyWith(color: C.danger)),
               onTap: () => Navigator.pop(sheetContext, 'delete'),
@@ -118,6 +123,13 @@ class _LayersSheetState extends State<_LayersSheet> {
       await _renameLayer(context, layer);
     } else if (action == 'duplicate') {
       await controller.duplicateLayer(layer.id);
+    } else if (action == 'flatten') {
+      final ok = await controller.flattenLayers();
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('展平需要至少两个图层，且不能有组或剪贴层'))),
+        );
+      }
     } else if (action == 'merge') {
       final ok = await controller.mergeDown(layer.id);
       if (!ok && context.mounted) {

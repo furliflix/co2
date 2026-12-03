@@ -157,6 +157,19 @@ void main() {
     expect(copy.ops.whereType<TextOp>(), hasLength(1));
   });
 
+  testWidgets('展平全部图层并保留撤销', (tester) async {
+    final controller = PaintController(canvasSize: const Size(64, 64));
+    controller.addText(_text());
+    controller.addLayer();
+    controller.addText(_text(id: 't2'));
+    final ok = await tester.runAsync(() => controller.flattenLayers());
+    expect(ok, isTrue);
+    expect(controller.layers.length, 2);
+    expect(controller.layers.last.ops.first, isA<ImageOp>());
+    controller.undo();
+    expect(controller.layers.length, 3);
+  });
+
   testWidgets('向下合并会栅格化并保留撤销', (tester) async {
     final controller = PaintController(canvasSize: const Size(64, 64));
     controller.addText(_text());

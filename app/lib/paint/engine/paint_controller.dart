@@ -2622,6 +2622,112 @@ class PaintController extends ChangeNotifier {
     return true;
   }
 
+  /// 展平：把所有绘制层合成一张位图，调整层保留。组/剪贴层先不处理。
+  Future<bool> flattenLayers() async {
+    final paints = _layers
+        .where((l) => l.canDraw && l.adjustment == null)
+        .toList();
+    if (paints.length <= 1) return false;
+    if (paints.any((l) => l.groupId != null || l.clipping)) return false;
+
+    final rect = Offset.zero & canvasSize;
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    void drawLayer(PaintLayer layer) {
+      if (!layer.visible) return;
+      canvas.saveLayer(
+        rect,
+        Paint()
+          ..color = Color.fromRGBO(0, 0, 0, layer.opacity)
+          ..blendMode = layer.blend.mode,
+      );
+      final vectorMask = layer.vectorMask;
+      if (vectorMask != null) {
+        canvas.clipPath(vectorMask.toPath(canvasSize), doAntiAlias: true);
+      }
+      final style = layer.style;
+      if (style != null && style.enabled) {
+        paintLayerStyle(canvas, layer.picture(canvasSize), rect, style);
+      }
+      canvas.drawPicture(layer.picture(canvasSize));
+      final mask = layer.mask;
+      if (mask != null) {
+        canvas.drawImage(
+          mask,
+          Offset.zero,
+          Paint()..blendMode = BlendMode.dstIn,
+        );
+      }
+      canvas.restore();
+    }
+
+    for (final layer in paints) {
+      drawLayer(layer);
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(
+      canvasSize.width.round(),
+      canvasSize.height.round(),
+    );
+    picture.dispose();
+
+    final host = paints.first;
+    final originalLayers = List<PaintLayer>.of(_layers);
+    final hostOps = List<LayerOp>.of(host.ops);
+    final hostOpacity = host.opacity;
+    final hostMask = host.mask;
+    final hostVectorMask = host.vectorMask;
+    final hostStyle = host.style;
+    final hostHeight = host.height;
+    void applyMerged() {
+      _layers
+        ..clear()
+        ..addAll(originalLayers.where(
+          (l) => !paints.contains(l) || identical(l, host),
+        ));
+      host
+        ..replaceOps([ImageOp(image)])
+        ..opacity = 1
+        ..mask = null
+        ..vectorMask = null
+        ..style = null
+        ..height = null;
+      _activeId = host.id;
+      _maskLayerId = null;
+    }
+
+    void restoreOriginal() {
+      _layers
+        ..clear()
+        ..addAll(originalLayers);
+      host
+        ..replaceOps(hostOps)
+        ..opacity = hostOpacity
+        ..mask = hostMask
+        ..vectorMask = hostVectorMask
+        ..style = hostStyle
+        ..height = hostHeight;
+      _activeId = host.id;
+      _maskLayerId = null;
+    }
+
+    applyMerged();
+    _clearRedo();
+    _push(_HistoryEntry(
+      layerId: host.id,
+      undo: () {
+        restoreOriginal();
+        _bump();
+      },
+      redo: () {
+        applyMerged();
+        _bump();
+      },
+    ));
+    _bump();
+    return true;
+  }
+
   PaintLayer? addAdjustmentLayer() {
     final count = _layers.where((l) => l.isAdjustment).length + 1;
     final layer = PaintLayer(
