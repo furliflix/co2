@@ -27,6 +27,29 @@ class LayoutPrefs {
   static final ValueNotifier<LayoutMode> mode =
       ValueNotifier(LayoutMode.auto);
 
+  /// 额外固定到手机底栏的工具 id。
+  static final ValueNotifier<List<String>> quickTools =
+      ValueNotifier(const []);
+
+  static const List<String> quickToolIds = [
+    'fill',
+    'select',
+    'text',
+    'smudge',
+    'liquify',
+  ];
+
+  static Future<void> toggleQuickTool(String id) async {
+    final next = List<String>.of(quickTools.value);
+    if (next.contains(id)) {
+      next.remove(id);
+    } else {
+      next.add(id);
+    }
+    quickTools.value = next;
+    await _save();
+  }
+
   /// 自动：最短边 ≥ 600 视为平板；手机/平板则是手动覆盖。
   static bool isTabletOf(BuildContext context) {
     return switch (mode.value) {
@@ -46,7 +69,16 @@ class LayoutPrefs {
       final file = await _file();
       if (!await file.exists()) return;
       final raw = jsonDecode(await file.readAsString());
-      if (raw is Map) _apply(raw['layout'] as String?);
+      if (raw is Map) {
+        _apply(raw['layout'] as String?);
+        final quick = raw['quick'];
+        if (quick is List) {
+          quickTools.value = quick
+              .whereType<String>()
+              .where(quickToolIds.contains)
+              .toList();
+        }
+      }
     } catch (_) {
       // 读不到就保持自动。
     }
@@ -59,11 +91,30 @@ class LayoutPrefs {
         web.writePref('co2.layout', value.name);
         return;
       }
-      final file = await _file();
-      await file.writeAsString(jsonEncode({'layout': value.name}));
+      await _save();
     } catch (_) {
       // 存不了不影响这次使用。
     }
+  }
+
+  static Future<void> _save() async {
+    if (kIsWeb) {
+      web.writePref(
+        'co2.layout',
+        jsonEncode({
+          'layout': mode.value.name,
+          'quick': quickTools.value,
+        }),
+      );
+      return;
+    }
+    try {
+      final file = await _file();
+      await file.writeAsString(jsonEncode({
+        'layout': mode.value.name,
+        'quick': quickTools.value,
+      }));
+    } catch (_) {}
   }
 
   static void _apply(String? name) {

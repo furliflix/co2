@@ -759,7 +759,10 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       AnimatedBuilder(
-                        animation: _controller,
+                        animation: Listenable.merge([
+                          _controller,
+                          LayoutPrefs.quickTools,
+                        ]),
                         builder: (context, _) => liquify
                             ? _liquifyDock()
                             : transforming
@@ -770,6 +773,7 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
                                 onTool: _selectTool,
                                 onColor: _openColor,
                                 onTools: _openTools,
+                                extras: _quickEntries(),
                               ),
                       ),
                     ],
@@ -843,6 +847,56 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
           ),
         ),
       );
+
+  List<QuickToolEntry> _quickEntries() {
+    final entries = <QuickToolEntry>[];
+    for (final id in LayoutPrefs.quickTools.value) {
+      switch (id) {
+        case 'fill':
+          entries.add(QuickToolEntry(
+            label: t('填充'),
+            icon: Icons.format_color_fill,
+            active: _tool == PaintTool.fill,
+            onTap: () => _selectTool(PaintTool.fill),
+          ));
+        case 'select':
+          entries.add(QuickToolEntry(
+            label: t('选区'),
+            icon: Icons.crop_free,
+            active: _tool == PaintTool.select,
+            onTap: () => _selectTool(PaintTool.select),
+          ));
+        case 'text':
+          entries.add(QuickToolEntry(
+            label: t('文字'),
+            icon: Icons.text_fields,
+            active: _tool == PaintTool.text,
+            onTap: _startText,
+          ));
+        case 'smudge':
+          entries.add(QuickToolEntry(
+            label: t('涂抹'),
+            icon: Icons.water_drop_outlined,
+            active: _controller.liquifyActive && _controller.liquifySmudge,
+            onTap: () {
+              _controller.enterSmudge();
+              setState(() {});
+            },
+          ));
+        case 'liquify':
+          entries.add(QuickToolEntry(
+            label: t('液化'),
+            icon: Icons.blur_on,
+            active: _controller.liquifyActive && !_controller.liquifySmudge,
+            onTap: () {
+              _controller.enterLiquify();
+              setState(() {});
+            },
+          ));
+      }
+    }
+    return entries;
+  }
 
   Widget _liquifyDock() => _LiquifyDock(
         controller: _controller,

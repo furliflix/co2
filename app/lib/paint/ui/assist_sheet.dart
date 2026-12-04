@@ -4,6 +4,7 @@ import 'package:co2/i18n/i18n.dart';
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
+import '../../design/layout_prefs.dart';
 import '../engine/canvas_viewport.dart';
 import '../engine/paint_controller.dart';
 import '../model/perspective.dart';
@@ -94,7 +95,7 @@ class _ToolSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: controller,
+      animation: Listenable.merge([controller, LayoutPrefs.quickTools]),
       builder: (context, _) {
         final symmetry = controller.symmetry;
         final perspective = controller.perspective;
@@ -107,6 +108,27 @@ class _ToolSheet extends StatelessWidget {
               children: [
                 SheetTitleBar(title: t('工具')),
                 const SizedBox(height: M.sm),
+                Text(t('快捷栏'), style: T.micro.copyWith(color: C.disabled)),
+                const SizedBox(height: M.xs),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (id, label) in [
+                      ('fill', t('填充')),
+                      ('select', t('选区')),
+                      ('text', t('文字')),
+                      ('smudge', t('涂抹')),
+                      ('liquify', t('液化')),
+                    ])
+                      Co2Chip(
+                        label: label,
+                        active: LayoutPrefs.quickTools.value.contains(id),
+                        onTap: () => LayoutPrefs.toggleQuickTool(id),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: M.md),
                 Text(t('绘制'), style: T.micro.copyWith(color: C.disabled)),
                 const SizedBox(height: M.xs),
                 if (onText != null)

@@ -8,10 +8,20 @@ import '../model/paint_tool.dart';
 import 'eraser_icon.dart';
 import 'press_scale.dart';
 
-/// 底栏：工具切换、当前颜色。
-///
-/// 放在底部而不是侧边，是为了单手可及；64dp 高，图标 22dp + 10sp 标签。
-/// 图层入口在顶栏，这里不重复。
+class QuickToolEntry {
+  const QuickToolEntry({
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool active;
+  final VoidCallback onTap;
+}
+
 class ToolBar extends StatelessWidget {
   const ToolBar({
     super.key,
@@ -20,6 +30,7 @@ class ToolBar extends StatelessWidget {
     required this.onTool,
     required this.onColor,
     required this.onTools,
+    this.extras = const [],
   });
 
   final PaintTool tool;
@@ -27,6 +38,7 @@ class ToolBar extends StatelessWidget {
   final ValueChanged<PaintTool> onTool;
   final VoidCallback onColor;
   final VoidCallback onTools;
+  final List<QuickToolEntry> extras;
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +70,10 @@ class ToolBar extends StatelessWidget {
           ),
           Expanded(
             child: _ToolItem(
-              label: t('填充'),
-              active: tool == PaintTool.fill,
-              onTap: () => onTool(PaintTool.fill),
-              icon: const Icon(Icons.format_color_fill, size: 22),
+              label: t('颜色'),
+              active: false,
+              onTap: onColor,
+              icon: _ColorDot(color: color),
             ),
           ),
           Expanded(
@@ -80,14 +92,15 @@ class ToolBar extends StatelessWidget {
               icon: const Icon(Icons.pan_tool_outlined, size: 22),
             ),
           ),
-          Expanded(
-            child: _ToolItem(
-              label: t('颜色'),
-              active: false,
-              onTap: onColor,
-              icon: _ColorDot(color: color),
+          for (final entry in extras)
+            Expanded(
+              child: _ToolItem(
+                label: entry.label,
+                active: entry.active,
+                onTap: entry.onTap,
+                icon: Icon(entry.icon, size: 22),
+              ),
             ),
-          ),
           Expanded(
             child: _ToolItem(
               label: t('工具'),
@@ -122,7 +135,7 @@ class _ToolItem extends StatelessWidget {
       button: true,
       selected: active,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
         child: PressScale(
           onTap: onTap,
           child: DecoratedBox(
@@ -141,8 +154,6 @@ class _ToolItem extends StatelessWidget {
                   child: icon,
                 ),
                 const SizedBox(height: 2),
-                // 七等分很窄，西语/英语长词（Dropper、Guides）放不下：
-                // 保持单行，超宽时等比缩一点，不换行也不截断。
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -170,8 +181,6 @@ class _ColorDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 笔色落在比它更浅的色槽里，深色和浅色都能读出来。
-    // 只靠描边不行：近黑的笔色在任何深色描边里都像一个空心的圆。
     return Container(
       width: 26,
       height: 26,
