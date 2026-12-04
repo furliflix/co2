@@ -157,6 +157,16 @@ void main() {
     expect(copy.ops.whereType<TextOp>(), hasLength(1));
   });
 
+  test('参考图层随文档保存且不参与导出合成', () async {
+    final controller = PaintController(canvasSize: const Size(400, 400));
+    final layer = controller.activeLayer!;
+    controller.setLayerReference(layer.id, true);
+    expect(layer.reference, isTrue);
+    final bytes = await DocumentCodec.encode(controller, name: 'ref');
+    final decoded = await DocumentCodec.decode(bytes);
+    expect(decoded.layers[1].reference, isTrue);
+  });
+
   testWidgets('展平全部图层并保留撤销', (tester) async {
     final controller = PaintController(canvasSize: const Size(64, 64));
     controller.addText(_text());

@@ -2258,7 +2258,12 @@ class PaintController extends ChangeNotifier {
         if (layer.visible) canvas.restore();
         continue;
       }
-      if (!layer.visible || layer.isBackground || layer.isEmpty) continue;
+      if (!layer.visible ||
+          layer.isBackground ||
+          layer.reference ||
+          layer.isEmpty) {
+        continue;
+      }
       canvas.saveLayer(
         rect,
         Paint()..color = Color.fromRGBO(0, 0, 0, layer.opacity),
@@ -2380,6 +2385,13 @@ class PaintController extends ChangeNotifier {
     if (layer == null || !layer.canDraw) return;
     layer.style = (style != null && style.enabled) ? style : null;
     layer.invalidate();
+    _bump();
+  }
+
+  void setLayerReference(String id, bool value) {
+    final layer = layerById(id);
+    if (layer == null || layer.isBackground) return;
+    layer.reference = value;
     _bump();
   }
 
@@ -2533,7 +2545,9 @@ class PaintController extends ChangeNotifier {
     }
     if (upper.blend != LayerBlend.normal ||
         lower.blend != LayerBlend.normal ||
-        upper.clipping) {
+        upper.clipping ||
+        upper.reference ||
+        lower.reference) {
       return false;
     }
 
@@ -2625,7 +2639,7 @@ class PaintController extends ChangeNotifier {
   /// 展平：把所有绘制层合成一张位图，调整层保留。组/剪贴层先不处理。
   Future<bool> flattenLayers() async {
     final paints = _layers
-        .where((l) => l.canDraw && l.adjustment == null)
+        .where((l) => l.canDraw && l.adjustment == null && !l.reference)
         .toList();
     if (paints.length <= 1) return false;
     if (paints.any((l) => l.groupId != null || l.clipping)) return false;

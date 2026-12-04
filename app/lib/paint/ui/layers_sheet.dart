@@ -89,6 +89,14 @@ class _LayersSheetState extends State<_LayersSheet> {
               onTap: () => Navigator.pop(sheetContext, 'rename'),
             ),
             ListTile(
+              leading: const Icon(Icons.visibility_outlined),
+              title: Text(
+                layer.reference ? t('取消参考图层') : t('设为参考图层'),
+                style: T.body,
+              ),
+              onTap: () => Navigator.pop(sheetContext, 'reference'),
+            ),
+            ListTile(
               leading: const Icon(Icons.copy_all_outlined),
               title: Text(t('复制图层'), style: T.body),
               onTap: () => Navigator.pop(sheetContext, 'duplicate'),
@@ -121,6 +129,8 @@ class _LayersSheetState extends State<_LayersSheet> {
     if (!context.mounted) return;
     if (action == 'rename') {
       await _renameLayer(context, layer);
+    } else if (action == 'reference') {
+      controller.setLayerReference(layer.id, !layer.reference);
     } else if (action == 'duplicate') {
       await controller.duplicateLayer(layer.id);
     } else if (action == 'flatten') {
@@ -814,7 +824,12 @@ class _LayerRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (layer.isAdjustment)
+                    if (layer.reference)
+                      Text(
+                        t('参考图层 · 不导出'),
+                        style: T.micro.copyWith(color: C.accent),
+                      )
+                    else if (layer.isAdjustment)
                       Text(
                         t('调整图层 · 影响下方'),
                         style: T.micro.copyWith(color: C.accent),

@@ -62,6 +62,9 @@ class PaintLayer {
   /// 剪贴蒙版：只显示在下方同组图层的 alpha 范围内。
   bool clipping = false;
 
+  /// 参考图层：参与预览，但不进导出成品。
+  bool reference = false;
+
   bool get multiply => blend == LayerBlend.multiply;
 
   /// -1..1 深度。只在倾斜预览里产生视差，导出仍按正视图。
