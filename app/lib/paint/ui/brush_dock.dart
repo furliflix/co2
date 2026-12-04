@@ -84,7 +84,7 @@ class BrushDock extends StatelessWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 150),
                         child: Text(
-                          brush.displayName,
+                          brush.erase ? t('橡皮') : brush.displayName,
                           style: T.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -100,7 +100,7 @@ class BrushDock extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 150),
                     child: Text(
-                      brush.displayName,
+                      brush.erase ? t('橡皮') : brush.displayName,
                       style: T.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

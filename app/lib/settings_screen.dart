@@ -86,12 +86,6 @@ class SettingsScreen extends StatelessWidget {
                         value: I18n.current.label,
                         onTap: () => _push(context, '语言', () => _LanguagePage()),
                       ),
-                      _SettingRow(
-                        icon: Icons.info_outline,
-                        title: t('关于'),
-                        value: '$appVersion ($appBuild)',
-                        onTap: () => _push(context, '关于', () => const _AboutPage()),
-                      ),
                     ],
                   ),
                   const SizedBox(height: M.lg),
@@ -452,49 +446,6 @@ class _LanguagePage extends StatelessWidget {
             selected: I18n.current == language,
             onTap: () => I18n.setLanguage(language),
           ),
-      ],
-    );
-  }
-}
-
-class _AboutPage extends StatelessWidget {
-  const _AboutPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <({String label, String value})>[
-      (label: t('版本'), value: '$appVersion ($appBuild)'),
-      (label: t('开发组织'), value: appOrganization),
-      (label: t('开发者'), value: appDeveloper),
-      (label: t('许可证'), value: appLicense),
-      (label: t('网站'), value: appSite),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Group(
-          children: [
-            for (var i = 0; i < rows.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: Text(rows[i].label, style: T.caption),
-                    ),
-                    Expanded(child: Text(rows[i].value, style: T.value)),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: M.lg),
-        Text(
-          '© 2026 $appOrganization · Apache-2.0',
-          style: T.micro.copyWith(color: C.disabled),
-        ),
       ],
     );
   }

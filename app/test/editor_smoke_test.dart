@@ -43,7 +43,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    expect(find.text(t('录屏画布')), findsOneWidget);
+    expect(find.text(t('录屏')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

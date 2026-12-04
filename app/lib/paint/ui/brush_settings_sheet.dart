@@ -45,10 +45,33 @@ class _BrushSettingsSheet extends StatelessWidget {
               children: [
                 SheetTitleBar(
                   title: t('笔刷设置'),
-                  trailing: Text(brush.displayName, style: T.caption),
+                  trailing: Text(
+                    brush.erase ? t('橡皮') : brush.displayName,
+                    style: T.caption,
+                  ),
                 ),
 
                 const SizedBox(height: M.xs),
+                _Row(
+                  label: t('大小'),
+                  value: '${brush.size.round()}',
+                  child: Co2Slider(
+                    value: brush.size,
+                    min: 1,
+                    max: 400,
+                    onChanged: controller.setSize,
+                  ),
+                ),
+                _Row(
+                  label: t('不透明度'),
+                  value: '${(brush.opacity * 100).round()}%',
+                  child: Co2Slider(
+                    value: brush.opacity,
+                    min: 0.02,
+                    max: 1,
+                    onChanged: controller.setOpacity,
+                  ),
+                ),
                 _Row(
                   label: t('间距'),
                   value: '${s.spacing.toStringAsFixed(2)}×',

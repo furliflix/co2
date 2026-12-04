@@ -1,5 +1,5 @@
-import 'package:co2/ui_kit.dart';
 import 'package:co2/i18n/i18n.dart';
+import 'package:co2/ui_kit.dart';
 
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
@@ -35,10 +35,6 @@ Future<void> showMoreSheet(
       onExport: onExport,
       onRecord: onRecord,
       recording: recording,
-      onTransform: onTransform,
-      onEffects: onEffects,
-      onAdjust: onAdjust,
-      onLayerFilters: onLayerFilters,
       onImmersive: onImmersive,
     ),
   );
@@ -53,10 +49,6 @@ class _MoreSheet extends StatelessWidget {
     this.onExport,
     this.onRecord,
     this.recording = false,
-    this.onTransform,
-    this.onEffects,
-    this.onAdjust,
-    this.onLayerFilters,
     this.onImmersive,
   });
 
@@ -67,92 +59,93 @@ class _MoreSheet extends StatelessWidget {
   final VoidCallback? onExport;
   final VoidCallback? onRecord;
   final bool recording;
-  final VoidCallback? onTransform;
-  final VoidCallback? onEffects;
-  final VoidCallback? onAdjust;
-  final VoidCallback? onLayerFilters;
   final VoidCallback? onImmersive;
 
   @override
   Widget build(BuildContext context) {
+    final size = controller.canvasSize;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: SheetTitleBar(title: t('更多')),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetTitleBar(title: '更多'),
+          const SizedBox(height: M.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: C.field,
+              borderRadius: BorderRadius.circular(M.rMd),
             ),
-            _SheetSection(t('文件')),
-            if (onSave != null)
-              _ActionRow(
-                icon: Icons.save_outlined,
-                title: t('保存作品'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onSave!();
-                },
-              ),
-            if (onSaveAs != null)
-              _ActionRow(
-                icon: Icons.save_as_outlined,
-                title: t('另存为'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onSaveAs!();
-                },
-              ),
-            if (onOpen != null)
-              _ActionRow(
-                icon: Icons.folder_open,
-                title: t('打开 .co2'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onOpen!();
-                },
-              ),
-            _SheetSection(t('视图')),
-            if (onImmersive != null)
-              _ActionRow(
-                icon: Icons.fullscreen,
-                title: t('沉浸模式'),
-                onTap: () {
-                  Navigator.pop(context);
-                  onImmersive!();
-                },
-              ),
-            _SheetSection(t('画布')),
-            if (onRecord != null)
-              _ActionRow(
-                icon: recording
-                    ? Icons.stop_circle_outlined
-                    : Icons.fiber_manual_record,
-                title: recording ? t('停止录屏') : t('录屏画布'),
-                danger: recording,
-                onTap: () {
-                  Navigator.pop(context);
-                  onRecord!();
-                },
-              ),
-            _ActionRow(
-              icon: Icons.layers_clear,
-              title: t('清空当前图层'),
-              onTap: () {
-                controller.clearLayer();
-                Navigator.pop(context);
-              },
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${size.width.round()} × ${size.height.round()}',
+                    style: T.value,
+                  ),
+                ),
+                Text(
+                  '${controller.layers.length} ${t('图层')}',
+                  style: T.caption,
+                ),
+              ],
             ),
-            _ActionRow(
-              icon: Icons.delete_sweep,
-              title: t('清空画布'),
-              danger: true,
-              onTap: () => _confirmClear(context),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: M.sm),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (onSave != null)
+                _Tile(icon: Icons.save_outlined, label: t('保存'), onTap: onSave!),
+              if (onSaveAs != null)
+                _Tile(
+                  icon: Icons.save_as_outlined,
+                  label: t('另存为'),
+                  onTap: onSaveAs!,
+                ),
+              if (onExport != null)
+                _Tile(
+                  icon: Icons.ios_share,
+                  label: t('导出'),
+                  onTap: onExport!,
+                ),
+              if (onOpen != null)
+                _Tile(icon: Icons.folder_open, label: t('打开'), onTap: onOpen!),
+              if (onRecord != null)
+                _Tile(
+                  icon: recording
+                      ? Icons.stop_circle_outlined
+                      : Icons.fiber_manual_record,
+                  label: recording ? t('停止录屏') : t('录屏'),
+                  onTap: onRecord!,
+                  danger: recording,
+                ),
+              if (onImmersive != null)
+                _Tile(
+                  icon: Icons.fullscreen,
+                  label: t('沉浸'),
+                  onTap: onImmersive!,
+                ),
+              _Tile(
+                icon: Icons.layers_clear,
+                label: t('清空图层'),
+                onTap: () {
+                  controller.clearLayer();
+                  Navigator.pop(context);
+                },
+              ),
+              _Tile(
+                icon: Icons.delete_sweep,
+                label: t('清空画布'),
+                danger: true,
+                onTap: () => _confirmClear(context),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -161,8 +154,8 @@ class _MoreSheet extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(t('清空画布？'), style: T.title),
-        content: Text(t('所有图层的笔迹和蒙版都会被移除，且不能撤销。'), style: T.body),
+        title: Text(t('清空画布'), style: T.title),
+        content: Text(t('所有图层都会被清空，且不能撤销。'), style: T.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -170,66 +163,54 @@ class _MoreSheet extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(t('清空'), style: T.label.copyWith(color: C.danger)),
+            child: Text(
+              t('清空'),
+              style: T.label.copyWith(color: C.danger),
+            ),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
-    controller.clearCanvas();
-    if (context.mounted) Navigator.pop(context);
+    if (confirmed == true) {
+      controller.clearCanvas();
+      if (context.mounted) Navigator.pop(context);
+    }
   }
 }
 
-class _SheetSection extends StatelessWidget {
-  const _SheetSection(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-      child: Text(title, style: T.micro.copyWith(color: C.disabled)),
-    );
-  }
-}
-
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({
+class _Tile extends StatelessWidget {
+  const _Tile({
     required this.icon,
-    required this.title,
+    required this.label,
     required this.onTap,
     this.danger = false,
   });
 
   final IconData icon;
-  final String title;
+  final String label;
   final VoidCallback onTap;
   final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final tint = danger ? C.danger : C.ink;
-    return PressScale(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    final width = (MediaQuery.sizeOf(context).width - 48) / 2;
+    return SizedBox(
+      width: width,
+      height: 52,
+      child: PressScale(
+        onTap: onTap,
         child: Container(
-          height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(M.rMd)),
+          decoration: BoxDecoration(
+            color: C.field,
+            borderRadius: BorderRadius.circular(M.rSm),
+            border: Border.all(color: C.hairlineSoft, width: 1),
+          ),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: tint),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text(title, style: T.label.copyWith(color: tint))],
-                ),
-              ),
+              Icon(icon, size: 18, color: danger ? C.danger : C.accent),
+              const SizedBox(width: 8),
+              Text(label, style: T.label),
             ],
           ),
         ),
