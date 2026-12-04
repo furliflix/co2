@@ -69,6 +69,20 @@ final List<BrushPreset> _builtInPresets = [
     category: BrushCategory.sketch,
   ),
   BrushPreset(
+    name: t('0.5px 勾线'),
+    type: BrushType.liner,
+    settings: const BrushSettings(hardness: 1.0, taper: 0.1, height: 0.02),
+    size: 0.5,
+    category: BrushCategory.ink,
+  ),
+  BrushPreset(
+    name: t('发丝'),
+    type: BrushType.liner,
+    settings: const BrushSettings(hardness: 1.0, taper: 0.15, height: 0.05),
+    size: 0.8,
+    category: BrushCategory.ink,
+  ),
+  BrushPreset(
     name: t('针管勾线'),
     type: BrushType.liner,
     settings: const BrushSettings(hardness: 1.0, taper: 0.2, height: 0.05),

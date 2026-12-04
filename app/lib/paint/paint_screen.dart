@@ -919,9 +919,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
             label: t('大小'),
             onDelta: (dy) {
               final next =
-                  (_controller.brush.size - dy * 0.8).clamp(1.0, 400.0);
+                  (_controller.brush.size - dy * 0.8).clamp(0.2, 400.0);
               _controller.setSize(next);
-              _showEdge('${next.round()} px');
+              _showEdge(next < 2 ? '${next.toStringAsFixed(1)} px' : '${next.round()} px');
             },
           ),
         ),

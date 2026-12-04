@@ -54,10 +54,12 @@ class _BrushSettingsSheet extends StatelessWidget {
                 const SizedBox(height: M.xs),
                 _Row(
                   label: t('大小'),
-                  value: '${brush.size.round()}',
+                  value: brush.size < 2
+                      ? brush.size.toStringAsFixed(1)
+                      : '${brush.size.round()}',
                   child: Co2Slider(
-                    value: brush.size,
-                    min: 1,
+                    value: brush.size.clamp(0.2, 400),
+                    min: 0.2,
                     max: 400,
                     onChanged: controller.setSize,
                   ),

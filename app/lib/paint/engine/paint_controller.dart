@@ -271,7 +271,7 @@ class PaintController extends ChangeNotifier {
     _bump();
   }
 
-  void setSize(double size) => setBrush(_brush.copyWith(size: size.clamp(1, 400)));
+  void setSize(double size) => setBrush(_brush.copyWith(size: size.clamp(0.2, 400)));
 
   void setOpacity(double opacity) =>
       setBrush(_brush.copyWith(opacity: opacity.clamp(0.02, 1)));
