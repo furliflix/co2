@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../design/co2_colors.dart';
 import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
+import '../../platform_files.dart';
 import '../engine/paint_controller.dart';
 import '../model/export_format.dart';
 import 'co2_chip.dart';
@@ -61,6 +62,16 @@ class _ExportSheetState extends State<_ExportSheet> {
           _toast(t('导出失败'));
           return;
         }
+        if (isHarmony) {
+          for (final slice in slices) {
+            await PlatformFiles.saveBytes(
+              slice.bytes,
+              'co2-$stamp-${slice.name}',
+            );
+          }
+          if (mounted) Navigator.of(context).pop();
+          return;
+        }
         await SharePlus.instance.share(
           ShareParams(
             files: [
@@ -87,6 +98,11 @@ class _ExportSheetState extends State<_ExportSheet> {
           return;
         }
         final name = 'co2-$stamp.${_format.extension}';
+        if (isHarmony) {
+          await PlatformFiles.saveBytes(bytes, name);
+          if (mounted) Navigator.of(context).pop();
+          return;
+        }
         await SharePlus.instance.share(
           ShareParams(
             files: [

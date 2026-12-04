@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:co2/i18n/i18n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:co2/ui_kit.dart';
@@ -29,6 +28,7 @@ import 'model/liquify.dart';
 import 'model/selection.dart';
 import 'model/paint_tool.dart';
 import 'model/text_op.dart';
+import '../platform_files.dart';
 import 'ui/adjust_sheet.dart';
 import 'ui/assist_sheet.dart';
 import 'ui/brush_dock.dart';
@@ -360,12 +360,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
   /// 打开一个 .co2。手机上用于导入分享来的文档，web 上用于从「文件」重开。
   Future<void> _openDocument() async {
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['co2'],
-      );
-      if (files.isEmpty) return;
-      final bytes = await files.first.readAsBytes();
+      final bytes = await PlatformFiles.pickBytes(const ['co2']);
+      if (bytes == null) return;
       final document = await DocumentCodec.decode(bytes);
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -426,14 +422,9 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
 
   Future<void> _importCustomBrush() async {
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['co2p'],
-      );
-      if (files.isEmpty) return;
-      final saved = await BrushStore.importBytes(
-        await files.first.readAsBytes(),
-      );
+      final bytes = await PlatformFiles.pickBytes(const ['co2p']);
+      if (bytes == null) return;
+      final saved = await BrushStore.importBytes(bytes);
       if (!mounted) return;
       _applyCustomBrush(saved);
       _toast(t('笔刷已保存'));
@@ -610,12 +601,8 @@ class _PaintScreenState extends State<PaintScreen> with WidgetsBindingObserver {
     if (_importing) return;
     setState(() => _importing = true);
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['abr'],
-      );
-      if (files.isEmpty) return;
-      final bytes = await files.first.readAsBytes();
+      final bytes = await PlatformFiles.pickBytes(const ['abr']);
+      if (bytes == null) return;
 
       final tips = await importAbr(bytes);
       _controller.addTips(tips);
