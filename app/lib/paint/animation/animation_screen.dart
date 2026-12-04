@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 
 import 'package:co2/i18n/i18n.dart';
 import 'package:co2/ui_kit.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -27,6 +26,7 @@ import '../ui/press_scale.dart';
 import '../ui/tool_bar.dart';
 import 'animation_codec.dart';
 import 'audio_url.dart';
+import '../../platform_files.dart';
 import '../engine/paint_controller.dart';
 import 'animation_project.dart';
 import 'animation_store.dart';
@@ -660,6 +660,11 @@ class _AnimationScreenState extends State<AnimationScreen> {
       if (mounted) _toast(t('已保存：{path}', {'path': path}));
     } else {
       final bytes = await AnimationStore.frameZip(_project);
+      if (isHarmony) {
+        await PlatformFiles.saveBytes(bytes, 'frames.zip');
+        if (mounted) _toast(t('已保存序列帧'));
+        return;
+      }
       await SharePlus.instance.share(
         ShareParams(
           files: [
@@ -674,18 +679,32 @@ class _AnimationScreenState extends State<AnimationScreen> {
     }
   }
 
+  String _audioName(List<int> bytes) {
+    if (bytes.length > 4) {
+      final head = String.fromCharCodes(bytes.take(4));
+      if (head == 'RIFF') return 'audio.wav';
+      if (head == 'OggS') return 'audio.ogg';
+      if (head == 'fLaC') return 'audio.flac';
+      if (head.length >= 3 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33) {
+        return 'audio.mp3';
+      }
+      if (bytes.length > 8) {
+        final ftyp = String.fromCharCodes(bytes.skip(4).take(4));
+        if (ftyp == 'ftyp') return 'audio.m4a';
+      }
+    }
+    return 'audio.mp3';
+  }
+
   Future<void> _importReference() async {
     try {
-      final files = await FilePicker.pickFiles(type: FileType.image);
-      if (files.isEmpty) return;
-      final sorted = files.toList()..sort((a, b) => a.name.compareTo(b.name));
-      final images = <ui.Image>[];
-      for (final file in sorted) {
-        final bytes = await file.readAsBytes();
-        final codec = await ui.instantiateImageCodec(bytes);
-        final frame = await codec.getNextFrame();
-        images.add(frame.image);
-      }
+      final bytes = await PlatformFiles.pickBytes(
+        const ['png', 'jpg', 'jpeg', 'webp'],
+      );
+      if (bytes == null) return;
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final images = <ui.Image>[frame.image];
       _project.setReferenceImages(images);
       _project.fitFramesToReference();
       if (mounted) {
@@ -699,14 +718,12 @@ class _AnimationScreenState extends State<AnimationScreen> {
 
   Future<void> _importAudio() async {
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['mp3', 'm4a', 'wav', 'aac', 'ogg'],
+      final bytes = await PlatformFiles.pickBytes(
+        const ['mp3', 'm4a', 'wav', 'aac', 'ogg'],
       );
-      if (files.isEmpty) return;
-      final file = files.first;
-      final bytes = await file.readAsBytes();
-      _project.setAudio(bytes, file.name);
+      if (bytes == null) return;
+      final name = _audioName(bytes);
+      _project.setAudio(bytes, name);
       await _prepareAudio();
       if (mounted) {
         setState(() {});
@@ -719,12 +736,8 @@ class _AnimationScreenState extends State<AnimationScreen> {
 
   Future<void> _openProject() async {
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['co2m'],
-      );
-      if (files.isEmpty) return;
-      final bytes = await files.first.readAsBytes();
+      final bytes = await PlatformFiles.pickBytes(const ['co2m']);
+      if (bytes == null) return;
       final project = await AnimationCodec.decode(bytes);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
