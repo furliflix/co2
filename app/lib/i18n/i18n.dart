@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
+import '../storage_paths.dart';
+
+
 
 import '../web_prefs_stub.dart'
     if (dart.library.html) '../web_prefs.dart' as web;
@@ -97,9 +99,7 @@ class I18n {
   }
 
   static Future<File> _file() async {
-    final base = await getApplicationDocumentsDirectory();
-    final dir = Directory('${base.path}/canvas_of_our_own');
-    if (!await dir.exists()) await dir.create(recursive: true);
+    final dir = await appStorageDir();
     return File('${dir.path}/language.json');
   }
 }

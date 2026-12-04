@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
+import '../../storage_paths.dart';
+
+
 
 class SavedFile {
   const SavedFile({
@@ -27,9 +29,7 @@ class DocumentStore {
   const DocumentStore._();
 
   static Future<Directory> _directory() async {
-    final base = await getApplicationDocumentsDirectory();
-    final dir = Directory('${base.path}/canvas_of_our_own');
-    if (!await dir.exists()) await dir.create(recursive: true);
+    final dir = await appStorageDir();
     return dir;
   }
 

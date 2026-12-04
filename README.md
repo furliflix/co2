@@ -57,7 +57,6 @@
 - **Procreate 式手势**：两指轻点撤销、三指轻点重做、四指轻点切换全屏；长按画布吸色；画布左右边缘上下拖动分别调笔刷大小和不透明度（全屏里也有效）。
 - **笔触诊断**：设置 → 性能里打开后，画布左上角显示帧率、平均/最慢帧耗时、缩放和可见图层数，用来在真机上判断掉帧。
 - **光影降级链**：Impeller fragment shader → 2D 高度图/渐变兼容路径 → 关闭光影。shader 加载、uniform 设置或 saveLayer 被驱动拒绝时会自动降级，不再把异常抛进画布；设置 → 性能里还可以手动锁定「CPU 光影兼容模式」。
-- **AI 助手**：底栏/侧栏「AI」进入。只读取图层、笔迹坐标、套索和动画帧参数，不读取像素、不上传图片；可分析构图、给笔刷/图层建议，或给走路循环的帧数、姿态、hold、位移/旋转参数。AI 只给建议，不自动改画。支持 OpenAI、Anthropic、Gemini、DeepSeek、Kimi、Qwen、智谱、千帆、豆包、OpenRouter、Groq、Ollama 和自定义 OpenAI 兼容接口。
 - **云备份**：设置 → 云存储。标准 WebDAV（坚果云、NAS/Nextcloud 直连），以及经 AList/CloudDrive2 网关接入的 123 云盘、华为云、阿里云盘、夸克云、百度网盘、OneDrive、Google Drive；提供每家接入教程、通用引导页、连接测试、立即备份和云端恢复。
 - **数据兜底**：首次改动约 5 秒后自动创建并保存作品；未捕获异常写本地 `logs/crash.log`；云恢复只新增、不覆盖。
 - **录屏画布**：更多 → 画布 → 录屏画布。绘制时按间隔抓取画布合成图，右上角显示 REC 和时长；停止后可导出 GIF 或 Android MP4，不录 UI、不占视频解码器。
@@ -214,6 +213,11 @@ zip -r co2-web.zip build/web     # 拖到 Netlify Drop 即可得到一个短网�
 - 洋葱皮、参考序列描改、音轨卡点、标记、`.co2m` 工程保存/打开。
 - 导出序列帧 ZIP、GIF、Android MP4。骨骼动画已移除，模块专注手书。
 完整规格见 [docs/ANIMATION.md](docs/ANIMATION.md)。
+
+## 鸿蒙适配备注
+
+- HarmonyOS 上 `path_provider` 没有原生实现，应用统一走 `lib/storage_paths.dart` 的兜底目录，文档、笔刷、偏好和崩溃日志仍能落盘。
+- 系统文件选择器和分享面板仍依赖 `file_picker` / `share_plus` 的 OHOS 插件；没有注册时会提示失败，需要补 OHOS 原生插件。
 
 ## 第二期：鸿蒙
 

@@ -14,7 +14,6 @@ import '../../design/co2_metrics.dart';
 import '../../design/co2_type.dart';
 import '../../design/performance_prefs.dart';
 import '../../ui_scope.dart';
-import '../../ai/ai_sheet.dart';
 import '../engine/canvas_viewport.dart';
 import '../model/paint_tool.dart';
 import '../ui/brush_dock.dart';
@@ -31,6 +30,7 @@ import 'audio_url.dart';
 import '../engine/paint_controller.dart';
 import 'animation_project.dart';
 import 'animation_store.dart';
+import '../ui/assist_sheet.dart';
 import 'video_export.dart';
 
 /// M1 手书动画编辑器：逐帧绘制、翻帧、播放。
@@ -443,10 +443,19 @@ class _AnimationScreenState extends State<AnimationScreen> {
               builder: (context, _) => ToolBar(
                 tool: _tool,
                 color: _project.controller.brush.color,
-                onTool: (tool) => setState(() => _tool = tool),
+                onTool: (tool) {
+                  setState(() => _tool = tool);
+                  final controller = _project.controller;
+                  controller.setBrush(controller.brush.copyWith(
+                    erase: tool == PaintTool.eraser,
+                  ));
+                },
                 onColor: _openColor,
-                onTools: () {},
-                onAi: _openAi,
+                onTools: () => showToolSheet(
+                  context,
+                  _project.controller,
+                  onSelection: () => setState(() => _tool = PaintTool.select),
+                ),
               ),
             ),
             _EditorTimeline(
@@ -492,25 +501,6 @@ class _AnimationScreenState extends State<AnimationScreen> {
       ),
     );
   }
-
-  Future<void> _openAi() => showAiSheet(
-        context,
-        _project.controller,
-        extraContext: {
-          'mode': 'animation',
-          'animation': {
-            'fps': _project.fps,
-            'frameCount': _project.frameCount,
-            'activeIndex': _project.activeIndex,
-            'holds': [
-              for (var i = 0; i < _project.frameCount; i++)
-                _project.holdFor(i),
-            ],
-            'playMode': _project.playMode.name,
-            'markers': _project.markers,
-          },
-        },
-      );
 
   Future<void> _openColor() async {
     await showColorSheet(

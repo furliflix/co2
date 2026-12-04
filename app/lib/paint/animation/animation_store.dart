@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:image/image.dart' as img;
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
+import '../../storage_paths.dart';
+
+
 
 import 'animation_codec.dart';
 import 'animation_project.dart';
@@ -13,9 +15,7 @@ class AnimationStore {
 
   static Future<String> save(AnimationProject project, String name) async {
     final bytes = await AnimationCodec.encode(project);
-    final base = await getApplicationDocumentsDirectory();
-    final dir = Directory('${base.path}/canvas_of_our_own');
-    if (!await dir.exists()) await dir.create(recursive: true);
+    final dir = await appStorageDir();
     final safe = name.replaceAll(RegExp(r'[^\w\u4e00-\u9fa5-]'), '_');
     final path = '${dir.path}/$safe.co2m';
     final temp = File('$path.tmp');
