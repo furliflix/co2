@@ -7,7 +7,7 @@
 **A. 浏览器授权（不需要任何口令进对话）**
 
 ```bash
-cd /home/furliflix/.zcode/workspace/default
+cd "/home/furliflix/Canvas of Our Own"
 ./cf-login.sh
 ```
 
@@ -30,7 +30,7 @@ printf '%s' '你的token' > ~/.cf_token && chmod 600 ~/.cf_token
 ## 部署
 
 ```bash
-cd /home/furliflix/.zcode/workspace/default
+cd "/home/furliflix/Canvas of Our Own"
 ./deploy-cloudflare.sh
 ```
 
