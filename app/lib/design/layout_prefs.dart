@@ -11,6 +11,8 @@ import '../web_prefs_stub.dart'
     if (dart.library.html) '../web_prefs.dart' as web;
 
 /// 界面布局：自动按屏幕判定，或强制手机 / 平板。
+enum GridMode { off, square, isometric }
+
 enum LayoutMode { auto, phone, tablet }
 
 extension LayoutModeInfo on LayoutMode {
@@ -31,10 +33,18 @@ class LayoutPrefs {
   static final ValueNotifier<List<String>> quickTools =
       ValueNotifier(const []);
 
-  static final ValueNotifier<bool> grid = ValueNotifier(false);
+  static final ValueNotifier<GridMode> gridMode =
+      ValueNotifier(GridMode.off);
 
   static Future<void> toggleGrid() async {
-    grid.value = !grid.value;
+    gridMode.value =
+        gridMode.value == GridMode.square ? GridMode.off : GridMode.square;
+    await _save();
+  }
+
+  static Future<void> toggleIsoGrid() async {
+    gridMode.value =
+        gridMode.value == GridMode.isometric ? GridMode.off : GridMode.isometric;
     await _save();
   }
 
@@ -78,7 +88,14 @@ class LayoutPrefs {
       final raw = jsonDecode(await file.readAsString());
       if (raw is Map) {
         _apply(raw['layout'] as String?);
-        grid.value = raw['grid'] as bool? ?? false;
+        final gridName = raw['grid'];
+        if (gridName is String) {
+          for (final value in GridMode.values) {
+            if (value.name == gridName) gridMode.value = value;
+          }
+        } else if (gridName is bool && gridName) {
+          gridMode.value = GridMode.square;
+        }
         final quick = raw['quick'];
         if (quick is List) {
           quickTools.value = quick
@@ -112,7 +129,7 @@ class LayoutPrefs {
         jsonEncode({
           'layout': mode.value.name,
           'quick': quickTools.value,
-          'grid': grid.value,
+          'grid': gridMode.value.name,
         }),
       );
       return;
@@ -122,7 +139,7 @@ class LayoutPrefs {
       await file.writeAsString(jsonEncode({
         'layout': mode.value.name,
         'quick': quickTools.value,
-        'grid': grid.value,
+        'grid': gridMode.value.name,
       }));
     } catch (_) {}
   }

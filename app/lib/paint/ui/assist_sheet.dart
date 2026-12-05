@@ -98,7 +98,7 @@ class _ToolSheet extends StatelessWidget {
       animation: Listenable.merge([
         controller,
         LayoutPrefs.quickTools,
-        LayoutPrefs.grid,
+        LayoutPrefs.gridMode,
       ]),
       builder: (context, _) {
         final symmetry = controller.symmetry;
@@ -293,8 +293,14 @@ class _ToolSheet extends StatelessWidget {
                       ),
                       Co2Chip(
                         label: t('网格'),
-                        active: LayoutPrefs.grid.value,
+                        active: LayoutPrefs.gridMode.value == GridMode.square,
                         onTap: LayoutPrefs.toggleGrid,
+                      ),
+                      Co2Chip(
+                        label: t('等距'),
+                        active:
+                            LayoutPrefs.gridMode.value == GridMode.isometric,
+                        onTap: LayoutPrefs.toggleIsoGrid,
                       ),
                     ],
                   ),

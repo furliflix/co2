@@ -1323,7 +1323,8 @@ class _DocumentPainter extends CustomPainter {
 
     if (channelMatrix != null) canvas.restore();
 
-    if (LayoutPrefs.grid.value) {
+    final grid = LayoutPrefs.gridMode.value;
+    if (grid != GridMode.off) {
       var step = 100.0;
       while (step * viewport.scale < 36) {
         step *= 2;
@@ -1334,11 +1335,30 @@ class _DocumentPainter extends CustomPainter {
       final paint = Paint()
         ..color = C.accent.withValues(alpha: 0.16)
         ..strokeWidth = (1 / viewport.scale).clamp(0.3, 2.0);
-      for (var x = step; x < document.width; x += step) {
-        canvas.drawLine(Offset(x, 0), Offset(x, document.height), paint);
-      }
-      for (var y = step; y < document.height; y += step) {
-        canvas.drawLine(Offset(0, y), Offset(document.width, y), paint);
+      if (grid == GridMode.square) {
+        for (var x = step; x < document.width; x += step) {
+          canvas.drawLine(Offset(x, 0), Offset(x, document.height), paint);
+        }
+        for (var y = step; y < document.height; y += step) {
+          canvas.drawLine(Offset(0, y), Offset(document.width, y), paint);
+        }
+      } else {
+        const slope = 0.577350269;
+        for (var x = step; x < document.width; x += step) {
+          canvas.drawLine(Offset(x, 0), Offset(x, document.height), paint);
+        }
+        for (var c = -document.height * slope; c < document.width; c += step) {
+          canvas.drawLine(
+            Offset(c, 0),
+            Offset(c + document.height / slope, document.height),
+            paint,
+          );
+          canvas.drawLine(
+            Offset(c, 0),
+            Offset(c - document.height / slope, document.height),
+            paint,
+          );
+        }
       }
     }
 
