@@ -31,6 +31,13 @@ class LayoutPrefs {
   static final ValueNotifier<List<String>> quickTools =
       ValueNotifier(const []);
 
+  static final ValueNotifier<bool> grid = ValueNotifier(false);
+
+  static Future<void> toggleGrid() async {
+    grid.value = !grid.value;
+    await _save();
+  }
+
   static const List<String> quickToolIds = [
     'fill',
     'select',
@@ -71,6 +78,7 @@ class LayoutPrefs {
       final raw = jsonDecode(await file.readAsString());
       if (raw is Map) {
         _apply(raw['layout'] as String?);
+        grid.value = raw['grid'] as bool? ?? false;
         final quick = raw['quick'];
         if (quick is List) {
           quickTools.value = quick
@@ -104,6 +112,7 @@ class LayoutPrefs {
         jsonEncode({
           'layout': mode.value.name,
           'quick': quickTools.value,
+          'grid': grid.value,
         }),
       );
       return;
@@ -113,6 +122,7 @@ class LayoutPrefs {
       await file.writeAsString(jsonEncode({
         'layout': mode.value.name,
         'quick': quickTools.value,
+        'grid': grid.value,
       }));
     } catch (_) {}
   }

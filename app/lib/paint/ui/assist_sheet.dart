@@ -95,7 +95,11 @@ class _ToolSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([controller, LayoutPrefs.quickTools]),
+      animation: Listenable.merge([
+        controller,
+        LayoutPrefs.quickTools,
+        LayoutPrefs.grid,
+      ]),
       builder: (context, _) {
         final symmetry = controller.symmetry;
         final perspective = controller.perspective;
@@ -286,6 +290,11 @@ class _ToolSheet extends StatelessWidget {
                         label: t('垂直翻转'),
                         active: viewport!.flipY,
                         onTap: viewport!.toggleFlipY,
+                      ),
+                      Co2Chip(
+                        label: t('网格'),
+                        active: LayoutPrefs.grid.value,
+                        onTap: LayoutPrefs.toggleGrid,
                       ),
                     ],
                   ),
